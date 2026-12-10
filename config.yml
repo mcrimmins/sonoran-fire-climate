@@ -25,3 +25,7 @@ default:
     pause_seconds: 2   # PRISM asks for a pause between requests
 
   fire_year_start_month: 10   # Oct 1 - Sep 30 (proposed; confirm in analyses/01)
+
+  # Push notifications via ntfy (topic set in ~/.Renviron as NTFY_TOPIC, never in git)
+  notify:
+    per_year: true   # low-priority note after each element-year; errors always notify

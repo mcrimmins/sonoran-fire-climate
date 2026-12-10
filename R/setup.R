@@ -53,3 +53,26 @@ fire_year <- function(date, start_month = load_config()$fire_year_start_month) {
   if (start_month == 1) return(y)
   ifelse(m >= start_month, y + 1L, y)
 }
+
+# ---- Notifications (ntfy.sh) -------------------------------------------------
+# Sends a push notification if NTFY_TOPIC is set. Keep the topic out of git:
+# put it in ~/.Renviron (this repo is public), e.g.
+#   NTFY_TOPIC=my-secret-topic-name
+#   NTFY_SERVER=https://ntfy.sh        # optional, default ntfy.sh
+#   NTFY_TOKEN=tk_...                  # optional, for protected topics
+# priority: "min", "low", "default", "high", "urgent"
+notify <- function(message, title = "sonoran-fire-climate", priority = "default", tags = NULL) {
+  topic <- Sys.getenv("NTFY_TOPIC")
+  if (!nzchar(topic)) return(invisible(FALSE))
+  server <- Sys.getenv("NTFY_SERVER", "https://ntfy.sh")
+  args <- c("-s", "-m", "20",
+            "-H", shQuote(paste0("Title: ", title)),
+            "-H", shQuote(paste0("Priority: ", priority)))
+  if (!is.null(tags)) args <- c(args, "-H", shQuote(paste0("Tags: ", paste(tags, collapse = ","))))
+  token <- Sys.getenv("NTFY_TOKEN")
+  if (nzchar(token)) args <- c(args, "-H", shQuote(paste0("Authorization: Bearer ", token)))
+  args <- c(args, "-d", shQuote(message), shQuote(paste0(sub("/$", "", server), "/", topic)))
+  ok <- tryCatch(system2("curl", args, stdout = FALSE, stderr = FALSE) == 0,
+                 error = function(e) FALSE)
+  invisible(ok)
+}

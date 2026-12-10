@@ -83,6 +83,11 @@ get_prism_year <- function(element, year, overwrite = FALSE) {
   if (length(missing) > 0) {
     writeLines(format(missing), sub("\\.nc$", "_missing_days.txt", out_file))
     warning(length(missing), " days missing for ", element, " ", year, "; rerun with overwrite = TRUE")
+    notify(sprintf("%s %d saved with %d missing days (see *_missing_days.txt)", element, year, length(missing)),
+           title = "PRISM download: missing days", priority = "high", tags = "warning")
+  } else if (isTRUE(load_config()$notify$per_year)) {
+    notify(sprintf("%s %d done (%d days)", element, year, length(dates)),
+           title = "PRISM download", priority = "low")
   }
   invisible(out_file)
 }

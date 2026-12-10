@@ -14,6 +14,24 @@ elements <- if (length(args) >= 1) strsplit(args[1], ",")[[1]] else cfg$prism$el
 y0 <- if (length(args) >= 2) as.integer(args[2]) else 1981L
 y1 <- if (length(args) >= 3) as.integer(args[3]) else as.integer(format(Sys.Date(), "%Y"))
 
+host <- Sys.info()[["nodename"]]
 message("Elements: ", paste(elements, collapse = ", "), "; years ", y0, "-", y1)
-get_prism_range(elements = elements, years = y0:y1)
+notify(sprintf("Started on %s: %s, %d-%d", host, paste(elements, collapse = ","), y0, y1),
+       title = "PRISM download started", tags = "arrow_down")
+t0 <- Sys.time()
+result <- tryCatch({
+  for (el in elements) {
+    get_prism_range(elements = el, years = y0:y1)
+    notify(sprintf("Finished %s %d-%d on %s", el, y0, y1, host),
+           title = "PRISM download: element done", tags = "white_check_mark")
+  }
+  "ok"
+}, error = function(e) {
+  notify(sprintf("Stopped on %s: %s", host, conditionMessage(e)),
+         title = "PRISM download ERROR", priority = "high", tags = "rotating_light")
+  stop(e)
+})
+hrs <- round(as.numeric(difftime(Sys.time(), t0, units = "hours")), 1)
+notify(sprintf("All done on %s in %s h: %s, %d-%d", host, hrs, paste(elements, collapse = ","), y0, y1),
+       title = "PRISM download complete", tags = "tada")
 message("Done: ", Sys.time())
