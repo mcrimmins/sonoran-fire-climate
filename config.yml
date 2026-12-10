@@ -1,0 +1,27 @@
+# Shared settings. Each person overrides paths in config_local.yml (not in git).
+# Read with R/setup.R -> cfg <- load_config()
+
+default:
+  # Where raw data lives. Default is the project's own raw/ folder.
+  # Point this at the R-DAS mount (e.g. "R:/sonoran-fire-climate/raw") in config_local.yml.
+  raw_dir: "raw"
+  processed_dir: "processed"
+  analysis_ready_dir: "analysis_ready"
+  outputs_dir: "outputs"
+
+  # Download/clip box (lon/lat, WGS84). Generous box around the Sonoran Desert in AZ/CA;
+  # replace with the domain boundary file once the domain is decided.
+  bbox:
+    xmin: -116.6
+    xmax: -109.5
+    ymin: 31.2
+    ymax: 35.0
+
+  # Climate grid decision (2026-12-10): PRISM 4 km daily.
+  prism:
+    resolution: "4km"
+    elements: ["ppt", "tmax", "tmin", "tdmean", "vpdmax", "vpdmin"]
+    start_date: "1981-01-01"
+    pause_seconds: 2   # PRISM asks for a pause between requests
+
+  fire_year_start_month: 10   # Oct 1 - Sep 30 (proposed; confirm in analyses/01)

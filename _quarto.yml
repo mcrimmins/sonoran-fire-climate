@@ -1,0 +1,30 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - analyses/*.qmd
+    - docs/*.md
+
+website:
+  title: "Sonoran fire–climate lab book"
+  sidebar:
+    style: docked
+    contents:
+      - index.qmd
+      - section: "Analyses"
+        contents: analyses/*.qmd
+      - section: "Project docs"
+        contents:
+          - docs/decision_log.md
+          - docs/conventions.md
+
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-tools: true
+
+execute:
+  freeze: auto      # re-run a document only when its code changes
+  warning: false

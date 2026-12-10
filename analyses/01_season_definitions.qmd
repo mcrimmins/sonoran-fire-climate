@@ -1,0 +1,53 @@
+---
+title: "01. Defining seasons and the fire year from data"
+date: today
+---
+
+## Question
+
+Which seasons (cool season, arid foresummer, monsoon, fall) and fire-year boundary best describe the Sonoran Desert's climate and fire regime, and should season boundaries be fixed or year-specific (for example, each year's monsoon onset)?
+
+**Decision it informs:** season definitions for every pathway and lag analysis; confirms the Oct 1 - Sep 30 fire year.
+
+## Data
+
+- PRISM daily 4 km (ppt, tmax, tdmean, vpdmax), study box, 1981-present (`raw/prism_4km_daily`)
+- FPA FOD 1992-2024, study box (`raw/fpa_fod/fpa_fod_studybox.gpkg`)
+
+```{r}
+#| label: setup
+source(here::here("R/setup.R"))
+library(terra)
+library(sf)
+library(dplyr)
+library(ggplot2)
+cfg <- load_config()
+```
+
+## Climatology of daily precipitation, temperature and VPD
+
+```{r}
+#| label: climatology
+# TODO: domain-mean daily climatology (day of year) for ppt, tmax, vpdmax, tdmean;
+#       smooth (e.g., 31-day window) and look for regime breaks.
+```
+
+## Monsoon onset and retreat by year
+
+```{r}
+#| label: monsoon-timing
+# TODO: year-specific onset/retreat (e.g., dewpoint or precipitation criteria);
+#       distribution of dates and interannual spread.
+```
+
+## Fire seasonality
+
+```{r}
+#| label: fire-seasonality
+# TODO: FOD counts and area burned by day of year / month, all causes and by
+#       lightning vs human; locate the annual minimum to test the Oct 1 fire-year start.
+```
+
+## Proposed season definitions
+
+*To be filled in.*

@@ -1,0 +1,14 @@
+---
+title: "Conventions"
+---
+
+- **Folders.** `raw/` untouched downloads (one folder per dataset, each with a README); `processed/` clipped, quality-controlled, on the common grid; `analysis_ready/` versioned core products; `outputs/` dated figures and tables.
+- **Analyses read only from `processed/` or `analysis_ready/`.** Download scripts in `R/download_*.R` are the only code that writes to `raw/`.
+- **Paths** come from `config.yml`; machine-specific paths (for example the R-DAS mount) go in `config_local.yml`, which is not in git.
+- **File formats** readable from R, Python and MATLAB: GeoTIFF/COG or NetCDF for grids, Parquet or CSV for tables, GeoPackage for vectors.
+- **Grid:** PRISM 4 km (EPSG:4269, NAD83 lon/lat) is the reference grid.
+- **Dates:** ISO 8601 (YYYY-MM-DD). PRISM day ends at 1200 UTC on the stated date.
+- **Fire year:** Oct 1 - Sep 30 (proposed); `fire_year()` in `R/setup.R`.
+- **Every dataset** gets a row in `docs/data_manifest.csv` with its known limitations.
+- **Every decision** goes in `docs/decision_log.md`.
+- **Analysis documents** are numbered (`analyses/01_...qmd`) and start with the question, data versions used, and the decision they inform.

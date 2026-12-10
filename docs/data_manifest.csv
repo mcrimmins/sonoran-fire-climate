@@ -1,0 +1,10 @@
+dataset,role,source_url,version,period,resolution,local_path,downloaded,downloaded_by,size_mb,status,known_limitations
+PRISM daily 4 km,Primary climate grid (Q1-Q4),https://prism.oregonstate.edu,AN81d via web service (COG),1981-present,4 km daily,raw/prism_4km_daily,,,,"script ready","Gauge-interpolated; smooths monsoon convection; 1200-1200 UTC day; recent months provisional"
+FPA FOD 7th ed.,Fire records backbone,https://doi.org/10.2737/RDS-2013-0009.7,RDS-2013-0009.7,1992-2024,points (~1 mi2),raw/fpa_fod,,,,"script ready","Location precision ~1 mi2; reporting changes over time; discovery time completeness varies"
+MTBS,Large fire perimeters,https://www.mtbs.gov,,1984-present,polygons; 30 m,raw/mtbs,,,,planned,">1000 ac in West only; misses most Sonoran fires"
+gridMET,Daily fire weather and NFDRS indices,https://www.climatologylab.org/gridmet.html,,1979-present,4 km daily,raw/gridmet,,,,planned,
+RAWS (FEMS),Hourly station fire weather,https://fems.fs2c.usda.gov,,station dependent,points hourly,raw/raws,,,,planned,"Sparse in low desert"
+RTMA,Hourly gridded weather near fire dates,https://developers.google.com/earth-engine/datasets/catalog/NOAA_NWS_RTMA,,2011-present,2.5 km hourly,raw/rtma,,,,planned,
+RAP,Herbaceous production (as published),https://rangelands.app,,1986-present,30 m; annual and 16-day,raw/rap,,,,planned,"Use as published; least certain in sparse desert"
+RPMS / Fuelcast,Herbaceous production lbs/ac (as published),https://research.fs.usda.gov/rmrs/products/dataandtools/rangeland-production-monitoring-service-season-forage-and-fuel,,1984-present,250 m annual,raw/rpms,,,,planned,"Use as published"
+NCEI SWDI lightning tiles,Daily CG flash counts,https://www.ncei.noaa.gov/products/lightning-products,,TBD,0.1 deg daily,raw/lightning,,,,planned,"Confirm period of record"

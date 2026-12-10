@@ -1,0 +1,33 @@
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# renv: keep renv.lock and renv/activate.R, ignore the library
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
+
+# Quarto
+/.quarto/
+/_site/
+*_files/
+*_cache/
+
+# Data stays out of git (shared on R-DAS); keep folder placeholders
+raw/*
+processed/*
+analysis_ready/*
+outputs/*
+!raw/.gitkeep
+!processed/.gitkeep
+!analysis_ready/.gitkeep
+!outputs/.gitkeep
+
+# Machine-specific settings
+config_local.yml

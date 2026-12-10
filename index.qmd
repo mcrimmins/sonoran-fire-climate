@@ -1,0 +1,12 @@
+---
+title: "Sonoran Desert fire–climate study: lab book"
+---
+
+Running record of analyses for the ABOR Fire in the Sonoran wildfire–climate component (Crimmins, Meko).
+
+The study identifies weather and climate relationships that help managers **plan** (years to seasons), **mitigate** (months to weeks) and **respond** (days to hours) to Sonoran Desert wildfires.
+
+- Plan and research questions: see the project plan document.
+- Data: `docs/data_manifest.csv`
+- Decisions: [Decision log](docs/decision_log.md)
+- Conventions: [Conventions](docs/conventions.md)
