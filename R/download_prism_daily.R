@@ -31,7 +31,9 @@ fetch_prism_day <- function(element, date, cfg, tmp_dir) {
     TRUE
   }, error = function(e) { message("  failed ", date, ": ", conditionMessage(e)); FALSE })
   Sys.sleep(cfg$prism$pause_seconds)
-  if (!ok || file.size(zip) < 1000) return(NULL)   # tiny file = error message, not data
+  if (!ok || !file.exists(zip) || file.size(zip) < 1000) {   # tiny file = error message, not data
+    unlink(zip); return(NULL)
+  }
   exdir <- file.path(tmp_dir, sub("\\.zip$", "", basename(zip)))
   utils::unzip(zip, exdir = exdir)
   tif <- list.files(exdir, pattern = "\\.tif$", full.names = TRUE)
@@ -41,6 +43,7 @@ fetch_prism_day <- function(element, date, cfg, tmp_dir) {
   b <- cfg$bbox
   r <- terra::crop(r, terra::ext(b$xmin, b$xmax, b$ymin, b$ymax))
   r <- r * 1   # force into memory before temp files are removed
+  unlink(c(zip, exdir), recursive = TRUE)   # keep temp space small (/tmp may be RAM-backed)
   names(r) <- format(date, "%Y-%m-%d")
   terra::time(r) <- date
   r
