@@ -9,13 +9,16 @@ default:
   analysis_ready_dir: "analysis_ready"
   outputs_dir: "outputs"
 
-  # Download/clip box (lon/lat, WGS84). Generous box around the Sonoran Desert in AZ/CA;
-  # replace with the domain boundary file once the domain is decided.
+  # Download/clip box (lon/lat). Exploratory study area (Brown & Lowe Sonoran desertscrub,
+  # AZ Upland + Lower Colorado River subdivisions, clipped to EPA L3 Sonoran + Mojave
+  # Basin and Range; raw/boundaries/Sonoran_Fire_Study_Area.gpkg) spans about
+  # -117.0 to -109.3 E, 30.8 to 35.6 N. Box below adds ~0.5 deg so raw data covers a
+  # larger area in case the official boundary or comparison areas need it.
   bbox:
-    xmin: -116.6
-    xmax: -109.5
-    ymin: 31.2
-    ymax: 35.0
+    xmin: -117.5
+    xmax: -108.5
+    ymin: 31.0
+    ymax: 36.0
 
   # Climate grid decision (2026-12-10): PRISM 4 km daily.
   prism:
