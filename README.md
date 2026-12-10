@@ -9,7 +9,7 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    ```r
    install.packages("renv")
    renv::init(bare = TRUE)
-   install.packages(c("here", "config", "terra", "sf", "dplyr", "ggplot2", "arrow", "quarto"))
+   install.packages(c("here", "config", "terra", "sf", "dplyr", "ncdf4", "ggplot2", "arrow", "quarto"))
    renv::snapshot()
    ```
 3. Optional: create `config_local.yml` (not in git) to point at shared data, e.g.
