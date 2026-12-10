@@ -7,7 +7,7 @@ date: today
 
 Which seasons (cool season, arid foresummer, monsoon, fall) and fire-year boundary best describe the Sonoran Desert's climate and fire regime, and should season boundaries be fixed or year-specific (for example, each year's monsoon onset)?
 
-**Decision it informs:** season definitions for every pathway and lag analysis; confirms the Oct 1 - Sep 30 fire year.
+**Decision it informs:** season definitions for every pathway and lag analysis; whether seasons or analysis subregions should vary across the precipitation-seasonality gradient (more summer vs more winter rain) and peak-NDVI timing; confirms the Oct 1 - Sep 30 fire year.
 
 ## Data
 
@@ -38,6 +38,26 @@ cfg <- load_config()
 #| label: monsoon-timing
 # TODO: year-specific onset/retreat (e.g., dewpoint or precipitation criteria);
 #       distribution of dates and interannual spread.
+```
+
+## Regional gradients in precipitation seasonality
+
+```{r}
+#| label: precip-gradients
+# TODO: maps of seasonal precipitation amount and share (cool season vs monsoon vs fall)
+#       and timing (e.g., seasonal centroid / day of half-annual total, monsoon onset date)
+#       across the domain. Identifies where summer vs winter rain dominates (e.g., west-east
+#       gradient from the Lower Colorado River to the Arizona Upland) and whether season
+#       definitions should vary by subregion.
+```
+
+## Peak NDVI seasonality
+
+```{r}
+#| label: ndvi-peak-timing
+# TODO: timing of peak greenness (spring vs late-summer peak, or bimodal) from a published
+#       phenology/NDVI product used as is (e.g., MODIS/VIIRS NDVI or land surface phenology).
+#       Compare with the precipitation seasonality map to define vegetation-response regions.
 ```
 
 ## Fire seasonality

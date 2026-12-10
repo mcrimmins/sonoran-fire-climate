@@ -14,3 +14,6 @@ Each decision with date, who decided, and why. Analysis-ready products are versi
 | 2026-12-10 | Fire year proposed as Oct 1 - Sep 30 (water year), pending analyses/01 | Mike (proposed) | Matches water-year summaries; fall has fewest fires |
 | 2026-12-10 | No NLDN access; use FOD cause, NCEI SWDI daily tiles, GOES GLM | Mike | NLDN is licensed |
 | 2026-12-10 | Analyses by Mike Crimmins and Matt Meko; code in Quarto (Mike in R) | Mike | |
+| 2026-12-10 | PRISM download box widened to 117.5-108.5 W, 31-36 N | Mike | Covers the exploratory study area (Brown & Lowe Sonoran desertscrub in EPA L3 Sonoran + Mojave) with ~0.5 deg buffer, in case the official boundary is larger |
+| 2026-12-10 | Core domain = Arizona portion of the exploratory study area; California Colorado Desert kept as a comparison region | Mike | CA is winter-rain dominated with little monsoon, ~10% of area burned, different managers; useful as a winter-only contrast |
+| 2026-12-10 | Map precipitation seasonality (amount, share, timing) and peak NDVI timing across the region in analyses/01 | Mike | Captures summer- vs winter-rain gradients and vegetation response for stratifying analyses |
