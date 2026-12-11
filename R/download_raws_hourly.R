@@ -70,6 +70,9 @@ fems_gql <- function(query, variables = list(), cfg = load_config()) {
   rc <- cfg$raws
   body <- as.character(jsonlite::toJSON(list(query = query, variables = variables),
                                         auto_unbox = TRUE, null = "null", digits = NA))
+  n_cool <- 0
+  repeat {
+  server_down <- TRUE   # stays TRUE only if every attempt failed on the server side
   for (attempt in seq_len(rc$retries)) {
     res <- tryCatch(
       httr::POST(rc$endpoint,
@@ -95,6 +98,7 @@ fems_gql <- function(query, variables = list(), cfg = load_config()) {
                            error = function(e) NULL)
         if (is.null(parsed)) {
           err <- paste0("non-JSON response: ", substr(txt, 1, 200))
+          server_down <- FALSE
         } else {
           errs <- parsed$errors
           if (length(errs) > 0) {
@@ -105,15 +109,30 @@ fems_gql <- function(query, variables = list(), cfg = load_config()) {
           return(parsed$data)
         }
       } else {
-        # Gateway pages are HTML: keep the log to one line (title text only)
-        err <- paste0("HTTP ", status, ": ",
-                      substr(trimws(gsub("\\s+", " ", gsub("<[^>]*>", " ", txt))), 1, 120))
+        # Gateway pages are HTML: log the <title> only, on one line
+        title <- regmatches(txt, regexpr("(?<=<title>)[^<]*", txt, perl = TRUE))
+        err <- paste0("HTTP ", status, ": ", if (length(title) == 1) title else
+                        substr(trimws(gsub("\\s+", " ", gsub("<[^>]*>", " ", txt))), 1, 120))
+        if (status < 500 && status != 429) server_down <- FALSE
       }
     }
     raws_log("    FEMS request attempt ", attempt, " failed: ", err)
     if (attempt < rc$retries) Sys.sleep((rc$retry_wait_seconds %||% 30) * attempt)   # back off: 30, 60, 90 s ...
   }
-  stop("FEMS request failed after ", rc$retries, " attempts: ", err, call. = FALSE)
+  # Every attempt failed with a gateway error, timeout or dropped connection: FEMS is down or
+  # overloaded. Wait it out (cooldown_minutes, up to max_cooldowns times) instead of moving on
+  # and marking the next many station-years failed.
+  if (!server_down || n_cool >= (rc$max_cooldowns %||% 8)) break
+  n_cool <- n_cool + 1
+  mins <- rc$cooldown_minutes %||% 15
+  raws_log(sprintf("    FEMS looks down or overloaded; waiting %s min (cooldown %d of %d)",
+                   mins, n_cool, rc$max_cooldowns %||% 8))
+  if (n_cool == 1) notify(sprintf("FEMS not responding (%s); pausing %s min and retrying", err, mins),
+                          title = "RAWS download: FEMS down", priority = "default", tags = "hourglass")
+  Sys.sleep(60 * mins)
+  }
+  stop("FEMS request failed after ", rc$retries, " attempts",
+       if (n_cool > 0) paste0(" and ", n_cool, " cooldowns"), ": ", err, call. = FALSE)
 }
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
