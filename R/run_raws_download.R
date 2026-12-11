@@ -17,7 +17,7 @@ for (p in c("httr", "jsonlite")) if (!requireNamespace(p, quietly = TRUE)) stop(
 setwd(here::here())
 source(here::here("R/download_raws_hourly.R"))
 
-fems_credentials()   # fail now, not hours in, if the key is missing
+invisible(fems_credentials())   # fail now, not hours in, if the key is missing (never print it)
 host <- Sys.info()[["nodename"]]
 
 if (length(args) >= 1 && args[1] == "stations") {
