@@ -21,6 +21,13 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    ```r
    source("R/download_fpa_fod.R"); fod <- get_fpa_fod()
    source("R/download_prism_daily.R"); get_prism_year("ppt", 2024)   # test one year first
+   source("R/download_gridmet_daily.R"); get_gridmet_year("erc", 2024)
+   ```
+   Long downloads run headless, e.g. in tmux on a server (both resume where they stopped):
+   ```sh
+   Rscript R/run_prism_download.R
+   Rscript R/run_gridmet_download.R erc 2024 2024   # test one file first
+   Rscript R/run_gridmet_download.R                 # all variables in config.yml, 1979-present
    ```
 5. Render the lab book: `quarto render` (or the Render button).
 

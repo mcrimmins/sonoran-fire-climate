@@ -27,6 +27,18 @@ default:
     start_date: "1981-01-01"
     pause_seconds: 2   # PRISM asks for a pause between requests
 
+  # gridMET daily (~4 km), 1979-present; fire weather and NFDRS indices. Same bbox as PRISM.
+  # R/download_gridmet_daily.R tries a server-side subset (NCSS) first, then full CONUS files.
+  gridmet:
+    vars: ["pr", "tmmx", "tmmn", "rmax", "rmin", "sph", "vpd", "vs", "th", "srad", "pet",
+           "erc", "bi", "fm100", "fm1000"]
+    ncss_base: "https://www.reacchpna.org/thredds/ncss/MET"
+    file_bases: ["https://www.reacchpna.org/thredds/fileServer/MET/<var>",
+                 "http://www.northwestknowledge.net/metdata/data"]
+    use_ncss: true
+    pause_seconds: 1
+    retries: 3
+
   fire_year_start_month: 10   # Oct 1 - Sep 30 (proposed; confirm in analyses/01)
 
   # Push notifications via ntfy (topic set in ~/.Renviron as NTFY_TOPIC, never in git)
