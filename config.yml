@@ -42,8 +42,22 @@ default:
     pause_seconds: 1
     retries: 3
 
+  # RAWS hourly weather from the FEMS read-only GraphQL API (R/download_raws_hourly.R).
+  # Needs FEMS_USER and FEMS_KEY in ~/.Renviron (never in git; this repo is public).
+  # Stations = every FEMS station inside bbox (+ bbox_buffer_deg); each over its own period
+  # of record, never before start_year. station_ids: list ids here to limit the download.
+  raws:
+    endpoint: "https://fems.fs2c.usda.gov/api/ext-climatology/graphql"
+    bbox_buffer_deg: 0
+    station_ids: null
+    start_year: 1980
+    per_page: 100000     # NFDRSChartBuilder benchmark: 100k is the speed knee
+    pause_seconds: 1
+    retries: 3
+    timeout_seconds: 600
+
   fire_year_start_month: 10   # Oct 1 - Sep 30 (proposed; confirm in analyses/01)
 
   # Push notifications via ntfy (topic set in ~/.Renviron as NTFY_TOPIC, never in git)
   notify:
-    per_year: true   # low-priority note after each element-year; errors always notify
+    per_year: true   # low-priority note after each element-year (RAWS: each station); errors always notify
