@@ -3,7 +3,9 @@
 #   <raw_dir>/gridmet/<var>/gridmet_<var>_daily_<year>.nc
 #
 # Source: University of Idaho / Climatology Lab gridMET (Abatzoglou 2013), THREDDS server
-#   https://www.reacchpna.org/thredds/catalog/MET/<var>/catalog.html  (files <var>_<year>.nc, 1979-)
+#   Northwest Knowledge Network THREDDS, MET/<var>/<var>_<year>.nc (1979-). The same files are
+#   served from several hosts (see config.yml gridmet:); the script tries each in turn and
+#   remembers the one that works. A host with a bad SSL certificate is skipped, never trusted.
 # Each variable-year is one CONUS NetCDF. The script first asks the server's NetCDF Subset
 # Service (NCSS) for just the study box (a few MB per file). If that fails it downloads the
 # whole CONUS file (~50-300 MB), crops it locally and deletes it. Both paths give the same
@@ -51,35 +53,49 @@ gridmet_log <- function(...) {
   cat(line, "\n", file = log_file, append = TRUE, sep = "")
 }
 
-gridmet_ncss_url <- function(var, year, cfg) {
+# All download routes, in order: server-side subsets (small) first, then full CONUS files.
+# Each route is a URL plus what it is; endpoints come from cfg$gridmet (config.yml).
+gridmet_routes <- function(var, year, cfg) {
   b <- cfg$bbox
-  sprintf(paste0("%s/%s/%s_%d.nc?var=%s&north=%s&south=%s&west=%s&east=%s",
-                 "&disableProjSubset=on&horizStride=1&timeStride=1&accept=netcdf"),
-          sub("/$", "", cfg$gridmet$ncss_base), var, var, year,
-          utils::URLencode(gridmet_vars[[var]], reserved = TRUE),
-          b$ymax, b$ymin, b$xmin, b$xmax)
+  q <- sprintf(paste0("?var=%s&north=%s&south=%s&west=%s&east=%s",
+                      "&disableProjSubset=on&horizStride=1&timeStride=1&accept=netcdf"),
+               utils::URLencode(gridmet_vars[[var]], reserved = TRUE),
+               b$ymax, b$ymin, b$xmin, b$xmax)
+  fill <- function(base) sub("/$", "", gsub("<var>", var, base, fixed = TRUE))
+  ncss <- if (isTRUE(cfg$gridmet$use_ncss)) unlist(cfg$gridmet$ncss_bases) else character(0)
+  fb <- unlist(cfg$gridmet$file_bases)
+  data.frame(
+    base = c(ncss, fb),
+    url = c(sprintf("%s/%s/%s_%d.nc%s", vapply(ncss, fill, ""), var, var, year, rep(q, length(ncss))),
+            sprintf("%s/%s_%d.nc", vapply(unlist(cfg$gridmet$file_bases), fill, ""), var, year)),
+    kind = c(rep("subset", length(ncss)), rep("full file", length(unlist(cfg$gridmet$file_bases)))),
+    stringsAsFactors = FALSE)
 }
 
-gridmet_file_urls <- function(var, year, cfg) {
-  vapply(cfg$gridmet$file_bases, function(base)
-    sprintf("%s/%s_%d.nc", sub("/$", "", gsub("<var>", var, base, fixed = TRUE)), var, year),
-    character(1), USE.NAMES = FALSE)
+# Remember which route worked so later files try it first (per R session).
+.gridmet_state <- new.env()
+
+# Errors that retrying the same server will not fix (bad certificate, unknown host, refused).
+is_fatal_error <- function(msg) {
+  grepl("SSL|certificate|resolve host|Could not resolve|Connection refused|404|Not Found|Timeout was reached|timed out",
+        msg, ignore.case = TRUE)
 }
 
 # Download url to dest with retries. Returns TRUE if a plausible NetCDF arrived.
-download_with_retry <- function(url, dest, cfg, min_bytes = 10000) {
+# timeout (s) caps each attempt: short for subsets so an unreachable host fails fast.
+download_with_retry <- function(url, dest, cfg, min_bytes = 10000, timeout = 3600) {
+  op <- options(timeout = timeout); on.exit(options(op), add = TRUE)
   for (attempt in seq_len(cfg$gridmet$retries)) {
-    ok <- tryCatch({
-      utils::download.file(url, dest, mode = "wb", quiet = TRUE, method = "libcurl")
-      TRUE
-    }, error = function(e) {
-      gridmet_log("    attempt ", attempt, " failed: ", conditionMessage(e)); FALSE
-    }, warning = function(w) {
-      gridmet_log("    attempt ", attempt, " failed: ", conditionMessage(w)); FALSE
-    })
+    err <- NULL
+    tryCatch(utils::download.file(url, dest, mode = "wb", quiet = TRUE, method = "libcurl"),
+             error = function(e) err <<- conditionMessage(e),
+             warning = function(w) err <<- conditionMessage(w))
     Sys.sleep(cfg$gridmet$pause_seconds)
-    if (ok && file.exists(dest) && file.size(dest) >= min_bytes) return(TRUE)
+    if (is.null(err) && file.exists(dest) && file.size(dest) >= min_bytes) return(TRUE)
     unlink(dest)
+    if (is.null(err)) err <- "file too small (server error page?)"
+    gridmet_log("    attempt ", attempt, " failed: ", sub("\\?.*?'", "?...'", err))
+    if (is_fatal_error(err)) { gridmet_log("    not retrying this server"); break }
     if (attempt < cfg$gridmet$retries) Sys.sleep(30 * attempt)   # back off: 30 s, 60 s, ...
   }
   FALSE
@@ -128,26 +144,31 @@ get_gridmet_year <- function(var, year, overwrite = FALSE, refresh_current = TRU
   on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
   t0 <- Sys.time()
 
-  # 1) Server-side subset (small); 2) fall back to full CONUS file
-  r <- NULL
-  if (isTRUE(cfg$gridmet$use_ncss)) {
-    dl <- file.path(tmp_dir, "subset.nc")
-    if (download_with_retry(gridmet_ncss_url(var, year, cfg), dl, cfg)) {
-      r <- tryCatch(read_crop_gridmet(dl, cfg), error = function(e) {
-        gridmet_log("  subset unreadable (", conditionMessage(e), "); trying full file"); NULL })
-      if (!is.null(r)) how <- "subset"
-    } else gridmet_log("  subset request failed for ", var, " ", year, "; trying full file")
+  # Try routes in order (subset servers, then full files), last working route first
+  routes <- gridmet_routes(var, year, cfg)
+  good <- .gridmet_state$good
+  if (!is.null(good)) {
+    first <- which(routes$base == good)
+    routes <- routes[c(first, setdiff(seq_len(nrow(routes)), first)), ]
   }
-  if (is.null(r)) {
-    dl <- file.path(tmp_dir, "full.nc")
-    for (u in gridmet_file_urls(var, year, cfg)) {
-      if (download_with_retry(u, dl, cfg, min_bytes = 1e6)) {
-        r <- tryCatch(read_crop_gridmet(dl, cfg), error = function(e) {
-          gridmet_log("  full file unreadable from ", u, ": ", conditionMessage(e)); NULL })
-        unlink(dl)
-        if (!is.null(r)) { how <- "full file"; break }
+  r <- NULL
+  for (i in seq_len(nrow(routes))) {
+    u <- routes$url[i]; how <- routes$kind[i]
+    host <- sub("^[a-z]+://([^/]*).*", "\\1", u)
+    dl <- file.path(tmp_dir, "download.nc")
+    if (download_with_retry(u, dl, cfg, min_bytes = if (how == "subset") 1e4 else 1e6,
+                            timeout = if (how == "subset") 300 else 3600)) {
+      r <- tryCatch(read_crop_gridmet(dl, cfg), error = function(e) {
+        gridmet_log("    unreadable from ", host, ": ", conditionMessage(e)); NULL })
+      unlink(dl)
+      if (!is.null(r)) {
+        .gridmet_state$good <- routes$base[i]
+        how <- paste(how, "from", host)
+        break
       }
     }
+    if (i < nrow(routes)) gridmet_log("  ", var, " ", year, ": ", routes$kind[i], " from ", host,
+                                      " failed; trying next source")
   }
   if (is.null(r)) stop("gridMET ", var, " ", year, ": all download routes failed")
 
@@ -185,8 +206,9 @@ get_gridmet_range <- function(vars = load_config()$gridmet$vars,
   write_data_readme(
     raw_path("gridmet"),
     dataset = "gridMET daily (~4 km, 1/24 deg), clipped to study bbox",
-    source_url = paste0(cfg$gridmet$ncss_base, "/<var>/<var>_<year>.nc (NCSS subset), ",
-                        "fallback ", paste(cfg$gridmet$file_bases, collapse = " or ")),
+    source_url = paste0("NCSS subset from ", paste(unlist(cfg$gridmet$ncss_bases), collapse = " or "),
+                        "; fallback full files from ", paste(unlist(cfg$gridmet$file_bases), collapse = " or "),
+                        " (see download_log.txt for which served each file)"),
     version = "gridMET yearly files as served on download date (current year is provisional)",
     call = "R/download_gridmet_daily.R :: get_gridmet_range()",
     notes = paste0(

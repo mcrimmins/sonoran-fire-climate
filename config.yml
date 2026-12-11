@@ -32,9 +32,14 @@ default:
   gridmet:
     vars: ["pr", "tmmx", "tmmn", "rmax", "rmin", "sph", "vpd", "vs", "th", "srad", "pet",
            "erc", "bi", "fm100", "fm1000"]
-    ncss_base: "https://www.reacchpna.org/thredds/ncss/MET"
-    file_bases: ["https://www.reacchpna.org/thredds/fileServer/MET/<var>",
-                 "http://www.northwestknowledge.net/metdata/data"]
+    # Same files on several hosts; tried in order. (www.reacchpna.org had a bad SSL cert on 2026-12-11.)
+    ncss_bases: ["https://tds-proxy.nkn.uidaho.edu/thredds/ncss/MET",
+                 "http://thredds.northwestknowledge.net:8080/thredds/ncss/MET",
+                 "https://www.reacchpna.org/thredds/ncss/MET"]
+    file_bases: ["http://www.northwestknowledge.net/metdata/data",
+                 "http://thredds.northwestknowledge.net:8080/thredds/fileServer/MET/<var>",
+                 "https://tds-proxy.nkn.uidaho.edu/thredds/fileServer/MET/<var>",
+                 "https://www.reacchpna.org/thredds/fileServer/MET/<var>"]
     use_ncss: true
     pause_seconds: 1
     retries: 3
