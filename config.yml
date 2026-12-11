@@ -56,6 +56,8 @@ default:
     pause_seconds: 2     # between requests
     retries: 4
     retry_wait_seconds: 30   # back-off after a failed request: 30, 60, 90 s
+    cooldown_minutes: 15     # if every retry hits a gateway error/timeout, FEMS is down: wait this long
+    max_cooldowns: 8         # ... up to this many times (2 h) before marking the station-year failed
     timeout_seconds: 600
     # NFDRS outputs (R/download_raws_nfdrs.R): NFDRS 2016 fuel models V grass, W grass-shrub,
     # X brush, Y timber, Z slash. V for desert grass fuels; Y to match agency practice.
