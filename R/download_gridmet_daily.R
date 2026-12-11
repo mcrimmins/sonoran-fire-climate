@@ -2,14 +2,14 @@
 # NetCDF per variable per year:
 #   <raw_dir>/gridmet/<var>/gridmet_<var>_daily_<year>.nc
 #
-# Source: University of Idaho / Climatology Lab gridMET (Abatzoglou 2013), THREDDS server
-#   Northwest Knowledge Network THREDDS, MET/<var>/<var>_<year>.nc (1979-). The same files are
-#   served from several hosts (see config.yml gridmet:); the script tries each in turn and
-#   remembers the one that works. A host with a bad SSL certificate is skipped, never trusted.
-# Each variable-year is one CONUS NetCDF. The script first asks the server's NetCDF Subset
-# Service (NCSS) for just the study box (a few MB per file). If that fails it downloads the
-# whole CONUS file (~50-300 MB), crops it locally and deletes it. Both paths give the same
-# result: the native gridMET grid, unresampled, cropped to cfg$bbox.
+# Source: Climatology Lab gridMET (Abatzoglou 2013), yearly files <var>_<year>.nc (1979-) at
+#   https://www.northwestknowledge.net/metdata/data/ . Mirrors are listed in config.yml
+#   (gridmet: file_bases); the script tries each in turn and remembers the one that works.
+#   A host with a bad SSL certificate is skipped, never trusted.
+# Each variable-year is one CONUS NetCDF (~50-150 MB). Like PRISM, the script downloads the
+# full file, crops it to cfg$bbox locally and deletes it, keeping the native gridMET grid
+# (not resampled). Optional (use_ncss: true in config.yml): ask the server's NetCDF Subset
+# Service for just the study box first (a few MB per file), falling back to full files.
 #
 # Resumable: finished years are skipped. Files are written to *.part.nc and renamed only when
 # complete, so an interrupted run never leaves a file that looks finished. The current year
@@ -57,8 +57,11 @@ gridmet_log <- function(...) {
 # Each route is a URL plus what it is; endpoints come from cfg$gridmet (config.yml).
 gridmet_routes <- function(var, year, cfg) {
   b <- cfg$bbox
+  # temporal=all is required: without a time request NCSS returns only the last day.
+  # Each file holds one year, so "all" = that year (or year-to-date for the current year).
   q <- sprintf(paste0("?var=%s&north=%s&south=%s&west=%s&east=%s",
-                      "&disableProjSubset=on&horizStride=1&timeStride=1&accept=netcdf"),
+                      "&disableProjSubset=on&horizStride=1&temporal=all",
+                      "&timeStride=1&accept=netcdf"),
                utils::URLencode(gridmet_vars[[var]], reserved = TRUE),
                b$ymax, b$ymin, b$xmin, b$xmax)
   fill <- function(base) sub("/$", "", gsub("<var>", var, base, fixed = TRUE))
@@ -135,8 +138,14 @@ get_gridmet_year <- function(var, year, overwrite = FALSE, refresh_current = TRU
   out_file <- file.path(out_dir, sprintf("gridmet_%s_daily_%d.nc", var, year))
   this_year <- as.integer(format(Sys.Date(), "%Y"))
   is_current <- year >= this_year
+  expected <- if (is_current) NA else as.integer(as.Date(sprintf("%d-12-31", year)) -
+                                                  as.Date(sprintf("%d-01-01", year))) + 1L
   if (file.exists(out_file) && !overwrite && !(is_current && refresh_current)) {
-    message("exists, skipping: ", basename(out_file)); return(invisible(out_file))
+    n_have <- tryCatch(terra::nlyr(terra::rast(out_file)), error = function(e) 0L)
+    if (is_current || n_have >= expected) {
+      message("exists, skipping: ", basename(out_file)); return(invisible(out_file))
+    }
+    gridmet_log("  ", basename(out_file), " has ", n_have, " of ", expected, " days; downloading again")
   }
 
   tmp_dir <- file.path(tempdir(), paste0("gridmet_", var, "_", year))
@@ -161,6 +170,10 @@ get_gridmet_year <- function(var, year, overwrite = FALSE, refresh_current = TRU
       r <- tryCatch(read_crop_gridmet(dl, cfg), error = function(e) {
         gridmet_log("    unreadable from ", host, ": ", conditionMessage(e)); NULL })
       unlink(dl)
+      if (!is.null(r) && how == "subset" && !is.na(expected) && terra::nlyr(r) < expected) {
+        gridmet_log("    subset from ", host, " had only ", terra::nlyr(r), " of ", expected, " days")
+        r <- NULL
+      }
       if (!is.null(r)) {
         .gridmet_state$good <- routes$base[i]
         how <- paste(how, "from", host)
@@ -174,8 +187,6 @@ get_gridmet_year <- function(var, year, overwrite = FALSE, refresh_current = TRU
 
   # Completeness check: a past year should have every day
   d <- terra::time(r)
-  expected <- if (is_current) NA else as.integer(as.Date(sprintf("%d-12-31", year)) -
-                                                  as.Date(sprintf("%d-01-01", year))) + 1L
   short <- !is.na(expected) && terra::nlyr(r) < expected
 
   part <- sub("\\.nc$", ".part.nc", out_file)   # renamed when complete

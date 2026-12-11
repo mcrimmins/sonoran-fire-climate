@@ -28,19 +28,17 @@ default:
     pause_seconds: 2   # PRISM asks for a pause between requests
 
   # gridMET daily (~4 km), 1979-present; fire weather and NFDRS indices. Same bbox as PRISM.
-  # R/download_gridmet_daily.R tries a server-side subset (NCSS) first, then full CONUS files.
+  # R/download_gridmet_daily.R downloads each full CONUS yearly file, clips it, and deletes it
+  # (like PRISM). Server-side subsetting (NCSS) is optional: set use_ncss: true to try it first.
   gridmet:
     vars: ["pr", "tmmx", "tmmn", "rmax", "rmin", "sph", "vpd", "vs", "th", "srad", "pet",
            "erc", "bi", "fm100", "fm1000"]
     # Same files on several hosts; tried in order. (www.reacchpna.org had a bad SSL cert on 2026-12-11.)
-    ncss_bases: ["https://tds-proxy.nkn.uidaho.edu/thredds/ncss/MET",
-                 "http://thredds.northwestknowledge.net:8080/thredds/ncss/MET",
-                 "https://www.reacchpna.org/thredds/ncss/MET"]
-    file_bases: ["http://www.northwestknowledge.net/metdata/data",
-                 "http://thredds.northwestknowledge.net:8080/thredds/fileServer/MET/<var>",
-                 "https://tds-proxy.nkn.uidaho.edu/thredds/fileServer/MET/<var>",
-                 "https://www.reacchpna.org/thredds/fileServer/MET/<var>"]
-    use_ncss: true
+    file_bases: ["https://www.northwestknowledge.net/metdata/data",
+                 "http://www.northwestknowledge.net/metdata/data",
+                 "https://tds-proxy.nkn.uidaho.edu/thredds/fileServer/MET/<var>"]
+    ncss_bases: ["https://tds-proxy.nkn.uidaho.edu/thredds/ncss/MET"]
+    use_ncss: false
     pause_seconds: 1
     retries: 3
 
