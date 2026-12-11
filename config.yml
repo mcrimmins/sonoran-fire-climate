@@ -52,8 +52,10 @@ default:
     station_ids: null
     start_year: 1980
     per_page: 100000     # NFDRSChartBuilder benchmark: 100k is the speed knee
-    pause_seconds: 1
-    retries: 3
+    chunk_months: 3      # months per request; full-year requests hit FEMS gateway 504s (~60 s) when busy
+    pause_seconds: 2     # between requests
+    retries: 4
+    retry_wait_seconds: 30   # back-off after a failed request: 30, 60, 90 s
     timeout_seconds: 600
     # NFDRS outputs (R/download_raws_nfdrs.R): NFDRS 2016 fuel models V grass, W grass-shrub,
     # X brush, Y timber, Z slash. V for desert grass fuels; Y to match agency practice.

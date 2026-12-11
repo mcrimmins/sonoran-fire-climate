@@ -105,16 +105,38 @@ fems_gql <- function(query, variables = list(), cfg = load_config()) {
           return(parsed$data)
         }
       } else {
-        err <- paste0("HTTP ", status, ": ", substr(txt, 1, 200))
+        # Gateway pages are HTML: keep the log to one line (title text only)
+        err <- paste0("HTTP ", status, ": ",
+                      substr(trimws(gsub("\\s+", " ", gsub("<[^>]*>", " ", txt))), 1, 120))
       }
     }
     raws_log("    FEMS request attempt ", attempt, " failed: ", err)
-    if (attempt < rc$retries) Sys.sleep(30 * attempt)   # back off: 30 s, 60 s, ...
+    if (attempt < rc$retries) Sys.sleep((rc$retry_wait_seconds %||% 30) * attempt)   # back off: 30, 60, 90 s ...
   }
   stop("FEMS request failed after ", rc$retries, " attempts: ", err, call. = FALSE)
 }
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
+
+# Split a year into chunks of cfg$raws$chunk_months months (start and end dates).
+# Full-year requests can exceed the FEMS gateway's ~60 s timeout (HTTP 504) when the server
+# is busy; month or quarter requests stay well under it.
+raws_year_chunks <- function(year, months = 3) {
+  months <- max(1L, min(12L, as.integer(months %||% 3)))
+  starts <- seq(as.Date(sprintf("%d-01-01", year)), by = paste(months, "months"), length.out = ceiling(12 / months))
+  ends <- c(starts[-1] - 1, as.Date(sprintf("%d-12-31", year)))
+  data.frame(start = format(starts), end = format(ends), stringsAsFactors = FALSE)
+}
+
+# Bind chunk results that may differ in columns (e.g. optional fields dropped mid-year).
+raws_bind <- function(parts) {
+  parts <- Filter(function(p) is.data.frame(p) && nrow(p) > 0, parts)
+  if (length(parts) == 0) return(data.frame())
+  cols <- Reduce(intersect, lapply(parts, names))
+  out <- do.call(rbind, lapply(parts, function(p) p[, cols, drop = FALSE]))
+  rownames(out) <- NULL
+  out
+}
 
 # Walk the 0-indexed pages of a query until page_count is reached; bind once at the end.
 # Always pass an explicit sortBy/sortOrder (paging an unpinned sort can drop or repeat rows).
@@ -268,13 +290,21 @@ get_raws_station_year <- function(station_id, year, overwrite = FALSE, refresh_c
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   t0 <- Sys.time()
 
+  chunks <- raws_year_chunks(year, cfg$raws$chunk_months)
+  parts <- list()
+  for (k in seq_len(nrow(chunks))) {
+    fields <- if (isTRUE(.raws_state$confirmed_only)) .wx_fields_confirmed else .wx_fields
+    vars <- list(startDateTimeRange = paste0(chunks$start[k], "T00:00:00Z"),
+                 endDateTimeRange   = paste0(chunks$end[k], "T23:59:59Z"),
+                 stationIds = station_id, hasHistoricData = "ALL",
+                 sortBy = "observation_time", sortOrder = "asc")
+    d <- fems_query_fields(.wx_query, fields, .wx_fields_confirmed, vars, "weatherObs", cfg)
+    if (nrow(d) > 0 && !all(.wx_fields %in% names(d))) .raws_state$confirmed_only <- TRUE
+    parts[[k]] <- d
+    Sys.sleep(cfg$raws$pause_seconds)
+  }
+  wx <- raws_bind(parts)
   fields <- if (isTRUE(.raws_state$confirmed_only)) .wx_fields_confirmed else .wx_fields
-  vars <- list(startDateTimeRange = sprintf("%d-01-01T00:00:00Z", year),
-               endDateTimeRange   = sprintf("%d-12-31T23:59:59Z", year),
-               stationIds = station_id, hasHistoricData = "ALL",
-               sortBy = "observation_time", sortOrder = "asc")
-  wx <- fems_query_fields(.wx_query, fields, .wx_fields_confirmed, vars, "weatherObs", cfg)
-  if (nrow(wx) > 0 && !all(.wx_fields %in% names(wx))) .raws_state$confirmed_only <- TRUE
 
   if (nrow(wx) == 0) {
     wx <- as.data.frame(setNames(replicate(length(fields), character(0), simplify = FALSE), fields))
@@ -296,7 +326,6 @@ get_raws_station_year <- function(station_id, year, overwrite = FALSE, refresh_c
                      substr(min(wx$observation_time), 1, 16),
                      substr(max(wx$observation_time), 1, 16), secs))
   }
-  Sys.sleep(cfg$raws$pause_seconds)
   invisible(out_file)
 }
 

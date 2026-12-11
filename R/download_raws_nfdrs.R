@@ -64,29 +64,25 @@ get_raws_nfdrs_station_year <- function(station_id, year, overwrite = FALSE,
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   t0 <- Sys.time()
 
+  chunks <- raws_year_chunks(year, cfg$raws$chunk_months)
   parts <- list()
-  for (fm in fuel_models) {
+  for (fm in fuel_models) for (k in seq_len(nrow(chunks))) {
     fields <- if (isTRUE(.raws_state$nfdrs_confirmed_only)) .nfdrs_fields_confirmed else .nfdrs_fields
     vars <- list(fuelModels = fm, stationIds = station_id,
-                 startDateRange = sprintf("%d-01-01", year),
-                 endDateRange = sprintf("%d-12-31", year),
+                 startDateRange = chunks$start[k], endDateRange = chunks$end[k],
                  hasHistoricData = "ALL", dateTimeFormat = "LocalStationTime",
                  sortBy = "observation_time", sortOrder = "asc")
     d <- fems_query_fields(.nfdrs_query, fields, .nfdrs_fields_confirmed, vars, "nfdrsObs", cfg)
-    if (nrow(d) > 0) {
-      if (!all(.nfdrs_fields %in% names(d))) .raws_state$nfdrs_confirmed_only <- TRUE
-      parts[[fm]] <- d
-    }
+    if (nrow(d) > 0 && !all(.nfdrs_fields %in% names(d))) .raws_state$nfdrs_confirmed_only <- TRUE
+    parts[[length(parts) + 1]] <- d
     Sys.sleep(cfg$raws$pause_seconds)
   }
 
-  if (length(parts) == 0) {
+  out <- raws_bind(parts)
+  if (nrow(out) == 0) {
     fields <- if (isTRUE(.raws_state$nfdrs_confirmed_only)) .nfdrs_fields_confirmed else .nfdrs_fields
     out <- as.data.frame(setNames(replicate(length(fields), character(0), simplify = FALSE), fields))
   } else {
-    cols <- Reduce(intersect, lapply(parts, names))
-    out <- do.call(rbind, lapply(parts, function(p) p[, cols, drop = FALSE]))
-    rownames(out) <- NULL
     out <- out[!duplicated(out[, c("observation_time", "nfdr_type", "fuel_model")]), , drop = FALSE]
   }
 
