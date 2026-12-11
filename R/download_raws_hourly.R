@@ -105,16 +105,38 @@ fems_gql <- function(query, variables = list(), cfg = load_config()) {
           return(parsed$data)
         }
       } else {
-        err <- paste0("HTTP ", status, ": ", substr(txt, 1, 200))
+        # Gateway pages are HTML: keep the log to one line (title text only)
+        err <- paste0("HTTP ", status, ": ",
+                      substr(trimws(gsub("\\s+", " ", gsub("<[^>]*>", " ", txt))), 1, 120))
       }
     }
     raws_log("    FEMS request attempt ", attempt, " failed: ", err)
-    if (attempt < rc$retries) Sys.sleep(30 * attempt)   # back off: 30 s, 60 s, ...
+    if (attempt < rc$retries) Sys.sleep((rc$retry_wait_seconds %||% 30) * attempt)   # back off: 30, 60, 90 s ...
   }
   stop("FEMS request failed after ", rc$retries, " attempts: ", err, call. = FALSE)
 }
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
+
+# Split a year into chunks of cfg$raws$chunk_months months (start and end dates).
+# Full-year requests can exceed the FEMS gateway's ~60 s timeout (HTTP 504) when the server
+# is busy; month or quarter requests stay well under it.
+raws_year_chunks <- function(year, months = 3) {
+  months <- max(1L, min(12L, as.integer(months %||% 3)))
+  starts <- seq(as.Date(sprintf("%d-01-01", year)), by = paste(months, "months"), length.out = ceiling(12 / months))
+  ends <- c(starts[-1] - 1, as.Date(sprintf("%d-12-31", year)))
+  data.frame(start = format(starts), end = format(ends), stringsAsFactors = FALSE)
+}
+
+# Bind chunk results that may differ in columns (e.g. optional fields dropped mid-year).
+raws_bind <- function(parts) {
+  parts <- Filter(function(p) is.data.frame(p) && nrow(p) > 0, parts)
+  if (length(parts) == 0) return(data.frame())
+  cols <- Reduce(intersect, lapply(parts, names))
+  out <- do.call(rbind, lapply(parts, function(p) p[, cols, drop = FALSE]))
+  rownames(out) <- NULL
+  out
+}
 
 # Walk the 0-indexed pages of a query until page_count is reached; bind once at the end.
 # Always pass an explicit sortBy/sortOrder (paging an unpinned sort can drop or repeat rows).
@@ -268,13 +290,21 @@ get_raws_station_year <- function(station_id, year, overwrite = FALSE, refresh_c
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   t0 <- Sys.time()
 
+  chunks <- raws_year_chunks(year, cfg$raws$chunk_months)
+  parts <- list()
+  for (k in seq_len(nrow(chunks))) {
+    fields <- if (isTRUE(.raws_state$confirmed_only)) .wx_fields_confirmed else .wx_fields
+    vars <- list(startDateTimeRange = paste0(chunks$start[k], "T00:00:00Z"),
+                 endDateTimeRange   = paste0(chunks$end[k], "T23:59:59Z"),
+                 stationIds = station_id, hasHistoricData = "ALL",
+                 sortBy = "observation_time", sortOrder = "asc")
+    d <- fems_query_fields(.wx_query, fields, .wx_fields_confirmed, vars, "weatherObs", cfg)
+    if (nrow(d) > 0 && !all(.wx_fields %in% names(d))) .raws_state$confirmed_only <- TRUE
+    parts[[k]] <- d
+    Sys.sleep(cfg$raws$pause_seconds)
+  }
+  wx <- raws_bind(parts)
   fields <- if (isTRUE(.raws_state$confirmed_only)) .wx_fields_confirmed else .wx_fields
-  vars <- list(startDateTimeRange = sprintf("%d-01-01T00:00:00Z", year),
-               endDateTimeRange   = sprintf("%d-12-31T23:59:59Z", year),
-               stationIds = station_id, hasHistoricData = "ALL",
-               sortBy = "observation_time", sortOrder = "asc")
-  wx <- fems_query_fields(.wx_query, fields, .wx_fields_confirmed, vars, "weatherObs", cfg)
-  if (nrow(wx) > 0 && !all(.wx_fields %in% names(wx))) .raws_state$confirmed_only <- TRUE
 
   if (nrow(wx) == 0) {
     wx <- as.data.frame(setNames(replicate(length(fields), character(0), simplify = FALSE), fields))
@@ -296,19 +326,18 @@ get_raws_station_year <- function(station_id, year, overwrite = FALSE, refresh_c
                      substr(min(wx$observation_time), 1, 16),
                      substr(max(wx$observation_time), 1, 16), secs))
   }
-  Sys.sleep(cfg$raws$pause_seconds)
   invisible(out_file)
 }
 
-# All stations (or station_ids), each over its own period of record unless years is given.
+# Loop over stations and years, calling fetch(station_id, year, refresh_current) for each.
 # A station-year that fails after retries is logged, alerted and skipped (the next run tries
-# it again); bad credentials stop the run.
-get_raws_range <- function(station_ids = NULL, years = NULL, refresh_current = TRUE,
-                           refresh_stations = FALSE) {
+# it again); bad credentials stop the run. Shared by the weather and NFDRS downloads.
+# Returns the failed station-years.
+raws_loop <- function(fetch, label, station_ids = NULL, years = NULL, refresh_current = TRUE,
+                      refresh_stations = FALSE) {
   cfg <- load_config()
   st <- get_raws_stations(refresh = refresh_stations)
-  ids <- station_ids %||% unlist(cfg$raws$station_ids) %||% st$station_id
-  ids <- as.character(ids)
+  ids <- as.character(station_ids %||% unlist(cfg$raws$station_ids) %||% st$station_id)
   failed <- character(0)
   for (i in seq_along(ids)) {
     id <- ids[i]
@@ -317,41 +346,54 @@ get_raws_range <- function(station_ids = NULL, years = NULL, refresh_current = T
       r <- raws_station_years(row, cfg); r[1]:r[2]
     } else cfg$raws$start_year:as.integer(format(Sys.Date(), "%Y"))
     nm <- if (nrow(row) == 1) row$station_name else "?"
-    raws_log(sprintf("Station %s %s (%d of %d): %d-%d", id, nm, i, length(ids),
+    raws_log(sprintf("%s: station %s %s (%d of %d): %d-%d", label, id, nm, i, length(ids),
                      min(yrs), max(yrs)))
     n_fail <- 0
     for (yr in yrs) {
-      ok <- tryCatch({ get_raws_station_year(id, yr, refresh_current = refresh_current); TRUE },
+      ok <- tryCatch({ fetch(id, yr, refresh_current); TRUE },
                      error = function(e) {
                        if (inherits(e, "fems_auth_error")) stop(e)   # bad key: stop the run
-                       raws_log("  FAILED ", id, " ", yr, ": ", conditionMessage(e))
+                       raws_log("  FAILED ", label, " ", id, " ", yr, ": ", conditionMessage(e))
                        FALSE
                      })
       if (!ok) { failed <- c(failed, paste(id, yr)); n_fail <- n_fail + 1 }
     }
     if (n_fail > 0) {
-      notify(sprintf("Station %s %s: %d year(s) failed; rerun to retry", id, nm, n_fail),
-             title = "RAWS download: failures", priority = "high", tags = "warning")
+      notify(sprintf("%s station %s %s: %d year(s) failed; rerun to retry", label, id, nm, n_fail),
+             title = paste("RAWS", label, "download: failures"), priority = "high", tags = "warning")
     } else if (isTRUE(cfg$notify$per_year)) {
-      notify(sprintf("Station %s %s done (%d-%d), %d of %d", id, nm, min(yrs), max(yrs),
-                     i, length(ids)), title = "RAWS download", priority = "low")
+      notify(sprintf("%s station %s %s done (%d-%d), %d of %d", label, id, nm, min(yrs), max(yrs),
+                     i, length(ids)), title = paste("RAWS", label, "download"), priority = "low")
     }
   }
+  if (length(failed) > 0) raws_log(label, " failed station-years (rerun to retry): ",
+                                   paste(failed, collapse = ", "))
+  invisible(failed)
+}
+
+# Hourly weather for all stations (or station_ids), each over its own period of record
+# unless years is given.
+get_raws_range <- function(station_ids = NULL, years = NULL, refresh_current = TRUE,
+                           refresh_stations = FALSE) {
+  cfg <- load_config()
+  failed <- raws_loop(function(id, yr, rc) get_raws_station_year(id, yr, refresh_current = rc),
+                      "weather", station_ids, years, refresh_current, refresh_stations)
   write_data_readme(
     raw_path("raws"),
-    dataset = "RAWS hourly weather observations from FEMS, stations in the study box",
+    dataset = "RAWS hourly weather and NFDRS observations from FEMS, stations in the study box",
     source_url = paste0(cfg$raws$endpoint, " (stationMetaData, weatherObs)"),
     version = "FEMS as served on download date (current year provisional)",
     call = "R/download_raws_hourly.R :: get_raws_range()",
     notes = paste0(
       "Box: ", paste(unlist(cfg$bbox), collapse = ", "), " plus ", cfg$raws$bbox_buffer_deg,
       " deg. Station list: stations.csv (in_study_area = inside raw/boundaries/Sonoran_Fire_Study_Area.gpkg).\n",
-      "One gzipped CSV per station per UTC year in hourly/<station_id>/; header-only file = no data that year.\n",
+      "Weather: one gzipped CSV per station per UTC year in hourly/<station_id>/; header-only file = no data that year.\n",
+      "NFDRS: one gzipped CSV per station per local-station-time year in nfdrs/<station_id>/ ",
+      "(R/download_raws_nfdrs.R; fuel models in the fuel_model column).\n",
       "Units as served: temperature degF, relative_humidity %, hourly_precip in, wind/gust mph, ",
       "directions deg (peak_gust_dir may be tens of degrees; check), sol_rad W/m2, vapor_press_def Pa.\n",
       "observation_type O = observed. *_flag columns are FEMS QC flags (when served). No QC applied here.\n",
       "Progress log: download_log.txt in this folder.\n",
       "Limitations: sparse in the low desert; station moves and sensor changes are not adjusted."))
-  if (length(failed) > 0) raws_log("Failed station-years (rerun to retry): ", paste(failed, collapse = ", "))
   invisible(failed)
 }
