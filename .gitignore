@@ -31,3 +31,6 @@ outputs/*
 
 # Machine-specific settings
 config_local.yml
+
+# Console logs from headless runs (tee), e.g. gridmet_run.log, raws_run.log
+*.log
