@@ -300,15 +300,15 @@ get_raws_station_year <- function(station_id, year, overwrite = FALSE, refresh_c
   invisible(out_file)
 }
 
-# All stations (or station_ids), each over its own period of record unless years is given.
+# Loop over stations and years, calling fetch(station_id, year, refresh_current) for each.
 # A station-year that fails after retries is logged, alerted and skipped (the next run tries
-# it again); bad credentials stop the run.
-get_raws_range <- function(station_ids = NULL, years = NULL, refresh_current = TRUE,
-                           refresh_stations = FALSE) {
+# it again); bad credentials stop the run. Shared by the weather and NFDRS downloads.
+# Returns the failed station-years.
+raws_loop <- function(fetch, label, station_ids = NULL, years = NULL, refresh_current = TRUE,
+                      refresh_stations = FALSE) {
   cfg <- load_config()
   st <- get_raws_stations(refresh = refresh_stations)
-  ids <- station_ids %||% unlist(cfg$raws$station_ids) %||% st$station_id
-  ids <- as.character(ids)
+  ids <- as.character(station_ids %||% unlist(cfg$raws$station_ids) %||% st$station_id)
   failed <- character(0)
   for (i in seq_along(ids)) {
     id <- ids[i]
@@ -317,41 +317,54 @@ get_raws_range <- function(station_ids = NULL, years = NULL, refresh_current = T
       r <- raws_station_years(row, cfg); r[1]:r[2]
     } else cfg$raws$start_year:as.integer(format(Sys.Date(), "%Y"))
     nm <- if (nrow(row) == 1) row$station_name else "?"
-    raws_log(sprintf("Station %s %s (%d of %d): %d-%d", id, nm, i, length(ids),
+    raws_log(sprintf("%s: station %s %s (%d of %d): %d-%d", label, id, nm, i, length(ids),
                      min(yrs), max(yrs)))
     n_fail <- 0
     for (yr in yrs) {
-      ok <- tryCatch({ get_raws_station_year(id, yr, refresh_current = refresh_current); TRUE },
+      ok <- tryCatch({ fetch(id, yr, refresh_current); TRUE },
                      error = function(e) {
                        if (inherits(e, "fems_auth_error")) stop(e)   # bad key: stop the run
-                       raws_log("  FAILED ", id, " ", yr, ": ", conditionMessage(e))
+                       raws_log("  FAILED ", label, " ", id, " ", yr, ": ", conditionMessage(e))
                        FALSE
                      })
       if (!ok) { failed <- c(failed, paste(id, yr)); n_fail <- n_fail + 1 }
     }
     if (n_fail > 0) {
-      notify(sprintf("Station %s %s: %d year(s) failed; rerun to retry", id, nm, n_fail),
-             title = "RAWS download: failures", priority = "high", tags = "warning")
+      notify(sprintf("%s station %s %s: %d year(s) failed; rerun to retry", label, id, nm, n_fail),
+             title = paste("RAWS", label, "download: failures"), priority = "high", tags = "warning")
     } else if (isTRUE(cfg$notify$per_year)) {
-      notify(sprintf("Station %s %s done (%d-%d), %d of %d", id, nm, min(yrs), max(yrs),
-                     i, length(ids)), title = "RAWS download", priority = "low")
+      notify(sprintf("%s station %s %s done (%d-%d), %d of %d", label, id, nm, min(yrs), max(yrs),
+                     i, length(ids)), title = paste("RAWS", label, "download"), priority = "low")
     }
   }
+  if (length(failed) > 0) raws_log(label, " failed station-years (rerun to retry): ",
+                                   paste(failed, collapse = ", "))
+  invisible(failed)
+}
+
+# Hourly weather for all stations (or station_ids), each over its own period of record
+# unless years is given.
+get_raws_range <- function(station_ids = NULL, years = NULL, refresh_current = TRUE,
+                           refresh_stations = FALSE) {
+  cfg <- load_config()
+  failed <- raws_loop(function(id, yr, rc) get_raws_station_year(id, yr, refresh_current = rc),
+                      "weather", station_ids, years, refresh_current, refresh_stations)
   write_data_readme(
     raw_path("raws"),
-    dataset = "RAWS hourly weather observations from FEMS, stations in the study box",
+    dataset = "RAWS hourly weather and NFDRS observations from FEMS, stations in the study box",
     source_url = paste0(cfg$raws$endpoint, " (stationMetaData, weatherObs)"),
     version = "FEMS as served on download date (current year provisional)",
     call = "R/download_raws_hourly.R :: get_raws_range()",
     notes = paste0(
       "Box: ", paste(unlist(cfg$bbox), collapse = ", "), " plus ", cfg$raws$bbox_buffer_deg,
       " deg. Station list: stations.csv (in_study_area = inside raw/boundaries/Sonoran_Fire_Study_Area.gpkg).\n",
-      "One gzipped CSV per station per UTC year in hourly/<station_id>/; header-only file = no data that year.\n",
+      "Weather: one gzipped CSV per station per UTC year in hourly/<station_id>/; header-only file = no data that year.\n",
+      "NFDRS: one gzipped CSV per station per local-station-time year in nfdrs/<station_id>/ ",
+      "(R/download_raws_nfdrs.R; fuel models in the fuel_model column).\n",
       "Units as served: temperature degF, relative_humidity %, hourly_precip in, wind/gust mph, ",
       "directions deg (peak_gust_dir may be tens of degrees; check), sol_rad W/m2, vapor_press_def Pa.\n",
       "observation_type O = observed. *_flag columns are FEMS QC flags (when served). No QC applied here.\n",
       "Progress log: download_log.txt in this folder.\n",
       "Limitations: sparse in the low desert; station moves and sensor changes are not adjusted."))
-  if (length(failed) > 0) raws_log("Failed station-years (rerun to retry): ", paste(failed, collapse = ", "))
   invisible(failed)
 }

@@ -5,17 +5,23 @@
 #   Rscript R/run_raws_download.R 21202                # one station, full period of record
 #   Rscript R/run_raws_download.R                      # all stations, full period of record
 #   Rscript R/run_raws_download.R all 2000 2026        # all stations, a year range
+# NFDRS outputs instead of weather: put "nfdrs" first, then the same arguments, e.g.
+#   Rscript R/run_raws_download.R nfdrs 21202 2024 2024
+#   Rscript R/run_raws_download.R nfdrs                # all stations, full period of record
 # Unattended:
 #   tmux new -s raws 'Rscript R/run_raws_download.R 2>&1 | tee -a raws_run.log'
+#   tmux new -s nfdrs 'Rscript R/run_raws_download.R nfdrs 2>&1 | tee -a nfdrs_run.log'
 # Needs FEMS_USER and FEMS_KEY in ~/.Renviron (see README). Resumes automatically: finished
 # station-years are skipped. Progress is appended to <raw_dir>/raws/download_log.txt.
 # One request at a time, so it is safe to run alongside the PRISM/gridMET downloads.
 
 args <- commandArgs(trailingOnly = TRUE)
+mode <- "weather"
+if (length(args) >= 1 && args[1] == "nfdrs") { mode <- "NFDRS"; args <- args[-1] }
 if (!requireNamespace("here", quietly = TRUE)) stop("Install the 'here' package first")
 for (p in c("httr", "jsonlite")) if (!requireNamespace(p, quietly = TRUE)) stop("Install the '", p, "' package first")
 setwd(here::here())
-source(here::here("R/download_raws_hourly.R"))
+source(here::here(if (mode == "NFDRS") "R/download_raws_nfdrs.R" else "R/download_raws_hourly.R"))
 
 invisible(fems_credentials())   # fail now, not hours in, if the key is missing (never print it)
 host <- Sys.info()[["nodename"]]
@@ -33,14 +39,15 @@ if (length(args) >= 1 && args[1] == "stations") {
 ids <- if (length(args) >= 1 && args[1] != "all") strsplit(args[1], ",")[[1]] else NULL
 years <- if (length(args) >= 3) as.integer(args[2]):as.integer(args[3]) else
   if (length(args) == 2) as.integer(args[2]):as.integer(format(Sys.Date(), "%Y")) else NULL
-what <- sprintf("stations %s; years %s",
+what <- sprintf("%s; stations %s; years %s", mode,
                 if (is.null(ids)) "all in box" else paste(ids, collapse = ","),
                 if (is.null(years)) "period of record" else paste(range(years), collapse = "-"))
 
 raws_log("Start on ", host, ": ", what)
 notify(sprintf("Started on %s: %s", host, what), title = "RAWS download started", tags = "arrow_down")
 t0 <- Sys.time()
-failed <- tryCatch(get_raws_range(station_ids = ids, years = years), error = function(e) {
+run <- if (mode == "NFDRS") get_raws_nfdrs_range else get_raws_range
+failed <- tryCatch(run(station_ids = ids, years = years), error = function(e) {
   raws_log("STOPPED: ", conditionMessage(e))
   notify(sprintf("Stopped on %s: %s", host, conditionMessage(e)),
          title = "RAWS download ERROR", priority = "high", tags = "rotating_light")

@@ -55,6 +55,9 @@ default:
     pause_seconds: 1
     retries: 3
     timeout_seconds: 600
+    # NFDRS outputs (R/download_raws_nfdrs.R): NFDRS 2016 fuel models V grass, W grass-shrub,
+    # X brush, Y timber, Z slash. V for desert grass fuels; Y to match agency practice.
+    nfdrs_fuel_models: ["V", "Y"]
 
   fire_year_start_month: 10   # Oct 1 - Sep 30 (proposed; confirm in analyses/01)
 
