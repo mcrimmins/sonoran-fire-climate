@@ -28,7 +28,21 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_prism_download.R
    Rscript R/run_gridmet_download.R erc 2024 2024   # test one file first
    Rscript R/run_gridmet_download.R                 # all variables in config.yml, 1979-present
+   Rscript R/run_raws_download.R 21202 2024 2024    # RAWS: one station-year first (needs FEMS key, below)
+   Rscript R/run_raws_download.R                    # RAWS: all stations in the box, full record
    ```
+   **RAWS (FEMS API key).** The FEMS API needs a FEMS account with the API role and a key
+   (FEMS > your account > Generate API Key; generating a new key invalidates the old one).
+   This repo is public, so the key goes only in `~/.Renviron` on each machine, never in a
+   project file:
+   ```sh
+   cat >> ~/.Renviron <<'KEY'
+   FEMS_USER=your-fems-username
+   FEMS_KEY=your-api-key
+   KEY
+   chmod 600 ~/.Renviron
+   ```
+   Restart R afterwards. `Rscript R/run_raws_download.R stations` lists the stations it will fetch.
 5. Render the lab book: `quarto render` (or the Render button).
 
 ## Layout
