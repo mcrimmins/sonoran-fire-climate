@@ -20,7 +20,7 @@ A living plan for how the fire–climate analyses build from simple to complex. 
 | 2 | Composites and superposed epoch analysis | What climate sequence precedes fire dates and big fire years? | Plan, mitigate |
 | 3 | Lagged regression (DLNM, GLM) | How much, at what lag, and with what thresholds? | Plan, mitigate |
 | 4 | Machine learning, read through SHAP | Do nonlinear interactions add skill that rungs 2–3 miss? | Plan, mitigate |
-| 5 | Innovative options | Pathways, compound extremes, hourly fire days, forecast skill | All |
+| 5 | Innovative options | Pathways, synoptic types, compound extremes, hourly fire days, forecast skill | All |
 
 ### 1. Climatology
 
@@ -34,6 +34,7 @@ A living plan for how the fire–climate analyses build from simple to complex. 
 - Replicate the seasonal antecedent analysis of Crimmins et al. 2025 (the "EI paper") for this domain.
 - Fire-date-centered composites of precipitation, VPD, temperature, wind and NFDRS indices (ERC, fuel moisture) at daily to multi-season lags, against climatology and random-date controls (bootstrapped).
 - Large vs small fire years; lightning vs human fires.
+- **Synoptic composites** from ERA5 (500 hPa heights and winds, 700 hPa moisture, surface pressure, precipitable water, low-level wind) from about two weeks before ignition through the main growth days, for the three fire sets and large vs small fires, with anomalies against a day-of-year climatology. These are the baseline for the map typing in rung 5e.
 - **Output:** which antecedent windows matter, and their sign; a short list of candidate predictors.
 
 ### 3. Lagged regression
@@ -62,13 +63,15 @@ c. **Hourly "fire-day" classification** from RAWS and RTMA in windows around fir
 
 d. **Forecast-style skill scores:** ROC/AUC, Brier and Brier skill scores, reliability diagrams for each candidate indicator, using hindcasts. This is how indicators get compared and how they're presented to managers. *All horizons.*
 
+e. **Synoptic map typing** around fire events, from ERA5 and supporting data (soundings, RTMA, GOES GLM). Classify daily (or 6-hourly) circulation patterns over the whole record, by season, with self-organizing maps (SOMs) or k-means on fields such as 500 hPa heights, 700 hPa moisture and precipitable water. Then compare how often each type occurs in the lead-up to fires, on ignition days and during growth days against its climatological frequency, separately for lightning and human fires, and track type sequences into and through events (e.g., dry southwest flow and troughs in spring, monsoon ridge position and moisture surges at onset). Types are something forecasters already recognize, so they can link our findings to forecast guidance. *Respond, mitigate.*
+
 ## How rungs map to products
 
 | Horizon | Lead time | Main rungs | Possible product |
 |---|---|---|---|
 | Plan | Years to seasons | 1, 2, 3, 5a, 5b | Seasonal risk outlook from antecedent precipitation and pathway type |
-| Mitigate | Months to weeks | 2, 3, 4, 5d | Pre-season indicator tracking (precipitation accumulation, VPD, ERC) |
-| Respond | Days to hours | 5c, 5d | Fire-day weather thresholds by season and cause |
+| Mitigate | Months to weeks | 2, 3, 4, 5d, 5e | Pre-season indicator tracking (precipitation accumulation, VPD, ERC) |
+| Respond | Days to hours | 2, 5c, 5d, 5e | Fire-day weather thresholds and fire-favorable synoptic types by season and cause |
 
 ## Open questions
 
@@ -77,5 +80,6 @@ d. **Forecast-style skill scores:** ROC/AUC, Brier and Brier skill scores, relia
 - Which drought indices and accumulation windows enter rungs 2–3, and one baseline period for all?
 - How to treat FOD reporting changes and the shorter record of some inputs (e.g., RCMAP-EAG, GLM)?
 - Hindcast design for skill scores: which years held out, which reference forecast?
+- Synoptic typing: which fields, domain size, daily or 6-hourly, number of types, and whether to type the whole year or each season separately?
 - Where seasonal climate forecasts and CMIP6 scenarios plug in (applying rung 3 relationships to forecasts or projections).
 - Matt's language and tools, and how R and other code share `analysis_ready/` products.
