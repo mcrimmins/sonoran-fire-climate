@@ -201,7 +201,8 @@ get_gridmet_year <- function(var, year, overwrite = FALSE, refresh_current = TRU
   if (short) {
     warning(var, " ", year, " has ", terra::nlyr(r), " of ", expected, " days")
     notify(sprintf("%s %d saved with %d of %d days", var, year, terra::nlyr(r), expected),
-           title = "gridMET download: missing days", priority = "high", tags = "warning")
+           title = "gridMET download: missing days", priority = "high", tags = "warning",
+           important = FALSE)   # counts toward notify$max_per_run
   } else if (isTRUE(cfg$notify$per_year)) {
     notify(sprintf("%s %d done (%d days)", var, year, terra::nlyr(r)),
            title = "gridMET download", priority = "low")

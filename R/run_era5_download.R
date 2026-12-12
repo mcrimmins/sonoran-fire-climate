@@ -43,11 +43,14 @@ tryCatch({
     if (!is.null(month)) {
       for (g in names(cfg$era5$products[[p]]$groups)) get_era5_month(p, g, years[1], month)
     } else {
-      get_era5_range(p, years = years)
+      failed <- get_era5_range(p, years = years)
     }
-    era5_log("Finished ", p, " ", span)
-    notify(sprintf("Finished %s %s on %s", p, span, host), title = "ERA5 download: product done",
-           tags = "white_check_mark")
+    nf <- if (is.null(month)) length(failed) else 0
+    era5_log("Finished ", p, " ", span, if (nf > 0) sprintf(" (%d months failed; rerun to retry)", nf) else "")
+    notify(sprintf("Finished %s %s on %s%s", p, span, host,
+                   if (nf > 0) sprintf("; %d months failed, rerun to retry", nf) else ""),
+           title = "ERA5 download: product done", tags = if (nf > 0) "warning" else "white_check_mark",
+           important = TRUE)
   }
 }, error = function(e) {
   era5_log("STOPPED: ", conditionMessage(e))

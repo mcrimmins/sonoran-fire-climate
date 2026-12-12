@@ -61,6 +61,12 @@ era5_free_gb <- function(dir) {
   as.numeric(strsplit(trimws(out[length(out)]), "\\s+")[[1]][4]) / 1e6
 }
 
+# Errors that should stop the whole run (credentials, licence, request size, full disk);
+# anything else fails just that month, which a rerun retries.
+era5_fatal <- function(msg) {
+  structure(class = c("era5_fatal", "error", "condition"), list(message = msg, call = NULL))
+}
+
 era5_check_key <- function() {
   if (!requireNamespace("ecmwfr", quietly = TRUE)) stop("Install the 'ecmwfr' package first")
   if (utils::packageVersion("ecmwfr") < "2.0.0") stop("ecmwfr >= 2.0.0 is needed for the current CDS")
@@ -120,8 +126,8 @@ get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
   free <- era5_free_gb(out_dir)
   min_free <- ec$min_free_gb %||% 20
   if (!is.na(free) && free < min_free) {
-    stop(sprintf("only %.0f GB free on the ERA5 disk (min_free_gb %s); stopping. Free space or set era5: out_dir",
-                 free, min_free), call. = FALSE)
+    stop(era5_fatal(sprintf("only %.0f GB free on the ERA5 disk (min_free_gb %s); stopping. Free space or set era5: out_dir",
+                            free, min_free)))
   }
   days <- format(seq(m0, seq(m0, by = "1 month", length.out = 2)[2] - 1, by = "day"), "%d")
   hours <- era5_hours(pc)
@@ -157,10 +163,10 @@ get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
     if (!inherits(res, "error") && !is.character(res)) try(res$delete(), silent = TRUE)
     era5_log("    ", stem, " attempt ", attempt, " failed: ", substr(gsub("\\s+", " ", err), 1, 300))
     if (grepl("licen[cs]e|401|403|authenti|not authorized|Unauthorized", err, ignore.case = TRUE)) {
-      stop("CDS refused the request (token or licence): ", err, call. = FALSE)
+      stop(era5_fatal(paste0("CDS refused the request (token or licence): ", err)))
     }
     if (grepl("too large|cost limit", err, ignore.case = TRUE)) {
-      stop("CDS says the request is too large; split the group's variables in config.yml: ", err, call. = FALSE)
+      stop(era5_fatal(paste0("CDS says the request is too large; split the group's variables in config.yml: ", err)))
     }
     if (attempt < ec$retries) Sys.sleep(120 * attempt)
   }
@@ -200,24 +206,46 @@ get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
   if (length(short) > 0) {
     era5_log("    WARNING: ", paste(short, collapse = "; "))
     notify(paste(short, collapse = "; "), title = "ERA5 download: missing time steps",
-           priority = "high", tags = "warning")
+           priority = "high", tags = "warning", important = FALSE)   # counts toward max_per_run
   }
   invisible(file.path(out_dir, names(parts)))
 }
 
-get_era5_range <- function(product, years = NULL, groups = NULL) {
+get_era5_range <- function(product, years = NULL, groups = NULL, max_consecutive_failures = 5) {
   cfg <- load_config(); ec <- cfg$era5
   pc <- ec$products[[product]]
   if (is.null(pc)) stop("Unknown ERA5 product in config.yml: ", product)
   last <- era5_last_month(cfg)
   if (is.null(years)) years <- ec$start_year:as.integer(format(last, "%Y"))
   if (is.null(groups)) groups <- names(pc$groups)
+  failed <- character(0); n_row <- 0
   for (yr in years) {
     for (mo in 1:12) {
       if (as.Date(sprintf("%d-%02d-01", yr, mo)) > last) break
-      for (g in groups) get_era5_month(product, g, yr, mo)
+      for (g in groups) {
+        ok <- tryCatch({ get_era5_month(product, g, yr, mo); TRUE }, error = function(e) {
+          if (inherits(e, "era5_fatal")) stop(e)
+          era5_log("  FAILED ", era5_stem(product, g, yr, mo), ": ", conditionMessage(e))
+          FALSE
+        })
+        if (ok) { n_row <- 0; next }
+        failed <- c(failed, era5_stem(product, g, yr, mo)); n_row <- n_row + 1
+        if (length(failed) == 1) {
+          notify(sprintf("%s: first failed month (%s %d-%02d); continuing, rerun retries it",
+                         product, g, yr, mo), title = "ERA5 download: a month failed",
+                 priority = "default", tags = "warning")
+        }
+        if (n_row >= max_consecutive_failures) {
+          stop(n_row, " requests in a row failed (CDS down?); stopping. Rerun later to resume.")
+        }
+      }
+    }
+    # Progress note every 10 years per product (~5 per product for 1979-present)
+    if ((yr - years[1]) %% 10 == 9 && yr != years[length(years)]) {
+      notify(sprintf("%s: through %d", product, yr), title = "ERA5 download: progress", priority = "low")
     }
   }
+  if (length(failed) > 0) era5_log(product, " failed months (rerun to retry): ", paste(failed, collapse = ", "))
   write_data_readme(
     era5_path(product),
     dataset = paste0("ERA5 / ERA5-Land from the Copernicus CDS: product '", product, "' (", pc$dataset, ")"),
@@ -230,9 +258,10 @@ get_era5_range <- function(product, years = NULL, groups = NULL) {
       if (!is.null(pc$pressure_level)) paste0("Pressure levels (hPa): ", paste(unlist(pc$pressure_level), collapse = ", "), "\n") else "",
       paste(sprintf("Group %s: %s", names(pc$groups),
                     vapply(pc$groups, function(v) paste(unlist(v), collapse = ", "), "")), collapse = "\n"), "\n",
-      "One NetCDF per group per month, regular lon/lat grid as served (ERA5 0.25 deg, ERA5-Land 0.1 deg).\n",
+      "One file per group per month (GRIB or NetCDF per data_format), regular lon/lat grid as served (ERA5 0.25 deg, ERA5-Land 0.1 deg).\n",
       "ERA5-Land accumulations are running totals since 00 UTC; ERA5 accumulations cover the hour ending at valid_time.\n",
       "Progress log: ../download_log.txt.\n",
       "Limitations: coarse grid misses terrain detail; ERA5/ERA5-Land precipitation is weak in the desert, so use it ",
       "for patterns and timing, not local amounts; ERA5-Land soil moisture is a model product (no assimilation)."))
+  invisible(failed)
 }
