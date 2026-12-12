@@ -79,7 +79,7 @@ default:
   # area is N, W, S, E. "hours: all" = 00-23 UTC.
   era5:
     # Where ERA5 files go. null = <raw_dir>/era5. Set a full path (here or in config_local.yml)
-    # to put ERA5 on another disk, e.g. "/mnt/extdrive/sonoran-fire-climate/era5".
+    # to put ERA5 on another disk, e.g. "/mnt/seagate/sonoran-fire-climate/era5" on nimbus.
     out_dir: null
     # Download order for "Rscript R/run_era5_download.R core" / "all". Sizes are float32 upper
     # bounds for 1979-2026; CDS NetCDF is usually compressed, so expect less (measure month 1).

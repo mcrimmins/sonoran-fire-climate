@@ -78,7 +78,12 @@ Rscript R/run_urma_download.R 2024-06-15
 # full runs, one tmux session per product (CDS serves a few requests per user at once)
 tmux new -s era5pl   'Rscript R/run_era5_download.R synoptic_pl 2>&1 | tee -a era5_pl_run.log'
 tmux new -s era5sl   'Rscript R/run_era5_download.R synoptic_sl 2>&1 | tee -a era5_sl_run.log'
-# extras later, on an external drive (era5: out_dir in config_local.yml)
+# ERA5 on the Seagate (ext4, mounted at /mnt/seagate): config_local.yml on nimbus
+#   default:
+#     era5:
+#       out_dir: "/mnt/seagate/sonoran-fire-climate/era5"
+# then core first, extras after:
+tmux new -s era5all 'Rscript R/run_era5_download.R all 2>&1 | tee -a era5_all_run.log'
 
 # URMA once we have a fire-date list (CSV with a `date` column; window from config.yml)
 tmux new -s urma 'Rscript R/run_urma_download.R fire_dates.csv 2>&1 | tee -a urma_run.log'
