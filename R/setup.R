@@ -61,18 +61,50 @@ fire_year <- function(date, start_month = load_config()$fire_year_start_month) {
 #   NTFY_SERVER=https://ntfy.sh        # optional, default ntfy.sh
 #   NTFY_TOKEN=tk_...                  # optional, for protected topics
 # priority: "min", "low", "default", "high", "urgent"
-notify <- function(message, title = "sonoran-fire-climate", priority = "default", tags = NULL) {
+#
+# ntfy.sh limits free use to roughly 250 messages per day per IP address; past that it answers
+# HTTP 429 and drops messages. So: scripts only alert on start, finish, failures and a few
+# milestones; each R session sends at most notify$max_per_run (config.yml) messages, except
+# important = TRUE ones (start, finish, errors); and after a 429 the session stops trying.
+# Returns TRUE only if ntfy accepted the message (HTTP 2xx).
+.notify_state <- new.env()
+
+notify <- function(message, title = "sonoran-fire-climate", priority = "default", tags = NULL,
+                   important = priority %in% c("high", "urgent")) {
   topic <- Sys.getenv("NTFY_TOPIC")
   if (!nzchar(topic)) return(invisible(FALSE))
+  if (isTRUE(.notify_state$rate_limited)) return(invisible(FALSE))
+  max_n <- tryCatch(load_config()$notify$max_per_run, error = function(e) NULL) %||% 40
+  n <- .notify_state$n %||% 0
+  if (!important && n >= max_n) {
+    if (!isTRUE(.notify_state$cap_warned)) {
+      warning("ntfy: reached ", max_n, " notifications this run; sending only important ones now",
+              call. = FALSE)
+      .notify_state$cap_warned <- TRUE
+    }
+    return(invisible(FALSE))
+  }
   server <- Sys.getenv("NTFY_SERVER", "https://ntfy.sh")
-  args <- c("-s", "-m", "20",
+  args <- c("-s", "-m", "20", "-o", "/dev/null", "-w", shQuote("%{http_code}"),
             "-H", shQuote(paste0("Title: ", title)),
             "-H", shQuote(paste0("Priority: ", priority)))
   if (!is.null(tags)) args <- c(args, "-H", shQuote(paste0("Tags: ", paste(tags, collapse = ","))))
   token <- Sys.getenv("NTFY_TOKEN")
   if (nzchar(token)) args <- c(args, "-H", shQuote(paste0("Authorization: Bearer ", token)))
   args <- c(args, "-d", shQuote(message), shQuote(paste0(sub("/$", "", server), "/", topic)))
-  ok <- tryCatch(system2("curl", args, stdout = FALSE, stderr = FALSE) == 0,
-                 error = function(e) FALSE)
-  invisible(ok)
+  code <- tryCatch(suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),
+                   error = function(e) "")
+  code <- suppressWarnings(as.integer(tail(code, 1)))
+  if (length(code) == 0 || is.na(code)) code <- 0L
+  .notify_state$n <- n + 1
+  if (code == 429) {
+    .notify_state$rate_limited <- TRUE
+    warning("ntfy: HTTP 429, message limit reached (ntfy.sh allows ~250/day per IP). ",
+            "No more notifications this run.", call. = FALSE)
+  } else if (code < 200 || code >= 300) {
+    warning("ntfy: notification not delivered (HTTP ", code, "; 0 = no connection)", call. = FALSE)
+  }
+  invisible(code >= 200 && code < 300)
 }
+
+`%||%` <- function(a, b) if (is.null(a)) b else a

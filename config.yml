@@ -67,4 +67,7 @@ default:
 
   # Push notifications via ntfy (topic set in ~/.Renviron as NTFY_TOPIC, never in git)
   notify:
-    per_year: true   # low-priority note after each element-year (RAWS: each station); errors always notify
+    # ntfy.sh drops messages past ~250/day per IP (HTTP 429). Keep alerts few:
+    per_year: false            # a note after every element-year (gridMET/PRISM); too many for full runs
+    raws_every_n_stations: 25  # RAWS progress note every N stations
+    max_per_run: 40            # cap per R session; start, finish and errors always go
