@@ -44,7 +44,7 @@ what <- sprintf("%s; stations %s; years %s", mode,
                 if (is.null(years)) "period of record" else paste(range(years), collapse = "-"))
 
 raws_log("Start on ", host, ": ", what)
-notify(sprintf("Started on %s: %s", host, what), title = "RAWS download started", tags = "arrow_down")
+notify(sprintf("Started on %s: %s", host, what), title = "RAWS download started", tags = "arrow_down", important = TRUE)
 t0 <- Sys.time()
 run <- if (mode == "NFDRS") get_raws_nfdrs_range else get_raws_range
 failed <- tryCatch(run(station_ids = ids, years = years), error = function(e) {
@@ -57,6 +57,6 @@ hrs <- round(as.numeric(difftime(Sys.time(), t0, units = "hours")), 1)
 msg <- sprintf("Done on %s in %s h: %s; %d station-year(s) failed%s", host, hrs, what,
                length(failed), if (length(failed)) " (rerun to retry)" else "")
 raws_log(msg)
-notify(msg, title = "RAWS download complete",
+notify(msg, title = "RAWS download complete", important = TRUE,
        tags = if (length(failed)) "warning" else "tada",
        priority = if (length(failed)) "high" else "default")

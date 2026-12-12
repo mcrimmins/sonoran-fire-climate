@@ -25,7 +25,7 @@ options(timeout = max(3600, getOption("timeout")))   # full CONUS files can be l
 host <- Sys.info()[["nodename"]]
 gridmet_log("Start on ", host, ": ", paste(vars, collapse = ","), "; years ", y0, "-", y1)
 notify(sprintf("Started on %s: %s, %d-%d", host, paste(vars, collapse = ","), y0, y1),
-       title = "gridMET download started", tags = "arrow_down")
+       title = "gridMET download started", tags = "arrow_down", important = TRUE)
 t0 <- Sys.time()
 result <- tryCatch({
   for (v in vars) {
@@ -44,4 +44,4 @@ result <- tryCatch({
 hrs <- round(as.numeric(difftime(Sys.time(), t0, units = "hours")), 1)
 gridmet_log("All done in ", hrs, " h")
 notify(sprintf("All done on %s in %s h: %s, %d-%d", host, hrs, paste(vars, collapse = ","), y0, y1),
-       title = "gridMET download complete", tags = "tada")
+       title = "gridMET download complete", tags = "tada", important = TRUE)

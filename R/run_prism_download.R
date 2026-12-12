@@ -17,7 +17,7 @@ y1 <- if (length(args) >= 3) as.integer(args[3]) else as.integer(format(Sys.Date
 host <- Sys.info()[["nodename"]]
 message("Elements: ", paste(elements, collapse = ", "), "; years ", y0, "-", y1)
 notify(sprintf("Started on %s: %s, %d-%d", host, paste(elements, collapse = ","), y0, y1),
-       title = "PRISM download started", tags = "arrow_down")
+       title = "PRISM download started", tags = "arrow_down", important = TRUE)
 t0 <- Sys.time()
 result <- tryCatch({
   for (el in elements) {
@@ -33,5 +33,5 @@ result <- tryCatch({
 })
 hrs <- round(as.numeric(difftime(Sys.time(), t0, units = "hours")), 1)
 notify(sprintf("All done on %s in %s h: %s, %d-%d", host, hrs, paste(elements, collapse = ","), y0, y1),
-       title = "PRISM download complete", tags = "tada")
+       title = "PRISM download complete", tags = "tada", important = TRUE)
 message("Done: ", Sys.time())

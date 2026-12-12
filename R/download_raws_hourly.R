@@ -135,8 +135,6 @@ fems_gql <- function(query, variables = list(), cfg = load_config()) {
        if (n_cool > 0) paste0(" and ", n_cool, " cooldowns"), ": ", err, call. = FALSE)
 }
 
-`%||%` <- function(a, b) if (is.null(a)) b else a
-
 # Split a year into chunks of cfg$raws$chunk_months months (start and end dates).
 # Full-year requests can exceed the FEMS gateway's ~60 s timeout (HTTP 504) when the server
 # is busy; month or quarter requests stay well under it.
@@ -379,10 +377,11 @@ raws_loop <- function(fetch, label, station_ids = NULL, years = NULL, refresh_cu
     }
     if (n_fail > 0) {
       notify(sprintf("%s station %s %s: %d year(s) failed; rerun to retry", label, id, nm, n_fail),
-             title = paste("RAWS", label, "download: failures"), priority = "high", tags = "warning")
-    } else if (isTRUE(cfg$notify$per_year)) {
-      notify(sprintf("%s station %s %s done (%d-%d), %d of %d", label, id, nm, min(yrs), max(yrs),
-                     i, length(ids)), title = paste("RAWS", label, "download"), priority = "low")
+             title = paste("RAWS", label, "download: failures"), priority = "high", tags = "warning",
+             important = FALSE)   # can repeat per station; counts toward notify$max_per_run
+    } else if (i %% (cfg$notify$raws_every_n_stations %||% 25) == 0) {
+      notify(sprintf("%s: %d of %d stations done (last: %s %s)", label, i, length(ids), id, nm),
+             title = paste("RAWS", label, "download"), priority = "low")
     }
   }
   if (length(failed) > 0) raws_log(label, " failed station-years (rerun to retry): ",
