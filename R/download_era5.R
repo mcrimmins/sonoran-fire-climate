@@ -1,13 +1,15 @@
 # Download ERA5 and ERA5-Land from the Copernicus Climate Data Store (CDS), one request per
 # product group per month, server-side subset to each product's box:
-#   <raw_dir>/era5/<product>/<year>/era5_<product>_<group>_<YYYY>-<MM>.nc
-#   <raw_dir>/era5/download_log.txt
+#   <era5 dir>/<product>/<year>/era5_<product>_<group>_<YYYY>-<MM>.nc (or .grib, see data_format)
+#   <era5 dir>/download_log.txt
+# <era5 dir> is config era5: out_dir if set (e.g. an external drive), else <raw_dir>/era5.
 # Products, areas, hours and variables are set in config.yml (era5: products). Defaults:
 #   land         ERA5-Land hourly, 0.1 deg, study box: T, dewpoint, wind, pressure, skin T,
 #                soil moisture layers 1-4 (group "instant"); precip, solar, evaporation,
 #                potential evaporation (group "accum")
-#   synoptic_pl  ERA5 pressure levels 250/500/700/850 hPa, 0.25 deg, 6-hourly, wide domain
-#   synoptic_sl  ERA5 single levels (MSLP, precipitable water, moisture flux), same domain/times
+#   synoptic_pl  ERA5 pressure levels 500/700/850 hPa (z, T, q, u, v), 0.25 deg, 6-hourly, wide domain
+#   synoptic_sl  ERA5 single levels (MSLP, precipitable water, moisture flux, CAPE), same domain/times
+#   synoptic_jet ERA5 250 hPa height and wind, same domain/times
 #   regional_sl  ERA5 single levels hourly around the study area: CAPE, CIN, PBL height,
 #                K and Total Totals indices, PW, gusts, convective and total precip
 #
@@ -37,12 +39,26 @@
 
 source(here::here("R/setup.R"))
 
+# ERA5 folder: config era5$out_dir if set (e.g. an external drive), else <raw_dir>/era5
+era5_path <- function(...) {
+  od <- load_config()$era5$out_dir
+  if (is.null(od) || !nzchar(od)) raw_path("era5", ...) else file.path(od, ...)
+}
+
 era5_log <- function(...) {
   line <- paste0(format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "  ", paste0(...))
   message(line)
-  log_file <- raw_path("era5", "download_log.txt")
+  log_file <- era5_path("download_log.txt")
   dir.create(dirname(log_file), recursive = TRUE, showWarnings = FALSE)
   cat(line, "\n", file = log_file, append = TRUE, sep = "")
+}
+
+# Free space (GB) on the disk holding dir, from df; NA if unknown (e.g. Windows without df)
+era5_free_gb <- function(dir) {
+  out <- tryCatch(suppressWarnings(system2("df", c("-Pk", shQuote(dir)), stdout = TRUE, stderr = FALSE)),
+                  error = function(e) character(0))
+  if (length(out) < 2) return(NA_real_)
+  as.numeric(strsplit(trimws(out[length(out)]), "\\s+")[[1]][4]) / 1e6
 }
 
 era5_check_key <- function() {
@@ -69,6 +85,13 @@ era5_hours <- function(pc) {
 era5_stem <- function(product, group, year, month) sprintf("era5_%s_%s_%d-%02d", product, group, year, month)
 
 # Number of time steps in a NetCDF from CDS (dimension valid_time, or time in older files)
+# Time steps in a GRIB file: layers / (variables x levels). GRIB keeps ERA5's native 16-bit
+# packing, about half the size of float32 NetCDF; terra reads it (and Python's cfgrib/xarray).
+era5_grib_n_times <- function(path, n_fields) {
+  suppressPackageStartupMessages(library(terra))
+  as.integer(terra::nlyr(terra::rast(path)) / n_fields)
+}
+
 era5_n_times <- function(path) {
   nc <- ncdf4::nc_open(path); on.exit(ncdf4::nc_close(nc))
   d <- intersect(c("valid_time", "time"), names(nc$dim))
@@ -82,15 +105,23 @@ get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
   if (is.null(pc)) stop("Unknown ERA5 product in config.yml: ", product)
   vars <- unlist(pc$groups[[group]])
   if (length(vars) == 0) stop("Unknown group '", group, "' for product ", product)
-  out_dir <- raw_path("era5", product, year)
+  out_dir <- era5_path(product, year)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   stem <- era5_stem(product, group, year, month)
-  pat <- paste0("^", stem, "(_.+)?\\.nc$")
+  fmt <- pc$data_format %||% "netcdf"
+  ext <- if (fmt == "grib") ".grib" else ".nc"
+  pat <- paste0("^", stem, "(_.+)?\\.(nc|grib)$")
   have <- list.files(out_dir, pattern = pat, full.names = TRUE)
   m0 <- as.Date(sprintf("%d-%02d-01", year, month))
   recent <- m0 > seq(era5_last_month(cfg), by = "-1 month", length.out = ec$refresh_months + 1)[ec$refresh_months + 1]
   if (length(have) > 0 && !overwrite && !recent) {
     message("exists, skipping: ", stem); return(invisible(have))
+  }
+  free <- era5_free_gb(out_dir)
+  min_free <- ec$min_free_gb %||% 20
+  if (!is.na(free) && free < min_free) {
+    stop(sprintf("only %.0f GB free on the ERA5 disk (min_free_gb %s); stopping. Free space or set era5: out_dir",
+                 free, min_free), call. = FALSE)
   }
   days <- format(seq(m0, seq(m0, by = "1 month", length.out = 2)[2] - 1, by = "day"), "%d")
   hours <- era5_hours(pc)
@@ -103,7 +134,7 @@ get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
     month = sprintf("%02d", month),
     day = days,
     time = hours,
-    data_format = "netcdf",
+    data_format = fmt,
     download_format = "unarchived",
     area = unlist(pc$area),
     target = paste0(stem, ".download"))
@@ -140,18 +171,19 @@ get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
   if (identical(magic, charToRaw("PK"))) {
     unz <- file.path(tmp_dir, "unzipped"); dir.create(unz)
     utils::unzip(f, exdir = unz)
-    parts <- list.files(unz, pattern = "\\.nc$", full.names = TRUE, recursive = TRUE)
+    parts <- list.files(unz, pattern = "\\.(nc|grib|grb)$", full.names = TRUE, recursive = TRUE)
     if (length(parts) == 0) stop("ERA5 ", stem, ": zip held no NetCDF files")
-    names(parts) <- if (length(parts) == 1) paste0(stem, ".nc") else
-      paste0(stem, "_", gsub("[^A-Za-z0-9]+", "-", tools::file_path_sans_ext(basename(parts))), ".nc")
+    names(parts) <- if (length(parts) == 1) paste0(stem, ext) else
+      paste0(stem, "_", gsub("[^A-Za-z0-9]+", "-", tools::file_path_sans_ext(basename(parts))), ext)
   } else {
-    parts <- stats::setNames(f, paste0(stem, ".nc"))
+    parts <- stats::setNames(f, paste0(stem, ext))
   }
 
   # Check time steps, then copy in (*.part, renamed when complete) and replace older files
   short <- character(0)
   for (i in seq_along(parts)) {
-    n <- tryCatch(era5_n_times(parts[i]), error = function(e) stop("ERA5 ", stem, ": unreadable NetCDF: ", conditionMessage(e)))
+    n <- tryCatch(if (fmt == "grib") era5_grib_n_times(parts[i], length(vars) * max(1, length(unlist(pc$pressure_level)))) else era5_n_times(parts[i]),
+                  error = function(e) stop("ERA5 ", stem, ": unreadable file: ", conditionMessage(e)))
     if (!is.na(n) && n < expected) short <- c(short, sprintf("%s has %d of %d steps", names(parts)[i], n, expected))
   }
   unlink(have)
@@ -187,7 +219,7 @@ get_era5_range <- function(product, years = NULL, groups = NULL) {
     }
   }
   write_data_readme(
-    raw_path("era5", product),
+    era5_path(product),
     dataset = paste0("ERA5 / ERA5-Land from the Copernicus CDS: product '", product, "' (", pc$dataset, ")"),
     source_url = paste0("https://cds.climate.copernicus.eu/datasets/", pc$dataset),
     version = "As served by CDS on the download date; recent months are ERA5T (preliminary)",

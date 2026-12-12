@@ -20,23 +20,28 @@ PRISM and gridMET stay the primary daily surface grids.
 
 All times UTC. Period 1979-01 to last month for ERA5 products.
 
-| Product (`config.yml`) | Dataset | Area (N, W, S, E) | Time step | Variables | Requests | Size (float32, upper bound) |
-|---|---|---|---|---|---|---|
-| `land` | reanalysis-era5-land | 36, -117.5, 31, -108.5 (PRISM box), 91 x 51 cells | hourly | instant: 2 m T, 2 m dewpoint, 10 m u/v, surface pressure, skin T, soil water layers 1-4 (0-7, 7-28, 28-100, 100-289 cm); accum: total precip, solar down, evaporation, potential evaporation | 575 months x 2 | ~110 GB (7.8 GB per variable) |
-| `synoptic_pl` | reanalysis-era5-pressure-levels | 50, -140, 15, -90, 201 x 141 cells | 00/06/12/18 | z, T, q, u, v, omega at 250, 500, 700, 850 hPa | 575 | ~190 GB |
-| `synoptic_sl` | reanalysis-era5-single-levels | same as above | 00/06/12/18 | MSLP, precipitable water, vertically integrated E and N water-vapour flux (IVT), CAPE | 575 | ~40 GB |
-| `regional_sl` | reanalysis-era5-single-levels | 38, -120, 28, -105, 61 x 41 cells | hourly | CAPE, CIN, PBL height, K index, Total Totals, PW, instantaneous gust; max gust in past hour; convective and total precip | 575 x 3 | ~42 GB |
-| URMA/RTMA | AWS `noaa-urma-pds`, `noaa-rtma-pds` | PRISM box on the native 2.5 km LCC grid, 359 x 265 cells | hourly, local days around fire dates | TMP, DPT, UGRD, VGRD, WIND, WDIR, GUST | per day | ~30 MB per day saved (~1.2 GB fetched); 1,000 days ≈ 30 GB |
+Storage on nimbus is ~209 GB in all (no free space left in the volume group), so ERA5 is split
+into a **core set** that fits on nimbus and **extras** deferred to an external drive
+(`era5: out_dir` in `config_local.yml`). The synoptic products are requested as GRIB, ERA5's native
+16-bit packing (2 bytes per value), so their sizes are firm; NetCDF sizes are float32 upper bounds.
 
-The float32 sizes are upper bounds. CDS NetCDF files are normally compressed, so expect
-roughly half; the first month of each product will tell us. The synoptic pressure levels
-dominate: at 0.5° instead of 0.25° (add `grid: [0.5, 0.5]` to the product) they shrink ~4x.
+| Tier | Product (`config.yml`) | Dataset | Area (N, W, S, E) | Time step | Variables | Requests | Size |
+|---|---|---|---|---|---|---|---|
+| Core | `synoptic_pl` | reanalysis-era5-pressure-levels, GRIB | 50, -140, 15, -90, 201 x 141 cells | 00/06/12/18 | z, T, q, u, v at 500, 700, 850 hPa | 575 | ~60 GB |
+| Core | `synoptic_sl` | reanalysis-era5-single-levels, GRIB | same | 00/06/12/18 | MSLP, precipitable water, vertically integrated E and N water-vapour flux (IVT), CAPE | 575 | ~20 GB |
+| Extra | `land` | reanalysis-era5-land, NetCDF | 36, -117.5, 31, -108.5 (PRISM box), 91 x 51 cells | hourly | instant: 2 m T, 2 m dewpoint, 10 m u/v, surface pressure, skin T, soil water layers 1-4 (0-7, 7-28, 28-100, 100-289 cm); accum: total precip, solar down, evaporation, potential evaporation | 575 x 2 | up to ~110 GB |
+| Extra | `regional_sl` | reanalysis-era5-single-levels, NetCDF | 38, -120, 28, -105, 61 x 41 cells | hourly | CAPE, CIN, PBL height, K index, Total Totals, PW, instantaneous gust; max gust in past hour; convective and total precip | 575 x 3 | up to ~40 GB |
+| Extra | `synoptic_jet` | reanalysis-era5-pressure-levels, GRIB | same as synoptic | 00/06/12/18 | z, u, v at 250 hPa | 575 | ~12 GB |
+| Per fire day | URMA/RTMA | AWS `noaa-urma-pds`, `noaa-rtma-pds` | PRISM box on the native 2.5 km LCC grid, 359 x 265 cells | hourly, local days around fire dates | TMP, DPT, UGRD, VGRD, WIND, WDIR, GUST | per day | ~30 MB per day (~1.2 GB fetched); 1,000 days ≈ 30 GB |
 
-Synoptic domain: 140-90 W, 15-50 N reaches from the eastern Pacific (incoming troughs, cut-off
-lows) to the western Gulf of Mexico (monsoon moisture), and from central Mexico (monsoon onset,
-Gulf of California surges) to the northern Great Basin (ridge position). A compact 125-95 W,
-20-45 N box would be ~95 GB in total for both synoptic products; a North America-wide box
-(160-80 W, 10-60 N) ~500 GB.
+Core = ~80 GB (`Rscript R/run_era5_download.R core`). Extras = up to ~160 GB more
+(`... all` runs core first, then the extras in the order above). The script stops before the ERA5
+disk drops below `era5: min_free_gb` (20 GB). Vertical velocity (500/700 hPa) for dry-thunderstorm
+work would add ~8 GB as another product.
+
+Synoptic domain (decided by Mike 2026-12-12): 140-90 W, 15-50 N reaches from the eastern Pacific
+(incoming troughs, cut-off lows) to the western Gulf of Mexico (monsoon moisture), and from central
+Mexico (monsoon onset, Gulf of California surges) to the northern Great Basin (ridge position).
 
 The synoptic products cover the full record, not only fire dates, because map typing needs
 the whole climatology to define types; fire events are then placed on those types day by day
@@ -67,13 +72,13 @@ echo 'ecmwfr_PAT=<token>' >> ~/.Renviron; chmod 600 ~/.Renviron
 Rscript -e 'install.packages("ecmwfr")'
 
 # tests: one month, one day
-Rscript R/run_era5_download.R land 2024 2024 6
+Rscript R/run_era5_download.R synoptic_sl 2024 2024 6
 Rscript R/run_urma_download.R 2024-06-15
 
 # full runs, one tmux session per product (CDS serves a few requests per user at once)
-tmux new -s era5land 'Rscript R/run_era5_download.R land 2>&1 | tee -a era5_land_run.log'
 tmux new -s era5pl   'Rscript R/run_era5_download.R synoptic_pl 2>&1 | tee -a era5_pl_run.log'
-tmux new -s era5sl   'Rscript R/run_era5_download.R synoptic_sl,regional_sl 2>&1 | tee -a era5_sl_run.log'
+tmux new -s era5sl   'Rscript R/run_era5_download.R synoptic_sl 2>&1 | tee -a era5_sl_run.log'
+# extras later, on an external drive (era5: out_dir in config_local.yml)
 
 # URMA once we have a fire-date list (CSV with a `date` column; window from config.yml)
 tmux new -s urma 'Rscript R/run_urma_download.R fire_dates.csv 2>&1 | tee -a urma_run.log'
@@ -101,4 +106,4 @@ planning around it. ntfy alerts: start, finish, each product done, errors and sh
    pre-FOD context (FOD starts 1992); one config change.
 3. Fire-date list for URMA: which fires (all FOD fires in the study area? size threshold?) and the
    window (default the day before to the day after).
-4. Free space on nimbus and R-DAS for ~150-370 GB of ERA5.
+4. ~~Free space~~ nimbus has ~209 GB: core (~80 GB) goes there; extras wait for an external drive.

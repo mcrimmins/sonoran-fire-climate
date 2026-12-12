@@ -78,13 +78,24 @@ default:
   # dataset licences accepted on the CDS website. One request per product group per month.
   # area is N, W, S, E. "hours: all" = 00-23 UTC.
   era5:
+    # Where ERA5 files go. null = <raw_dir>/era5. Set a full path (here or in config_local.yml)
+    # to put ERA5 on another disk, e.g. "/mnt/extdrive/sonoran-fire-climate/era5".
+    out_dir: null
+    # Download order for "Rscript R/run_era5_download.R core" / "all". Sizes are float32 upper
+    # bounds for 1979-2026; CDS NetCDF is usually compressed, so expect less (measure month 1).
+    # Synoptic products are GRIB (native 16-bit packing, 2 bytes/value, sizes exact); the others
+    # NetCDF (sizes are float32 upper bounds, CDS usually compresses). nimbus has ~209 GB in all.
+    core: ["synoptic_pl", "synoptic_sl"]                         # map typing: ~80 GB, fits nimbus
+    # Deferred to an external drive (set out_dir): land ~110 GB, regional_sl ~40 GB, synoptic_jet ~12 GB
+    all: ["synoptic_pl", "synoptic_sl", "land", "regional_sl", "synoptic_jet"]
+    min_free_gb: 20      # stop before the ERA5 disk has less free space than this
     start_year: 1979
     lag_months: 1        # newest month requested = this many months before the current month
     refresh_months: 3    # months this recent are re-downloaded each run (ERA5T preliminary data)
     retries: 3
     time_out_hours: 12   # how long to wait for the CDS queue per request
     products:
-      # Hourly surface weather and soil moisture, 0.1 deg, study box (= PRISM bbox)
+      # Hourly surface weather and soil moisture, 0.1 deg, study box (= PRISM bbox). ~110 GB.
       land:
         dataset: "reanalysis-era5-land"
         area: [36, -117.5, 31, -108.5]
@@ -96,21 +107,36 @@ default:
                     "volumetric_soil_water_layer_3", "volumetric_soil_water_layer_4"]
           accum: ["total_precipitation", "surface_solar_radiation_downwards",
                   "total_evaporation", "potential_evaporation"]
-      # Synoptic upper air, 0.25 deg, 6-hourly, wide domain (E Pacific to Gulf of Mexico)
+      # Synoptic upper air, 0.25 deg, 6-hourly, wide domain (E Pacific to Gulf of Mexico).
+      # Domain and grid chosen by Mike 2026-12-12. Core for map typing. ~60 GB as GRIB.
       synoptic_pl:
         dataset: "reanalysis-era5-pressure-levels"
         product_type: "reanalysis"
+        data_format: "grib"
         area: [50, -140, 15, -90]
         hours: ["00:00", "06:00", "12:00", "18:00"]
-        pressure_level: ["250", "500", "700", "850"]
+        pressure_level: ["500", "700", "850"]
         groups:
           upper: ["geopotential", "temperature", "specific_humidity", "u_component_of_wind",
-                  "v_component_of_wind", "vertical_velocity"]
+                  "v_component_of_wind"]
+      # Jet level (250 hPa height and wind), same domain and times. Optional extra. ~12 GB as GRIB.
+      # (Vertical velocity at 500/700 for dry-thunderstorm work would add ~8 GB: add a product.)
+      synoptic_jet:
+        dataset: "reanalysis-era5-pressure-levels"
+        product_type: "reanalysis"
+        data_format: "grib"
+        area: [50, -140, 15, -90]
+        hours: ["00:00", "06:00", "12:00", "18:00"]
+        pressure_level: ["250"]
+        groups:
+          jet: ["geopotential", "u_component_of_wind", "v_component_of_wind"]
       # Synoptic single-level fields (pressure, moisture and its transport, CAPE), same domain and times.
       # Full record (not just fire dates) so weather typing (SOM, k-means) has a climatology.
+      # Core for map typing. ~20 GB as GRIB.
       synoptic_sl:
         dataset: "reanalysis-era5-single-levels"
         product_type: "reanalysis"
+        data_format: "grib"
         area: [50, -140, 15, -90]
         hours: ["00:00", "06:00", "12:00", "18:00"]
         groups:
@@ -118,7 +144,7 @@ default:
                     "vertical_integral_of_eastward_water_vapour_flux",
                     "vertical_integral_of_northward_water_vapour_flux",
                     "convective_available_potential_energy"]
-      # Hourly stability, mixing and gusts, 0.25 deg, regional box around the study area
+      # Hourly stability, mixing and gusts, 0.25 deg, regional box around the study area. ~40 GB.
       regional_sl:
         dataset: "reanalysis-era5-single-levels"
         product_type: "reanalysis"

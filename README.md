@@ -49,7 +49,7 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    `install.packages("ecmwfr")`, a free Copernicus CDS account, the licence accepted on the CDS
    website, and the token in `~/.Renviron` as `ecmwfr_PAT=...`. URMA/RTMA needs no key.
    ```sh
-   Rscript R/run_era5_download.R land 2024 2024 6    # one month first
+   Rscript R/run_era5_download.R synoptic_sl 2024 2024 6   # one month first; then "core"
    Rscript R/run_urma_download.R 2024-06-15          # one local day first
    ```
 5. Render the lab book: `quarto render` (or the Render button).
