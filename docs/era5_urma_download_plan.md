@@ -27,17 +27,17 @@ into a **core set** that fits on nimbus and **extras** deferred to an external d
 
 | Tier | Product (`config.yml`) | Dataset | Area (N, W, S, E) | Time step | Variables | Requests | Size |
 |---|---|---|---|---|---|---|---|
-| Core | `synoptic_pl` | reanalysis-era5-pressure-levels, GRIB | 50, -140, 15, -90, 201 x 141 cells | 00/06/12/18 | z, T, q, u, v at 500, 700, 850 hPa | 575 | ~60 GB |
+| Core | `synoptic_pl` | reanalysis-era5-pressure-levels, GRIB | 50, -140, 15, -90, 201 x 141 cells | 00/06/12/18 | z, T, q, u, v, omega at 500, 700, 850 hPa | 575 | ~70 GB |
 | Core | `synoptic_sl` | reanalysis-era5-single-levels, GRIB | same | 00/06/12/18 | MSLP, precipitable water, vertically integrated E and N water-vapour flux (IVT), CAPE | 575 | ~20 GB |
 | Extra | `land` | reanalysis-era5-land, NetCDF | 36, -117.5, 31, -108.5 (PRISM box), 91 x 51 cells | hourly | instant: 2 m T, 2 m dewpoint, 10 m u/v, surface pressure, skin T, soil water layers 1-4 (0-7, 7-28, 28-100, 100-289 cm); accum: total precip, solar down, evaporation, potential evaporation | 575 x 2 | up to ~110 GB |
 | Extra | `regional_sl` | reanalysis-era5-single-levels, NetCDF | 38, -120, 28, -105, 61 x 41 cells | hourly | CAPE, CIN, PBL height, K index, Total Totals, PW, instantaneous gust; max gust in past hour; convective and total precip | 575 x 3 | up to ~40 GB |
 | Extra | `synoptic_jet` | reanalysis-era5-pressure-levels, GRIB | same as synoptic | 00/06/12/18 | z, u, v at 250 hPa | 575 | ~12 GB |
 | Per fire day | URMA/RTMA | AWS `noaa-urma-pds`, `noaa-rtma-pds` | PRISM box on the native 2.5 km LCC grid, 359 x 265 cells | hourly, local days around fire dates | TMP, DPT, UGRD, VGRD, WIND, WDIR, GUST | per day | ~30 MB per day (~1.2 GB fetched); 1,000 days ≈ 30 GB |
 
-Core = ~80 GB (`Rscript R/run_era5_download.R core`). Extras = up to ~160 GB more
+Core = ~90 GB (`Rscript R/run_era5_download.R core`). Extras = up to ~160 GB more
 (`... all` runs core first, then the extras in the order above). The script stops before the ERA5
-disk drops below `era5: min_free_gb` (20 GB). Vertical velocity (500/700 hPa) for dry-thunderstorm
-work would add ~8 GB as another product.
+disk drops below `era5: min_free_gb` (20 GB). Vertical velocity (omega) is in the core set for
+ascent and dry-thunderstorm days.
 
 Synoptic domain (decided by Mike 2026-12-12): 140-90 W, 15-50 N reaches from the eastern Pacific
 (incoming troughs, cut-off lows) to the western Gulf of Mexico (monsoon moisture), and from central
