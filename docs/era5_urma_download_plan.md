@@ -96,7 +96,7 @@ planning around it. ntfy alerts: start, finish, each product done, errors and sh
 
 ## Open questions
 
-1. Synoptic domain and resolution (above). Default: 140-90 W, 15-50 N at 0.25°, 6-hourly.
+1. ~~Synoptic domain and resolution~~ Decided 2026-12-12 (Mike): 140-90 W, 15-50 N at 0.25°, 6-hourly.
 2. Start year: 1979 matches gridMET. ERA5 and ERA5-Land go back to 1950 if we want more
    pre-FOD context (FOD starts 1992); one config change.
 3. Fire-date list for URMA: which fires (all FOD fires in the study area? size threshold?) and the
