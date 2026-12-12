@@ -106,7 +106,8 @@ default:
         groups:
           upper: ["geopotential", "temperature", "specific_humidity", "u_component_of_wind",
                   "v_component_of_wind", "vertical_velocity"]
-      # Synoptic single-level fields (pressure, moisture and its transport), same domain and times
+      # Synoptic single-level fields (pressure, moisture and its transport, CAPE), same domain and times.
+      # Full record (not just fire dates) so weather typing (SOM, k-means) has a climatology.
       synoptic_sl:
         dataset: "reanalysis-era5-single-levels"
         product_type: "reanalysis"
@@ -115,7 +116,8 @@ default:
         groups:
           instant: ["mean_sea_level_pressure", "total_column_water_vapour",
                     "vertical_integral_of_eastward_water_vapour_flux",
-                    "vertical_integral_of_northward_water_vapour_flux"]
+                    "vertical_integral_of_northward_water_vapour_flux",
+                    "convective_available_potential_energy"]
       # Hourly stability, mixing and gusts, 0.25 deg, regional box around the study area
       regional_sl:
         dataset: "reanalysis-era5-single-levels"

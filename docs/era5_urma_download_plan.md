@@ -11,7 +11,7 @@ touching code.
 | Dataset | Job in this project | Not for |
 |---|---|---|
 | ERA5-Land hourly (0.1°, ~9 km) | Hourly surface weather for fire dates before RAWS/URMA coverage (back to 1979); diurnal VPD and wind; layered soil moisture | Local precipitation amounts (weak in the desert); terrain detail |
-| ERA5 pressure + single levels (0.25°, ~31 km) | Synoptic patterns: 500 hPa ridge/trough position, monsoon high, moisture flux and PW, stability (CAPE, K, Total Totals, Haines from T/q at 850/700/500), PBL height, gusts; weather typing; dry-thunderstorm days | Local amounts |
+| ERA5 pressure + single levels (0.25°, ~31 km) | Synoptic patterns: 500 hPa ridge/trough position, monsoon high, moisture flux and PW, stability (CAPE, K, Total Totals, Haines from T/q at 850/700/500), PBL height, gusts; weather typing (SOM, k-means) and composites through the lead-up to and during fire events; dry-thunderstorm days | Local amounts |
 | URMA (RTMA fallback) hourly (2.5 km) | The spatial picture between RAWS stations on fire days, 2013 on | Climatology or trends (short record, analysis versions change); RAWS stays the ground truth |
 
 PRISM and gridMET stay the primary daily surface grids.
@@ -24,7 +24,7 @@ All times UTC. Period 1979-01 to last month for ERA5 products.
 |---|---|---|---|---|---|---|
 | `land` | reanalysis-era5-land | 36, -117.5, 31, -108.5 (PRISM box), 91 x 51 cells | hourly | instant: 2 m T, 2 m dewpoint, 10 m u/v, surface pressure, skin T, soil water layers 1-4 (0-7, 7-28, 28-100, 100-289 cm); accum: total precip, solar down, evaporation, potential evaporation | 575 months x 2 | ~110 GB (7.8 GB per variable) |
 | `synoptic_pl` | reanalysis-era5-pressure-levels | 50, -140, 15, -90, 201 x 141 cells | 00/06/12/18 | z, T, q, u, v, omega at 250, 500, 700, 850 hPa | 575 | ~190 GB |
-| `synoptic_sl` | reanalysis-era5-single-levels | same as above | 00/06/12/18 | MSLP, precipitable water, vertically integrated E and N water-vapour flux | 575 | ~32 GB |
+| `synoptic_sl` | reanalysis-era5-single-levels | same as above | 00/06/12/18 | MSLP, precipitable water, vertically integrated E and N water-vapour flux (IVT), CAPE | 575 | ~40 GB |
 | `regional_sl` | reanalysis-era5-single-levels | 38, -120, 28, -105, 61 x 41 cells | hourly | CAPE, CIN, PBL height, K index, Total Totals, PW, instantaneous gust; max gust in past hour; convective and total precip | 575 x 3 | ~42 GB |
 | URMA/RTMA | AWS `noaa-urma-pds`, `noaa-rtma-pds` | PRISM box on the native 2.5 km LCC grid, 359 x 265 cells | hourly, local days around fire dates | TMP, DPT, UGRD, VGRD, WIND, WDIR, GUST | per day | ~30 MB per day saved (~1.2 GB fetched); 1,000 days ≈ 30 GB |
 
@@ -37,6 +37,10 @@ lows) to the western Gulf of Mexico (monsoon moisture), and from central Mexico 
 Gulf of California surges) to the northern Great Basin (ridge position). A compact 125-95 W,
 20-45 N box would be ~95 GB in total for both synoptic products; a North America-wide box
 (160-80 W, 10-60 N) ~500 GB.
+
+The synoptic products cover the full record, not only fire dates, because map typing needs
+the whole climatology to define types; fire events are then placed on those types day by day
+through their lead-up and burn period. RH at each level comes from T and q.
 
 ## Access
 
