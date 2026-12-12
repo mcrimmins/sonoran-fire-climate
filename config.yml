@@ -85,7 +85,7 @@ default:
     # bounds for 1979-2026; CDS NetCDF is usually compressed, so expect less (measure month 1).
     # Synoptic products are GRIB (native 16-bit packing, 2 bytes/value, sizes exact); the others
     # NetCDF (sizes are float32 upper bounds, CDS usually compresses). nimbus has ~209 GB in all.
-    core: ["synoptic_pl", "synoptic_sl"]                         # map typing: ~80 GB, fits nimbus
+    core: ["synoptic_pl", "synoptic_sl"]                         # map typing: ~90 GB
     # Deferred to an external drive (set out_dir): land ~110 GB, regional_sl ~40 GB, synoptic_jet ~12 GB
     all: ["synoptic_pl", "synoptic_sl", "land", "regional_sl", "synoptic_jet"]
     min_free_gb: 20      # stop before the ERA5 disk has less free space than this
@@ -108,7 +108,7 @@ default:
           accum: ["total_precipitation", "surface_solar_radiation_downwards",
                   "total_evaporation", "potential_evaporation"]
       # Synoptic upper air, 0.25 deg, 6-hourly, wide domain (E Pacific to Gulf of Mexico).
-      # Domain and grid chosen by Mike 2026-12-12. Core for map typing. ~60 GB as GRIB.
+      # Domain and grid chosen by Mike 2026-12-12. Core for map typing. ~70 GB as GRIB.
       synoptic_pl:
         dataset: "reanalysis-era5-pressure-levels"
         product_type: "reanalysis"
@@ -118,9 +118,8 @@ default:
         pressure_level: ["500", "700", "850"]
         groups:
           upper: ["geopotential", "temperature", "specific_humidity", "u_component_of_wind",
-                  "v_component_of_wind"]
+                  "v_component_of_wind", "vertical_velocity"]
       # Jet level (250 hPa height and wind), same domain and times. Optional extra. ~12 GB as GRIB.
-      # (Vertical velocity at 500/700 for dry-thunderstorm work would add ~8 GB: add a product.)
       synoptic_jet:
         dataset: "reanalysis-era5-pressure-levels"
         product_type: "reanalysis"
