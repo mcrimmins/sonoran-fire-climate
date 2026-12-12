@@ -63,6 +63,72 @@ default:
     # X brush, Y timber, Z slash. V for desert grass fuels; Y to match agency practice.
     nfdrs_fuel_models: ["V", "Y"]
 
+  # URMA / RTMA hourly 2.5 km surface analyses (R/download_urma_hourly.R), from the public NOAA
+  # buckets on AWS (no key). Only local days around fire dates (decision log 2026-12-10).
+  urma:
+    products: ["urma", "rtma"]   # tried in order for each hour; URMA from 2014-01-28, RTMA from 2013-03-19
+    vars: ["TMP", "DPT", "UGRD", "VGRD", "WIND", "WDIR", "GUST"]
+    utc_offset_hours: -7         # local day = Arizona MST (no daylight time)
+    days_before: 1               # window around each fire date
+    days_after: 1
+    start_date: "2013-03-19"
+
+  # ERA5 and ERA5-Land from the Copernicus Climate Data Store (R/download_era5.R, ecmwfr).
+  # Needs a CDS personal access token in ~/.Renviron as ecmwfr_PAT (never in git) and the
+  # dataset licences accepted on the CDS website. One request per product group per month.
+  # area is N, W, S, E. "hours: all" = 00-23 UTC.
+  era5:
+    start_year: 1979
+    lag_months: 1        # newest month requested = this many months before the current month
+    refresh_months: 3    # months this recent are re-downloaded each run (ERA5T preliminary data)
+    retries: 3
+    time_out_hours: 12   # how long to wait for the CDS queue per request
+    products:
+      # Hourly surface weather and soil moisture, 0.1 deg, study box (= PRISM bbox)
+      land:
+        dataset: "reanalysis-era5-land"
+        area: [36, -117.5, 31, -108.5]
+        hours: "all"
+        groups:
+          instant: ["2m_temperature", "2m_dewpoint_temperature", "10m_u_component_of_wind",
+                    "10m_v_component_of_wind", "surface_pressure", "skin_temperature",
+                    "volumetric_soil_water_layer_1", "volumetric_soil_water_layer_2",
+                    "volumetric_soil_water_layer_3", "volumetric_soil_water_layer_4"]
+          accum: ["total_precipitation", "surface_solar_radiation_downwards",
+                  "total_evaporation", "potential_evaporation"]
+      # Synoptic upper air, 0.25 deg, 6-hourly, wide domain (E Pacific to Gulf of Mexico)
+      synoptic_pl:
+        dataset: "reanalysis-era5-pressure-levels"
+        product_type: "reanalysis"
+        area: [50, -140, 15, -90]
+        hours: ["00:00", "06:00", "12:00", "18:00"]
+        pressure_level: ["250", "500", "700", "850"]
+        groups:
+          upper: ["geopotential", "temperature", "specific_humidity", "u_component_of_wind",
+                  "v_component_of_wind", "vertical_velocity"]
+      # Synoptic single-level fields (pressure, moisture and its transport), same domain and times
+      synoptic_sl:
+        dataset: "reanalysis-era5-single-levels"
+        product_type: "reanalysis"
+        area: [50, -140, 15, -90]
+        hours: ["00:00", "06:00", "12:00", "18:00"]
+        groups:
+          instant: ["mean_sea_level_pressure", "total_column_water_vapour",
+                    "vertical_integral_of_eastward_water_vapour_flux",
+                    "vertical_integral_of_northward_water_vapour_flux"]
+      # Hourly stability, mixing and gusts, 0.25 deg, regional box around the study area
+      regional_sl:
+        dataset: "reanalysis-era5-single-levels"
+        product_type: "reanalysis"
+        area: [38, -120, 28, -105]
+        hours: "all"
+        groups:
+          instant: ["convective_available_potential_energy", "convective_inhibition",
+                    "boundary_layer_height", "k_index", "total_totals_index",
+                    "total_column_water_vapour", "instantaneous_10m_wind_gust"]
+          max: ["10m_wind_gust_since_previous_post_processing"]
+          accum: ["convective_precipitation", "total_precipitation"]
+
   fire_year_start_month: 10   # Oct 1 - Sep 30 (proposed; confirm in analyses/01)
 
   # Push notifications via ntfy (topic set in ~/.Renviron as NTFY_TOPIC, never in git)

@@ -44,6 +44,14 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    chmod 600 ~/.Renviron
    ```
    Restart R afterwards. `Rscript R/run_raws_download.R stations` lists the stations it will fetch.
+
+   **ERA5 / ERA5-Land (CDS token) and URMA.** See `docs/era5_urma_download_plan.md`. ERA5 needs
+   `install.packages("ecmwfr")`, a free Copernicus CDS account, the licence accepted on the CDS
+   website, and the token in `~/.Renviron` as `ecmwfr_PAT=...`. URMA/RTMA needs no key.
+   ```sh
+   Rscript R/run_era5_download.R land 2024 2024 6    # one month first
+   Rscript R/run_urma_download.R 2024-06-15          # one local day first
+   ```
 5. Render the lab book: `quarto render` (or the Render button).
 
 ## Layout
