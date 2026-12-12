@@ -16,6 +16,7 @@ website:
         contents: analyses/*.qmd
       - section: "Project docs"
         contents:
+          - docs/analysis_framework.md
           - docs/decision_log.md
           - docs/conventions.md
 

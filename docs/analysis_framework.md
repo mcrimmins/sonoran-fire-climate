@@ -1,0 +1,81 @@
+---
+title: "Analysis framework"
+---
+
+A living plan for how the fire–climate analyses build from simple to complex. Each rung is attempted only when the one below it leaves a question unanswered. Add to it as the team discusses; record settled choices in the [decision log](decision_log.md).
+
+## Ground rules
+
+- **Weather and climate are the research target.** Fuel, vegetation and remote-sensing products (RAP, RPMS/Fuelcast, RCMAP, NDVI, LANDFIRE) are used as published inputs or stratifiers, with their limitations documented.
+- **Three fire sets, every time:** all fires, lightning-caused, and human-caused (FPA FOD cause), because their weather controls differ.
+- **Organized by decision horizon:** *plan* (years to seasons), *mitigate* (months to weeks), *respond* (days to hours). Each analysis states which horizon it informs.
+- **Seasons first.** Lag and pathway analyses use the season definitions from `analyses/01`.
+- **Judge indicators like forecasts.** Any candidate early-warning indicator is scored out of sample against climatology (see rung 5d).
+
+## The ladder
+
+| Rung | Approach | Main question | Horizon |
+|---|---|---|---|
+| 1 | Fire and climate climatology | When, where and how big are Sonoran fires? | Plan |
+| 2 | Composites and superposed epoch analysis | What climate sequence precedes fire dates and big fire years? | Plan, mitigate |
+| 3 | Lagged regression (DLNM, GLM) | How much, at what lag, and with what thresholds? | Plan, mitigate |
+| 4 | Machine learning, read through SHAP | Do nonlinear interactions add skill that rungs 2–3 miss? | Plan, mitigate |
+| 5 | Innovative options | Pathways, compound extremes, hourly fire days, forecast skill | All |
+
+### 1. Climatology
+
+- Fire counts, area burned and large-fire frequency by day of year, month and fire year, for the three fire sets; which fires count as "Sonoran" (domain, elevation cutoff).
+- Climate climatology and regional gradients (winter vs monsoon rain share, monsoon onset, VPD), ENSO context.
+- FOD reporting inhomogeneities over time and space, so later rungs don't fit trends in reporting.
+- **Output:** season definitions, fire-year boundary, analysis subregions, baseline rates every later rung compares against.
+
+### 2. Composites and superposed epoch analysis
+
+- Replicate the seasonal antecedent analysis of Crimmins et al. 2025 (the "EI paper") for this domain.
+- Fire-date-centered composites of precipitation, VPD, temperature, wind and NFDRS indices (ERC, fuel moisture) at daily to multi-season lags, against climatology and random-date controls (bootstrapped).
+- Large vs small fire years; lightning vs human fires.
+- **Output:** which antecedent windows matter, and their sign; a short list of candidate predictors.
+
+### 3. Lagged regression
+
+- **Distributed lag nonlinear models (DLNMs)** for antecedent precipitation, SPI/SPEI and VPD over seasonal lags: shape of the response at each lag, with confidence bands.
+- **GLMs/GAMs** for fire counts (Poisson or negative binomial) and area burned (e.g., hurdle or log-normal for large fires), with season and subregion terms.
+- **Output:** interpretable effect sizes and thresholds managers can use ("cool-season precipitation above X% of normal raises next-season large-fire odds by Y").
+
+### 4. Machine learning, where it fits
+
+- Gradient boosting or random forests on lagged climate features from rungs 2–3 (plus published fuel products as inputs).
+- Read the models through SHAP values, partial dependence and interaction plots to find nonlinear interactions such as wet winter × hot, dry June.
+- Purpose is **discovery and checking**, not the end product: if ML beats the rung 3 models out of sample, the interaction it found gets built back into an interpretable model.
+- Blocked cross-validation by year (and space) to avoid leakage from autocorrelation.
+- Structural equation models (SEM) are an option for testing the climate → fuel → fire chain explicitly, using published fuel products as the mediator.
+
+### 5. Innovative options
+
+Pick up as questions call for them.
+
+a. **Sequence clustering or hidden Markov models** of seasonal wet/dry pathways (previous winter → monsoon → fall → winter → spring → fire season): which pathway types precede active fire years, and how often each occurs. *Plan.*
+
+b. **Compound-event analysis with copulas:** joint probability of high antecedent fine-fuel conditions and extreme fire weather, and whether that joint risk has changed. *Plan, mitigate.*
+
+c. **Hourly "fire-day" classification** from RAWS and RTMA in windows around fire dates: what separates large-growth days from ordinary ignition days (wind, RH, Haines-type instability, dry lightning at monsoon onset). *Respond.*
+
+d. **Forecast-style skill scores:** ROC/AUC, Brier and Brier skill scores, reliability diagrams for each candidate indicator, using hindcasts. This is how indicators get compared and how they're presented to managers. *All horizons.*
+
+## How rungs map to products
+
+| Horizon | Lead time | Main rungs | Possible product |
+|---|---|---|---|
+| Plan | Years to seasons | 1, 2, 3, 5a, 5b | Seasonal risk outlook from antecedent precipitation and pathway type |
+| Mitigate | Months to weeks | 2, 3, 4, 5d | Pre-season indicator tracking (precipitation accumulation, VPD, ERC) |
+| Respond | Days to hours | 5c, 5d | Fire-day weather thresholds by season and cause |
+
+## Open questions
+
+- Fire unit: individual fires, gridded counts/area per fire year, or both? What size threshold defines a "large" fire here?
+- Spatial unit: whole domain, subregions from `analyses/01`, or grid cells (and how to handle sparse fires per cell)?
+- Which drought indices and accumulation windows enter rungs 2–3, and one baseline period for all?
+- How to treat FOD reporting changes and the shorter record of some inputs (e.g., RCMAP-EAG, GLM)?
+- Hindcast design for skill scores: which years held out, which reference forecast?
+- Where seasonal climate forecasts and CMIP6 scenarios plug in (applying rung 3 relationships to forecasts or projections).
+- Matt's language and tools, and how R and other code share `analysis_ready/` products.
