@@ -23,6 +23,7 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
 4. Download first datasets:
    ```r
    source("R/download_fpa_fod.R"); fod <- get_fpa_fod()
+   source("R/download_mtbs.R"); get_mtbs(); build_mtbs_fires()      # MTBS large fires, linked to FOD
    source("R/download_prism_daily.R"); get_prism_year("ppt", 2024)   # test one year first
    source("R/download_gridmet_daily.R"); get_gridmet_year("erc", 2024)
    ```

@@ -1,0 +1,242 @@
+---
+title: "MTBS large-fire perimeters"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/download_mtbs.R"))
+ds <- catalog_dataset("mtbs", pattern = "\\.(gpkg|zip)$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+File layout: `mtbs_perimeter_data.zip` and `mtbs_fod_pts_data.zip` are the national bulk shapefiles as downloaded; `mtbs_perimeters_studybox.gpkg` and `mtbs_points_studybox.gpkg` are the fires that intersect the download box (whole polygons). `build_mtbs_fires()` writes the analysis table `mtbs_fires.gpkg` / `mtbs_fires.csv` (one row per fire: ignition date, acres, incident type, boundary flags, linked FPA FOD cause, discovery and containment dates) and `mtbs_fod_link.csv` to `datasets: mtbs_fires` (processed). Both come from `R/download_mtbs.R`.
+
+MTBS maps fires reported larger than 1,000 acres in the West, so it is the large-fire record, 1984 on. It complements FPA FOD (all sizes, 1992–2024) with burned-area perimeters and a longer record. Tables and plots below use fires that intersect the study-area polygon unless they say otherwise.
+
+```{r}
+#| label: read
+#| results: asis
+proc <- data_path("mtbs_fires", "mtbs_fires.gpkg")
+fod_file <- data_path("fpa_fod", "fpa_fod_studybox.gpkg")
+if (file.exists(proc)) {
+  fires_all <- catalog_cache("mtbs_fires", proc, sf::st_read(proc, quiet = TRUE))
+  lf <- data_path("mtbs_fires", "mtbs_fod_link.csv")
+  link <- if (file.exists(lf)) read.csv(lf, stringsAsFactors = FALSE) else NULL
+} else {
+  cat("::: {.callout-note}\nThe processed table (`mtbs_fires.gpkg`) is not there yet, so this page builds it on the fly. ",
+      "Run `source(\"R/download_mtbs.R\"); build_mtbs_fires()` to save it for analyses.\n:::\n\n", sep = "")
+  src <- c(data_path("mtbs", "mtbs_perimeters_studybox.gpkg"), fod_file[file.exists(fod_file)], boundary_files())
+  fires_all <- catalog_cache("mtbs_fires_onfly", src, build_mtbs_fires(write = FALSE))
+  link <- attr(fires_all, "fod_link")
+}
+fires_all$ig_date <- as.Date(fires_all$ig_date)
+area <- study_area()
+fires <- fires_all[in_study_area(fires_all, area), ]
+wf <- fires[fires$incid_type %in% "Wildfire", ]
+type_cols <- c(Wildfire = "firebrick", `Prescribed Fire` = "#009E73", `Wildland Fire Use` = "#E69F00",
+               Unknown = "grey60", Other = "#0072B2")
+fires$type <- ifelse(fires$incid_type %in% names(type_cols), fires$incid_type, "Other")
+cat(sprintf("%s MTBS fires intersect the download box; %s intersect the study area (%s wildfires).\n",
+            format(nrow(fires_all), big.mark = ","), format(nrow(fires), big.mark = ","),
+            format(nrow(wf), big.mark = ",")))
+```
+
+## Sanity checks
+
+```{r}
+#| label: checks
+yr <- fires$year
+last_yr <- max(yr, na.rm = TRUE)
+kable_df(data.frame(
+  check = c("Ignition years", "Fires per year (median)", "Fires in the latest year (often incomplete)",
+            "Missing ignition date", "Ignition date outside Ig year", "Missing or zero acres",
+            "Fires < 1,000 ac (mapped for other programs)", "Duplicate Event_IDs",
+            "Incident types", "Mapping programs", "Assessment types", "Largest fire (ac)"),
+  result = c(paste(range(yr, na.rm = TRUE), collapse = "–"),
+             median(table(factor(yr, levels = min(yr, na.rm = TRUE):last_yr))),
+             sum(yr == last_yr, na.rm = TRUE),
+             sum(is.na(fires$ig_date)),
+             sum(as.integer(format(fires$ig_date, "%Y")) != yr, na.rm = TRUE),
+             sum(is.na(fires$acres) | fires$acres <= 0),
+             sum(fires$acres < 1000, na.rm = TRUE),
+             sum(duplicated(fires$event_id)),
+             paste(names(table(fires$incid_type)), table(fires$incid_type), sep = ": ", collapse = "; "),
+             paste(names(table(fires$map_prog)), table(fires$map_prog), sep = ": ", collapse = "; "),
+             paste(names(table(fires$asmnt_type)), table(fires$asmnt_type), sep = ": ", collapse = "; "),
+             format(round(max(fires$acres, na.rm = TRUE)), big.mark = ","))))
+```
+
+## Link to FPA FOD
+
+FPA FOD records name their MTBS fire in `MTBS_ID` (the MTBS `Event_ID`). FOD covers 1992–2024, so earlier MTBS fires can't link. Several FOD records can point to one MTBS fire (complexes).
+
+```{r}
+#| label: fod-link
+#| results: asis
+if (!"n_fod" %in% names(fires) || is.null(link)) {
+  cat("FPA FOD is not on this machine (or the table was built without it), so the link isn't shown.\n")
+} else {
+  fod <- catalog_cache("fpa_fod", fod_file, sf::st_read(fod_file, quiet = TRUE))
+  fod <- sf::st_drop_geometry(fod[in_study_area(fod, area), ])
+  fod_yrs <- range(as.integer(mtbs_col(fod, "FIRE_YEAR")), na.rm = TRUE)
+  wf_fod <- wf[wf$year >= fod_yrs[1] & wf$year <= fod_yrs[2], ]
+  big_id <- as.character(mtbs_col(fod, "MTBS_ID"))[as.numeric(mtbs_col(fod, "FIRE_SIZE")) >= 1000]
+  big_has <- !is.na(big_id) & nzchar(big_id)
+  ratio <- wf_fod$fod_size_ac / wf_fod$acres
+  kable_df(data.frame(
+    check = c(sprintf("MTBS wildfires %d–%d with a FOD record", fod_yrs[1], fod_yrs[2]),
+              "FOD fires ≥ 1,000 ac in the study area with an MTBS_ID",
+              "FOD MTBS_IDs not found in the MTBS box clip",
+              "FOD records per linked MTBS fire (max)",
+              "FOD acres / MTBS acres, median (IQR)",
+              "Linked fires by FOD cause"),
+    result = c(sprintf("%d of %d (%.0f%%)", sum(!is.na(wf_fod$n_fod)), nrow(wf_fod), 100 * mean(!is.na(wf_fod$n_fod))),
+               sprintf("%d of %d (%.0f%%)", sum(big_has), length(big_has), 100 * mean(big_has)),
+               length(setdiff(unique(link$mtbs_id), fires_all$event_id)),
+               max(c(0, fires$n_fod), na.rm = TRUE),
+               sprintf("%.2f (%.2f–%.2f)", median(ratio, na.rm = TRUE), quantile(ratio, 0.25, na.rm = TRUE),
+                       quantile(ratio, 0.75, na.rm = TRUE)),
+               paste(names(table(wf_fod$fod_cause)), table(wf_fod$fod_cause), sep = ": ", collapse = "; "))))
+}
+```
+
+```{r}
+#| label: fod-acres
+#| fig-height: 4
+if ("fod_size_ac" %in% names(wf) && any(!is.na(wf$fod_size_ac))) {
+  ggplot(sf::st_drop_geometry(wf) |> filter(!is.na(fod_size_ac), fod_size_ac > 0),
+         aes(acres, fod_size_ac, colour = fod_cause)) +
+    geom_abline(linetype = "dashed", colour = "grey50") + geom_point(alpha = 0.7) +
+    scale_x_log10(labels = scales::comma) + scale_y_log10(labels = scales::comma) +
+    scale_colour_manual(values = c(Natural = "#E69F00", Human = "#0072B2", Mixed = "#CC79A7",
+                                   `Missing/undetermined` = "grey60"), name = "FOD cause") +
+    labs(x = "MTBS burned area boundary (ac)", y = "FOD fire size, linked records summed (ac)",
+         title = "Fire size: MTBS mapped area vs FOD reported size (wildfires)")
+}
+```
+
+## By boundary
+
+Fires in the exploratory polygon (primary domain) and the official project boundary at both elevation cutoffs, from all fires in the download box (a fire counts if its perimeter touches the boundary; acres are whole-fire acres).
+
+```{r}
+#| label: by-boundary
+inb <- in_boundaries(fires_all)
+if (ncol(inb) == 0) {
+  cat("No boundary files found on this machine.\n")
+} else {
+  yrs <- range(fires_all$year, na.rm = TRUE)
+  n_years <- diff(yrs) + 1
+  bind_rows(lapply(names(inb), function(b) {
+    x <- sf::st_drop_geometry(fires_all)[inb[[b]], ]
+    w <- x[x$incid_type %in% "Wildfire", ]
+    data.frame(boundary = b, fires = nrow(x), wildfires = nrow(w),
+               wildfires_per_year = round(nrow(w) / n_years, 1),
+               wildfire_acres_per_year = round(sum(w$acres, na.rm = TRUE) / n_years),
+               fires_over_10000_ac = sum(w$acres > 10000, na.rm = TRUE),
+               pct_lightning_linked = if ("fod_cause" %in% names(w))
+                 round(100 * mean(w$fod_cause[!is.na(w$fod_cause)] == "Natural")) else NA,
+               largest_ac = round(max(c(0, w$acres), na.rm = TRUE)), check.names = FALSE)
+  })) |> kable_df(caption = sprintf("MTBS fires by boundary, %d–%d (lightning share = of wildfires linked to FOD)",
+                                    yrs[1], yrs[2]))
+}
+```
+
+```{r}
+#| label: by-boundary-year
+#| fig-height: 3.5
+if (ncol(inb) > 0) {
+  bind_rows(lapply(names(inb), function(b) sf::st_drop_geometry(fires_all)[inb[[b]], ] |>
+                     filter(incid_type %in% "Wildfire") |> mutate(boundary = b))) |>
+    group_by(boundary, year) |> summarise(acres = sum(acres, na.rm = TRUE), .groups = "drop") |>
+    mutate(boundary = factor(boundary, levels = names(boundary_style$colour))) |>
+    ggplot(aes(year, acres, colour = boundary)) + geom_line() + geom_point(size = 0.8) +
+    scale_colour_manual(values = boundary_style$colour, name = NULL) +
+    scale_y_continuous(labels = scales::comma) +
+    labs(x = NULL, y = "Acres", title = "Wildfire area burned (MTBS) by boundary") +
+    theme(legend.position = "bottom")
+}
+```
+
+## Large fires by year
+
+```{r}
+#| label: by-year
+#| fig-height: 3.5
+fy <- sf::st_drop_geometry(fires)
+all_years <- min(fy$year, na.rm = TRUE):max(fy$year, na.rm = TRUE)
+ggplot(fy, aes(factor(year, levels = all_years), fill = type)) + geom_bar() +
+  scale_x_discrete(drop = FALSE, breaks = as.character(all_years[all_years %% 5 == 0])) +
+  scale_fill_manual(values = type_cols, name = NULL) +
+  labs(x = NULL, y = "Fires", title = "MTBS fires by ignition year, study area")
+fy |> group_by(year, type) |> summarise(acres = sum(acres, na.rm = TRUE), .groups = "drop") |>
+  ggplot(aes(year, acres, fill = type)) + geom_col() +
+  scale_fill_manual(values = type_cols, name = NULL) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = NULL, y = "Acres", title = "MTBS area burned by ignition year, study area")
+```
+
+```{r}
+#| label: size-table
+lv <- c("<1,000", "1,000–5,000", "5,000–10,000", "10,000–50,000", ">50,000")
+fy |> mutate(size_class = factor(cut(acres, c(-Inf, 1000, 5000, 10000, 50000, Inf), labels = lv), levels = lv)) |>
+  count(size_class, type) |> tidyr::pivot_wider(names_from = type, values_from = n, values_fill = 0) |>
+  kable_df(caption = "MTBS fires by size class (acres) and incident type, study area")
+```
+
+## Seasonality
+
+```{r}
+#| label: seasonality
+#| fig-height: 3.5
+sw <- sf::st_drop_geometry(wf) |> mutate(month = factor(month.abb[month], levels = month.abb),
+                                         cause = if ("fod_cause" %in% names(wf)) coalesce(fod_cause, "No FOD link") else "No FOD link")
+ggplot(sw, aes(month, acres, fill = cause)) + geom_col() +
+  scale_fill_manual(values = c(Natural = "#E69F00", Human = "#0072B2", Mixed = "#CC79A7",
+                               `Missing/undetermined` = "grey60", `No FOD link` = "grey80"), name = "FOD cause") +
+  scale_x_discrete(drop = FALSE) + scale_y_continuous(labels = scales::comma) +
+  labs(x = NULL, y = "Acres", title = "Wildfire area burned by ignition month, study area")
+```
+
+## Largest fires
+
+```{r}
+#| label: largest
+top <- sf::st_drop_geometry(wf) |> arrange(desc(acres)) |> head(20)
+tab <- data.frame(Fire = tools::toTitleCase(tolower(top$fire_name)), Ignition = format(top$ig_date),
+                  Acres = round(top$acres), check.names = FALSE)
+if ("fod_cause" %in% names(top)) {
+  tab$`FOD cause` <- top$fod_cause
+  tab$`Days to containment (FOD)` <- top$fod_duration_days
+}
+kable_df(tab, caption = "20 largest wildfires in the study area (MTBS acres)")
+```
+
+## Map
+
+```{r}
+#| label: map
+#| fig-height: 5.5
+pm <- sf::st_transform(fires, 4326) |> arrange(desc(acres))
+ggplot() +
+  geom_sf(data = pm, aes(fill = year), colour = NA, alpha = 0.8, inherit.aes = FALSE) +
+  base_layers(area) +   # after the data layers, so its map extent is kept
+  scale_fill_viridis_c(option = "inferno", direction = -1, name = "Ignition year") +
+  labs(title = "MTBS burned area boundaries, study area")
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
