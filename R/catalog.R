@@ -143,12 +143,8 @@ catalog_cache <- function(name, files, expr) {
 
 # ---- Study area and base map --------------------------------------------------------
 
-study_area <- function() {
-  f <- list.files(data_path("study_area"), pattern = "\\.gpkg$", full.names = TRUE)
-  f <- f[grepl("Study_Area", f)][1] %||% f[1]
-  if (is.na(f)) return(NULL)
-  sf::st_make_valid(sf::st_read(f, quiet = TRUE))
-}
+# The configured study area (config.yml study_area:; see study_area_sf() in R/setup.R).
+study_area <- function(...) study_area_sf(..., cfg = cfg)
 
 # TRUE for each feature of x that falls in the study area (all TRUE if there is no study area).
 # Done in CONUS Albers (planar GEOS), which tolerates the small self-intersections that

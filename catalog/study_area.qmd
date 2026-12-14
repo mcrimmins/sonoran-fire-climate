@@ -6,7 +6,7 @@ title: "Study area boundary"
 #| label: setup
 #| include: false
 source(here::here("R/catalog.R"))
-ds <- catalog_dataset("study_area", pattern = "\\.gpkg$")
+ds <- catalog_dataset("study_area", pattern = "\\.(gpkg|geojson)$")
 ```
 
 ```{r}
@@ -17,34 +17,102 @@ catalog_header(ds)
 catalog_exit_if_missing(ds)
 ```
 
-## Layers and attributes
+The **official project boundary** (from the project manager, December 2026) is the Arizona part of EPA Level III ecoregion 81, *Sonoran Basin and Range*, minus land above an elevation cutoff. It comes in two versions, **below 3000 ft** and **below 4000 ft**; the team has discussed a 3000–4000 ft cutoff and has not chosen one yet. Both are downloaded by `R/download_study_boundaries.R`. The earlier **exploratory** polygon (Brown & Lowe Sonoran desertscrub, Arizona and California) is kept for the California comparison region.
 
 ```{r}
-#| label: layers
-area <- study_area()
-gp <- ds$files$path[grepl("Study_Area", ds$files$path)][1]
-lyr <- sf::st_layers(gp)
-kable_df(data.frame(layer = lyr$name, features = lyr$features),
-         caption = basename(gp))
+#| label: load
+#| include: false
+sa <- cfg$study_area
+b_list <- list(
+  `Official, below 3000 ft` = study_area_sf("official", 3000, fallback = FALSE),
+  `Official, below 4000 ft` = study_area_sf("official", 4000, fallback = FALSE),
+  `Exploratory (Brown & Lowe)` = study_area_sf("exploratory", fallback = FALSE))
+b_list <- Filter(Negate(is.null), b_list)
+u <- lapply(b_list, function(a) sf::st_union(a))          # all EPSG:5070 (see study_area_sf)
+km2 <- function(g) sum(as.numeric(sf::st_area(g))) / 1e6
+active <- study_area()
+active_name <- if (is.null(active)) "none" else attr(active, "source_file")
 ```
 
-## Sanity checks
+```{r}
+#| label: active
+#| results: asis
+#| echo: false
+cat("**Study area used by the catalog and analyses:** `", active_name, "` (config.yml `study_area: boundary: ",
+    sa$boundary, "`, `elevation_cutoff_ft: ", sa$elevation_cutoff_ft, "`).\n\n", sep = "")
+if (identical(sa$boundary, "official") && !grepl("minus", active_name))
+  cat("::: {.callout-warning}\nThe official boundary is not on this machine yet, so pages fall back to the ",
+      "exploratory polygon. Run `source(\"R/download_study_boundaries.R\"); get_study_boundaries()`.\n:::\n\n", sep = "")
+```
+
+## Boundaries and the download box
 
 ```{r}
 #| label: checks
-a_eq <- sf::st_transform(area, 5070)   # CONUS Albers equal area, for areas
-bb <- sf::st_bbox(sf::st_transform(area, 4326))
 b <- cfg$bbox
-inside <- bb["xmin"] >= b$xmin & bb["xmax"] <= b$xmax & bb["ymin"] >= b$ymin & bb["ymax"] <= b$ymax
-kable_df(data.frame(
-  check = c("CRS", "Features", "Valid geometries (as stored)", "Empty geometries",
-            "Total area (km²)", "Extent (lon/lat)", "Inside the download box in config.yml"),
-  result = c(sf::st_crs(area)$Name, nrow(area),
-             paste(sum(sf::st_is_valid(sf::st_read(gp, quiet = TRUE))), "of", nrow(area)),
-             sum(sf::st_is_empty(area)),
-             format(round(sum(as.numeric(sf::st_area(a_eq))) / 1e6), big.mark = ","),
-             sprintf("%.2f to %.2f E, %.2f to %.2f N", bb["xmin"], bb["xmax"], bb["ymin"], bb["ymax"]),
-             if (inside) "yes" else "NO: widen bbox in config.yml")))
+tab <- do.call(rbind, lapply(names(b_list), function(n) {
+  a <- b_list[[n]]
+  bb <- sf::st_bbox(sf::st_transform(a, 4326))
+  inside <- bb["xmin"] >= b$xmin & bb["xmax"] <= b$xmax & bb["ymin"] >= b$ymin & bb["ymax"] <= b$ymax
+  data.frame(Boundary = n, File = attr(a, "source_file"), Features = nrow(a),
+             `Area (km²)` = format(round(km2(u[[n]])), big.mark = ","),
+             `Extent (lon/lat)` = sprintf("%.2f to %.2f E, %.2f to %.2f N",
+                                          bb["xmin"], bb["xmax"], bb["ymin"], bb["ymax"]),
+             `Inside download box` = if (inside) "yes" else "**NO: widen bbox in config.yml**",
+             check.names = FALSE)
+}))
+kable_df(tab, caption = sprintf("Download box (PRISM, gridMET, ERA5-Land, RAWS): %.1f to %.1f E, %.1f to %.1f N",
+                                b$xmin, b$xmax, b$ymin, b$ymax))
+```
+
+## How the boundaries differ
+
+```{r}
+#| label: overlap
+pairs <- list(c("Official, below 4000 ft", "Official, below 3000 ft"),
+              c("Official, below 3000 ft", "Exploratory (Brown & Lowe)"),
+              c("Official, below 4000 ft", "Exploratory (Brown & Lowe)"))
+pairs <- Filter(function(p) all(p %in% names(u)), pairs)
+if (length(pairs)) {
+  ov <- do.call(rbind, lapply(pairs, function(p) {
+    a <- u[[p[1]]]; e <- u[[p[2]]]
+    data.frame(A = p[1], B = p[2],
+               `Shared (km²)` = round(km2(sf::st_intersection(a, e))),
+               `In A only (km²)` = round(km2(sf::st_difference(a, e))),
+               `In B only (km²)` = round(km2(sf::st_difference(e, a))), check.names = FALSE)
+  }))
+  ov[3:5] <- lapply(ov[3:5], format, big.mark = ",")
+  kable_df(ov)
+}
+```
+
+```{r}
+#| label: cutoff-text
+#| results: asis
+#| echo: false
+if (all(c("Official, below 3000 ft", "Official, below 4000 ft") %in% names(u))) {
+  a3 <- km2(u[["Official, below 3000 ft"]]); a4 <- km2(u[["Official, below 4000 ft"]])
+  add <- km2(sf::st_difference(u[["Official, below 4000 ft"]], u[["Official, below 3000 ft"]]))
+  cat(sprintf(paste0(
+    "**3000 vs 4000 ft.** The 4000 ft version contains (all but slivers of) the 3000 ft version and adds %s km² (%.0f%%), ",
+    "upper basin floors and bajadas along the eastern and northern edge of the ecoregion. The largest ",
+    "pieces (December 2026 layers) are the Tucson basin, the Globe–San Carlos area, the lower San Pedro ",
+    "valley, the Big Sandy/Santa Maria and Hassayampa drainages in the northwest, and the Altar Valley, ",
+    "plus smaller patches around interior ranges. That band is the Arizona ",
+    "Upland's transition to semi-desert grassland and chaparral, where fine-fuel loads and fire ",
+    "frequency are higher, so the choice matters most for fire counts and area burned near the ",
+    "upper edge. The 3000 ft version is more fragmented (%d separate polygons against %d), because ",
+    "ranges above 3000 ft cut the lowlands into pieces. Analyses can use 4000 ft and subset to 3000 ft later ",
+    "without re-downloading anything.\n\n"),
+    format(round(add), big.mark = ","), 100 * add / a3,
+    length(sf::st_geometry(sf::st_cast(u[["Official, below 3000 ft"]], "POLYGON"))),
+    length(sf::st_geometry(sf::st_cast(u[["Official, below 4000 ft"]], "POLYGON")))))
+}
+if ("Exploratory (Brown & Lowe)" %in% names(u))
+  cat("**Official vs exploratory.** The official boundary is Arizona only; the exploratory polygon also ",
+      "covers the California Colorado Desert (the comparison region in the decision log), which the official ",
+      "layers leave out. Inside Arizona the two mostly agree; differences come from the ecoregion line vs ",
+      "the Brown & Lowe vegetation line and from the elevation cutoff.\n\n", sep = "")
 ```
 
 ## Map
@@ -52,19 +120,47 @@ kable_df(data.frame(
 ```{r}
 #| label: map
 #| fig-height: 6.5
-attr_col <- setdiff(names(area), attr(area, "sf_column"))
-attr_col <- attr_col[vapply(sf::st_drop_geometry(area)[attr_col], function(x) is.character(x) || is.factor(x), TRUE)][1]
-g <- ggplot() + base_layers(area) +
-  geom_sf(data = bbox_sf(), fill = NA, colour = "red", linetype = "dashed", inherit.aes = FALSE)
-if (!is.na(attr_col)) {
-  g <- g + geom_sf(data = sf::st_transform(area, 4326), aes(fill = .data[[attr_col]]), alpha = 0.5, inherit.aes = FALSE)
+w <- function(g) sf::st_sf(geometry = sf::st_transform(g, 4326))
+lyr <- list()
+if ("Exploratory (Brown & Lowe)" %in% names(u))
+  lyr$`Exploratory (Brown & Lowe)` <- w(u[["Exploratory (Brown & Lowe)"]])
+if (all(c("Official, below 3000 ft", "Official, below 4000 ft") %in% names(u))) {
+  lyr$`Added by the 4000 ft cutoff` <- w(sf::st_difference(u[["Official, below 4000 ft"]],
+                                                          u[["Official, below 3000 ft"]]))
+  lyr$`Official, below 3000 ft` <- w(u[["Official, below 3000 ft"]])
 } else {
-  g <- g + geom_sf(data = sf::st_transform(area, 4326), fill = "tan", alpha = 0.5, inherit.aes = FALSE)
+  for (n in grep("^Official", names(u), value = TRUE)) lyr[[n]] <- w(u[[n]])
 }
-b <- cfg$bbox
-g + coord_sf(xlim = c(b$xmin - 0.3, b$xmax + 0.3), ylim = c(b$ymin - 0.3, b$ymax + 0.3), expand = FALSE) +
-  labs(title = "Study area (fill) and download box (red dashed)") +
+fills <- c(`Exploratory (Brown & Lowe)` = "#d9c7a0", `Added by the 4000 ft cutoff` = "#e8a33d",
+           `Official, below 3000 ft` = "#3b6ea8", `Official, below 4000 ft` = "#e8a33d")
+g <- ggplot()
+for (n in names(lyr)) {
+  lyr[[n]]$layer <- n
+  g <- g + geom_sf(data = lyr[[n]], aes(fill = layer), colour = NA, alpha = 0.9, inherit.aes = FALSE)
+}
+st <- state_lines()
+if (!is.null(st)) g <- g + geom_sf(data = st, fill = NA, colour = "grey45", linewidth = 0.3, inherit.aes = FALSE)
+g + geom_sf(data = bbox_sf(), fill = NA, colour = "red", linetype = "dashed", inherit.aes = FALSE) +
+  scale_fill_manual(values = fills, breaks = names(lyr), name = NULL) +
+  coord_sf(xlim = c(b$xmin - 0.3, b$xmax + 0.3), ylim = c(b$ymin - 0.3, b$ymax + 0.3), expand = FALSE) +
+  labs(title = "Official boundaries, exploratory study area, and download box (red dashed)",
+       x = NULL, y = NULL) +
   theme(legend.position = "bottom", legend.direction = "vertical")
+```
+
+## Exploratory polygon attributes
+
+```{r}
+#| label: layers
+if ("Exploratory (Brown & Lowe)" %in% names(b_list)) {
+  ex <- b_list[["Exploratory (Brown & Lowe)"]]
+  cols <- intersect(c("COMMUNITY", "BLP_CODE"), names(ex))
+  if (length(cols)) {
+    ex$area_km2 <- as.numeric(sf::st_area(ex)) / 1e6
+    kable_df(sf::st_drop_geometry(ex) |> group_by(across(all_of(cols))) |>
+               summarise(features = n(), `area (km²)` = round(sum(area_km2)), .groups = "drop"))
+  }
+}
 ```
 
 ```{r}
