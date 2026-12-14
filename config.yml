@@ -19,6 +19,8 @@ default:
   datasets:
     study_area: { dir: "boundaries" }
     fpa_fod:    { dir: "fpa_fod" }
+    mtbs:       { dir: "mtbs" }          # original zips + clipped perimeters/points
+    mtbs_fires: { dir: "mtbs", in: processed }   # one row per MTBS fire, FOD link, boundary flags
     prism:      { dir: "prism_4km_daily" }
     gridmet:    { dir: "gridmet" }
     raws:       { dir: "raws" }          # hourly/, nfdrs/, stations.csv
@@ -56,6 +58,16 @@ default:
     xmax: -108.5
     ymin: 31.0
     ymax: 36.0
+
+  # MTBS burned area boundaries and fire occurrence points (R/download_mtbs.R). Bulk national
+  # shapefiles from the USGS burn severity portal (https://burnseverity.cr.usgs.gov/direct-download,
+  # product MTBS). Inclusion: fires reported > 1000 ac in the West (> 500 ac East), 1984 to the
+  # latest completed year. Clipped to bbox below; polygons kept whole (not cut at the box edge).
+  # Burn severity rasters are not downloaded (optional; see the script header).
+  mtbs:
+    perimeters_url: "https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/MTBS_Fire/data/composite_data/burned_area_extent_shapefile/mtbs_perimeter_data.zip"
+    points_url: "https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/MTBS_Fire/data/composite_data/fod_pt_shapefile/mtbs_fod_pts_data.zip"
+    refresh_days: 180   # re-download the zips when older than this (MTBS adds a year or so per release)
 
   # Climate grid decision (2026-12-10): PRISM 4 km daily.
   prism:
