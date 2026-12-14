@@ -32,7 +32,7 @@ if (length(args) >= 1 && args[1] == "stations") {
                       "station_status", "period_record_start", "period_record_stop", "in_study_area"),
                     names(st))
   print(st[, cols], row.names = FALSE)
-  cat("\n", nrow(st), " stations saved to ", raw_path("raws", "stations.csv"), "\n", sep = "")
+  cat("\n", nrow(st), " stations saved to ", data_path("raws", "stations.csv"), "\n", sep = "")
   quit(save = "no")
 }
 

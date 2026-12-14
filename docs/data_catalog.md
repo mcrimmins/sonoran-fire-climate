@@ -1,0 +1,51 @@
+---
+title: "Data catalog: how it works"
+---
+
+The [data catalog](../catalog/index.qmd) has one page per dataset: what it is, where it lives, what is on disk, sanity checks (coverage, missing days, duplicates, values outside plausible ranges, cross-variable consistency), and summary tables and maps. Pages are Quarto documents with the R code embedded (folded under "Code").
+
+## Where data live: config, not code
+
+Every dataset has a key in `config.yml` under `datasets:` with its folder:
+
+```yaml
+datasets:
+  prism:   { dir: "prism_4km_daily" }                         # relative = under raw_dir
+  era5:    { dir: "/mnt/seagate/sonoran-fire-climate/era5" }  # absolute = anywhere
+  drought: { dir: "drought", in: processed }                  # under processed_dir
+```
+
+Download scripts and catalog pages both find data with `data_path("<key>")` (in `R/setup.R`). When data move, change `raw_dir` (the data root) or one dataset's `dir`, either in `config.yml` (shared default) or in `config_local.yml` (one machine, not in git). Nothing else changes. For ERA5, a null `dir` falls back to the older `era5: out_dir` setting.
+
+## Missing data
+
+A page whose files aren't on the rendering machine shows a "Not available yet" note instead of failing, so the site still builds while downloads (e.g. ERA5) are running.
+
+## Refreshing and publishing (on nimbus)
+
+The data are only on nimbus, so pages are rendered there and the finished site is pushed to the `gh-pages` branch, which GitHub Pages serves at <https://mcrimmins.github.io/sonoran-fire-climate/>.
+
+```sh
+cd ~/sonoran-fire-climate     # wherever the repo is cloned on nimbus
+git pull
+tools/publish_site.sh
+```
+
+The script re-runs the catalog pages (so they pick up new downloads), renders the rest of the site (other pages reuse their last results unless their code changed: Quarto "freeze"), and publishes. Slow summaries are cached in `<processed_dir>/catalog_cache/` and redone only for files that changed, so after the first run a refresh takes minutes.
+
+**One-time setup**
+
+1. On nimbus: install Quarto (`sudo dpkg -i quarto-<version>-linux-amd64.deb` from <https://quarto.org/docs/download/>) and the extra R packages: `install.packages(c("rmarkdown", "knitr", "data.table", "R.utils", "tidyr", "scales", "maps"))`.
+2. nimbus must be able to push to GitHub (the same credentials as any `git push`). The first run of the script creates the `gh-pages` branch.
+3. On GitHub: repository **Settings > Pages > Build and deployment**: Source "Deploy from a branch", branch `gh-pages`, folder `/ (root)`. The site appears a minute or two after each publish.
+
+The repository and the site are public. Pages show summaries only, and paths relative to the data root (never machine paths). Don't put raw data, credentials or station data under restricted terms on a page.
+
+## Adding a dataset
+
+1. Add a key and folder to `config.yml` under `datasets:` and have its download script use `data_path("<key>")`.
+2. Add a row to `docs/data_manifest.csv` with the same `key` (several rows may share a key).
+3. Copy `catalog/_template.qmd` to `catalog/<key>.qmd`, fill in the checks, tables and maps, and add it to the "Data catalog" list in `_quarto.yml`.
+4. Run `tools/publish_site.sh` on nimbus.
+
+Helpers in `R/catalog.R`: `catalog_dataset()`, `catalog_header()`, `catalog_exit_if_missing()`, `catalog_cache()`, `map_raster()`, `base_layers()`, `in_study_area()`, and for daily gridded yearly files `grid_inventory()`, `summarise_grid_var()`, `grid_checks()`, `grid_climatology()`.

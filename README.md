@@ -9,13 +9,16 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    ```r
    install.packages("renv")
    renv::init(bare = TRUE)
-   install.packages(c("here", "config", "terra", "sf", "dplyr", "ncdf4", "ggplot2", "arrow", "quarto"))
+   install.packages(c("here", "config", "terra", "sf", "dplyr", "ncdf4", "ggplot2", "arrow", "quarto",
+                      "rmarkdown", "knitr", "data.table", "R.utils", "tidyr", "scales", "maps"))
    renv::snapshot()
    ```
 3. Optional: create `config_local.yml` (not in git) to point at shared data, e.g.
    ```yaml
    default:
      raw_dir: "R:/sonoran-fire-climate/raw"
+     datasets:
+       era5: { dir: "/mnt/seagate/sonoran-fire-climate/era5" }   # one dataset elsewhere
    ```
 4. Download first datasets:
    ```r
@@ -52,7 +55,9 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_era5_download.R synoptic_sl 2024 2024 6   # one month first; then "core"
    Rscript R/run_urma_download.R 2024-06-15          # one local day first
    ```
-5. Render the lab book: `quarto render` (or the Render button).
+5. Render the lab book: `quarto render` (or the Render button). The data catalog pages need the data, so the
+   published site is rendered on nimbus: `tools/publish_site.sh` (see `docs/data_catalog.md`).
+   Site: https://mcrimmins.github.io/sonoran-fire-climate/
 
 ## Layout
 

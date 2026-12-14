@@ -8,6 +8,6 @@ The study identifies weather and climate relationships that help managers **plan
 
 - Plan and research questions: see the project plan document.
 - Analysis plan: [Analysis framework](docs/analysis_framework.md)
-- Data: `docs/data_manifest.csv`
+- Data: [Data catalog](catalog/index.qmd) (what we have, checks, maps); list in `docs/data_manifest.csv`
 - Decisions: [Decision log](docs/decision_log.md)
 - Conventions: [Conventions](docs/conventions.md)

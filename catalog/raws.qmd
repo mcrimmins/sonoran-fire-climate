@@ -1,0 +1,210 @@
+---
+title: "RAWS hourly weather and NFDRS (FEMS)"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+library(data.table)   # fread reads .csv.gz (needs the R.utils package)
+ds <- catalog_dataset("raws", pattern = "\\.csv(\\.gz)?$")
+# Read a FEMS file as text (so times keep their local offsets), then make value columns numeric
+read_fems <- function(p) {
+  d <- tryCatch(fread(p, colClasses = "character"), error = function(e) NULL)
+  if (is.null(d)) return(NULL)
+  txt <- c("station_id", "observation_time", "observation_time_lst", "display_hour", "display_hour_lst",
+           "observation_type", "nfdr_type", "fuel_model", "fuel_model_version", "snow_flag", "quality_code")
+  num <- setdiff(names(d)[!grepl("_flag$", names(d))], txt)
+  if (length(num)) d[, (num) := lapply(.SD, function(x) suppressWarnings(as.numeric(x))), .SDcols = num]
+  d
+}
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+Weather: one file per station per UTC year (`hourly/<id>/raws_<id>_<year>.csv.gz`). NFDRS: one file per station per local year, fuel models in `config.yml` (`nfdrs/<id>/raws_nfdrs_<id>_<year>.csv.gz`). Values as served by FEMS, no QC: °F, %, inches, mph, W/m², VPD in Pa.
+
+## Stations
+
+```{r}
+#| label: stations
+st_file <- data_path("raws", "stations.csv")
+st <- if (file.exists(st_file)) read.csv(st_file, colClasses = c(station_id = "character")) else
+  data.frame(station_id = list.files(data_path("raws", "hourly")))
+wx_files <- ds_files("raws", pattern = "^raws_[^_]+_[0-9]{4}\\.csv\\.gz$", sub = "hourly")
+wx_files$station_id <- sub("^raws_(.+)_[0-9]{4}\\.csv\\.gz$", "\\1", basename(wx_files$path))
+wx_files$year <- as.integer(sub(".*_([0-9]{4})\\.csv\\.gz$", "\\1", wx_files$path))
+nf_files <- ds_files("raws", pattern = "^raws_nfdrs_.+_[0-9]{4}\\.csv\\.gz$", sub = "nfdrs")
+nf_files$station_id <- sub("^raws_nfdrs_(.+)_[0-9]{4}\\.csv\\.gz$", "\\1", basename(nf_files$path))
+nf_files$year <- as.integer(sub(".*_([0-9]{4})\\.csv\\.gz$", "\\1", nf_files$path))
+cat(sprintf("%d stations in the station list (%s inside the study area); weather files for %d stations, NFDRS files for %d.\n",
+            nrow(st), if ("in_study_area" %in% names(st)) sum(st$in_study_area %in% c(TRUE, "TRUE")) else "?",
+            length(unique(wx_files$station_id)), length(unique(nf_files$station_id))))
+```
+
+## Weather: completeness and range checks
+
+```{r}
+#| label: wx-summary
+# Plausible ranges for one hourly value (FEMS units)
+wx_bounds <- list(temperature = c(-20, 130), relative_humidity = c(0, 100), hourly_precip = c(0, 4),
+                  wind_speed = c(0, 100), peak_gust_speed = c(0, 150), sol_rad = c(0, 1500),
+                  vapor_press_def = c(0, 12000))
+hours_in <- function(y) {
+  end <- min(as.POSIXct(sprintf("%d-12-31 23:00", y), tz = "UTC"), Sys.time())
+  as.numeric(difftime(end, as.POSIXct(sprintf("%d-01-01", y), tz = "UTC"), units = "hours")) + 1
+}
+summ_station <- function(id) {
+  f <- wx_files[wx_files$station_id == id, ]
+  catalog_cache(paste0("raws_wx_", id), f$path, {
+    do.call(rbind, lapply(seq_len(nrow(f)), function(i) {
+      d <- read_fems(f$path[i])
+      base <- data.frame(station_id = id, year = f$year[i], rows = if (is.null(d)) 0L else nrow(d))
+      if (is.null(d) || nrow(d) == 0) return(base)
+      hrs <- unique(substr(d$observation_time, 1, 13))
+      base$hours <- length(hrs)
+      base$dup_hours <- nrow(d) - length(hrs)
+      for (v in intersect(names(wx_bounds), names(d))) {
+        x <- d[[v]]
+        base[[paste0(v, "_na")]] <- mean(is.na(x))
+        base[[paste0(v, "_bad")]] <- sum(x < wx_bounds[[v]][1] | x > wx_bounds[[v]][2], na.rm = TRUE)
+      }
+      t <- d$temperature
+      base$t_mean <- mean(t[t > -20 & t < 130], na.rm = TRUE)
+      base
+    }))
+  })
+}
+wx <- bind_rows(lapply(sort(unique(wx_files$station_id)), summ_station))
+wx$expected <- vapply(wx$year, hours_in, 0)
+wx$complete <- pmin(coalesce(wx$hours, 0) / wx$expected, 1)
+```
+
+```{r}
+#| label: wx-heatmap
+#| fig-height: !expr max(3, 0.12 * length(unique(wx$station_id)) + 1)
+nm <- setNames(paste(st$station_id, st$station_name %||% ""), st$station_id)
+wx$label <- coalesce(unname(nm[wx$station_id]), wx$station_id)
+ggplot(wx, aes(year, label, fill = complete)) + geom_tile() +
+  scale_fill_viridis_c(limits = c(0, 1), name = "Share of\nhours") +
+  labs(x = NULL, y = NULL, title = "Hourly weather: share of hours with an observation") +
+  theme(axis.text.y = element_text(size = 6))
+```
+
+```{r}
+#| label: wx-table
+bad <- grep("_bad$", names(wx), value = TRUE)
+wx |> group_by(station_id, station = label) |>
+  summarise(years = paste(min(year), max(year), sep = "–"), n_years = sum(rows > 0),
+            pct_hours = round(100 * sum(coalesce(hours, 0)) / sum(expected)),
+            dup_hours = sum(dup_hours, na.rm = TRUE),
+            out_of_range = sum(across(all_of(bad)), na.rm = TRUE),
+            .groups = "drop") |>
+  arrange(desc(n_years)) |>
+  kable_df(caption = "Per station: years with data, % of hours present, duplicated hours, values outside plausible range (all variables)")
+```
+
+```{r}
+#| label: wx-range-by-var
+data.frame(variable = names(wx_bounds),
+           plausible = vapply(wx_bounds, paste, "", collapse = " to "),
+           out_of_range = vapply(names(wx_bounds), function(v) sum(wx[[paste0(v, "_bad")]], na.rm = TRUE), 0),
+           pct_missing = vapply(names(wx_bounds), function(v) {
+             x <- wx[[paste0(v, "_na")]]; if (is.null(x)) NA else round(100 * weighted.mean(x, wx$rows, na.rm = TRUE), 1)
+           }, 0)) |>
+  kable_df(row.names = FALSE, caption = "By variable, all stations (FEMS units)")
+```
+
+## Station map
+
+```{r}
+#| label: map
+#| fig-height: 5
+if (all(c("latitude", "longitude") %in% names(st))) {
+  yrs <- wx |> filter(rows > 0) |> count(station_id, name = "years")
+  pts <- st |> left_join(yrs, by = "station_id") |> mutate(years = coalesce(years, 0L),
+           inside = if ("in_study_area" %in% names(st)) ifelse(in_study_area %in% c(TRUE, "TRUE"), "Inside study area", "Outside") else "Station") |>
+    sf::st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
+  ggplot() +
+    geom_sf(data = pts, aes(size = years, colour = inside), alpha = 0.8, inherit.aes = FALSE) +
+    base_layers() +   # after the data layers, so its map extent is kept
+    scale_colour_manual(values = c(`Inside study area` = "#D55E00", Outside = "grey40", Station = "#D55E00"), name = NULL) +
+    scale_size_area(max_size = 5, name = "Years of\nweather data") +
+    labs(title = "RAWS stations in the download box")
+}
+```
+
+## Example station
+
+```{r}
+#| label: example
+#| fig-height: 3.5
+id <- as.character(cfg$catalog$raws_example_station %||% wx_files$station_id[1])
+f <- wx_files[wx_files$station_id == id, ]
+if (nrow(f) > 0) {
+  f <- f[f$year >= max(f$year) - 4, ]   # last five years on disk
+  d <- rbindlist(lapply(f$path, read_fems), fill = TRUE)
+  d[, t := as.POSIXct(observation_time, format = "%Y-%m-%dT%H:%M", tz = "UTC") - 7 * 3600]  # MST
+  d[, `:=`(hour = as.integer(format(t, "%H")), month = as.integer(format(t, "%m")))]
+  d <- d[temperature > -20 & temperature < 130]
+  dd <- d[, .(temperature = mean(temperature), relative_humidity = mean(relative_humidity, na.rm = TRUE)), by = .(month, hour)]
+  ggplot(dd, aes(hour, temperature, group = month, colour = month)) + geom_line() +
+    scale_colour_viridis_c(option = "turbo", breaks = c(1, 4, 7, 10), labels = month.abb[c(1, 4, 7, 10)]) +
+    labs(x = "Hour (MST)", y = "°F", title = paste("Mean diurnal temperature by month, station", nm[id] %||% id),
+         subtitle = paste(min(f$year), max(f$year), sep = "–"))
+} else cat("Example station", id, "not on disk (set catalog: raws_example_station in config.yml).\n")
+```
+
+## NFDRS outputs
+
+```{r}
+#| label: nfdrs
+#| fig-height: 3.5
+nf <- NULL
+if (nrow(nf_files) > 0) {
+  nf <- bind_rows(lapply(sort(unique(nf_files$station_id)), function(id) {
+    f <- nf_files[nf_files$station_id == id, ]
+    catalog_cache(paste0("raws_nfdrs_", id), f$path, {
+      d <- rbindlist(lapply(f$path, read_fems), fill = TRUE)
+      if (nrow(d) == 0) return(NULL)
+      d <- d[is.na(nfdr_type) | nfdr_type == "O"]
+      d[, `:=`(date = as.Date(substr(observation_time_lst, 1, 10)), hour = as.integer(substr(observation_time_lst, 12, 13)))]
+      # Daily value at 13:00 local (or the latest hour before it), the usual NFDRS daily observation
+      d <- d[hour <= 13][order(date, hour)][, .SD[.N], by = .(date, fuel_model)]
+      as.data.frame(d[, .(station_id = id, date, fuel_model, erc = energy_release_component,
+                          bi = burning_index, fm100 = hun_hr_tl_fuel_moisture, kbdi)])
+    })
+  }))
+  nf |> mutate(doy = as.integer(format(date, "%j"))) |>
+    group_by(fuel_model, doy) |> summarise(erc = median(erc, na.rm = TRUE), .groups = "drop") |>
+    ggplot(aes(doy, erc, colour = fuel_model)) + geom_line() +
+    scale_x_continuous(breaks = c(1, 91, 182, 274), labels = c("Jan", "Apr", "Jul", "Oct")) +
+    labs(x = NULL, y = "ERC", colour = "Fuel model", title = "Median 13:00 ERC across stations and years, by day of year")
+} else cat("No NFDRS files on disk yet.\n")
+```
+
+```{r}
+#| label: nfdrs-table
+if (!is.null(nf) && nrow(nf) > 0) {
+  nf |> mutate(year = as.integer(format(date, "%Y"))) |>
+    group_by(fuel_model) |>
+    summarise(stations = n_distinct(station_id), days = n(), years = paste(min(year), max(year), sep = "–"),
+              erc_min = min(erc, na.rm = TRUE), erc_max = max(erc, na.rm = TRUE),
+              erc_outside_0_150 = sum(erc < 0 | erc > 150, na.rm = TRUE),
+              fm100_outside_1_40 = sum(fm100 < 1 | fm100 > 40, na.rm = TRUE), .groups = "drop") |>
+    kable_df(caption = "NFDRS daily (13:00 local) values by fuel model")
+}
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

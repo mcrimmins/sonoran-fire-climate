@@ -1,0 +1,106 @@
+---
+title: "ERA5 and ERA5-Land"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("era5", pattern = "^era5_.*\\.(grib|nc)$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+One file per product, variable group and month (`<product>/<year>/era5_<product>_<group>_<YYYY>-<MM>.grib`; months split to get under the CDS request limit are saved as `_pNN` pieces). Products, domains and variables are set in `config.yml` (`era5: products`). The download is still running, so gaps below are expected until it finishes.
+
+## Download progress
+
+```{r}
+#| label: inventory
+f <- ds$files
+f$product <- basename(dirname(dirname(f$path)))
+m <- regmatches(basename(f$path), regexec("^era5_(.+)_([^_]+)_([0-9]{4})-([0-9]{2})(_p[0-9]+)?\\.", basename(f$path)))
+f$group <- vapply(m, function(x) if (length(x)) x[3] else NA_character_, "")
+f$month <- as.Date(vapply(m, function(x) if (length(x)) paste0(x[4], "-", x[5], "-01") else NA_character_, ""))
+f <- f[!is.na(f$month), ]
+ec <- cfg$era5
+last <- seq(as.Date(format(Sys.Date(), "%Y-%m-01")), by = paste0("-", ec$lag_months, " month"), length.out = 2)[2]
+expected <- seq(as.Date(sprintf("%d-01-01", ec$start_year)), last, by = "month")
+prods <- names(ec$products)
+groups <- do.call(rbind, lapply(prods, function(p) data.frame(product = p, group = names(ec$products[[p]]$groups))))
+done <- f |> distinct(product, group, month)
+prog <- groups |> rowwise() |>
+  mutate(months_done = sum(done$product == product & done$group == group & done$month %in% expected),
+         first = suppressWarnings(min(done$month[done$product == product & done$group == group])),
+         latest = suppressWarnings(max(done$month[done$product == product & done$group == group]))) |>
+  ungroup() |>
+  left_join(f |> group_by(product, group) |> summarise(files = n(), size = fmt_size(size), .groups = "drop"),
+            by = c("product", "group")) |>
+  mutate(months_expected = length(expected), pct = round(100 * months_done / months_expected),
+         first = format(first, "%Y-%m"), latest = format(latest, "%Y-%m"),
+         in_core_run = product %in% unlist(ec$core))
+kable_df(prog, caption = sprintf("Months on disk vs expected (%s to %s)", format(min(expected), "%Y-%m"), format(last, "%Y-%m")))
+```
+
+```{r}
+#| label: heatmap
+#| fig-height: !expr max(3, 0.9 * length(unique(paste(f$product, f$group))) + 1)
+done |> mutate(year = as.integer(format(month, "%Y")), mon = as.integer(format(month, "%m")),
+               pg = paste(product, group)) |>
+  ggplot(aes(year, mon)) + geom_tile(fill = "steelblue") +
+  facet_wrap(~pg, ncol = 1) + scale_y_reverse(breaks = c(1, 4, 7, 10), labels = month.abb[c(1, 4, 7, 10)]) +
+  scale_x_continuous(limits = c(ec$start_year - 0.5, as.integer(format(last, "%Y")) + 0.5)) +
+  labs(x = NULL, y = NULL, title = "Months on disk")
+```
+
+## File size check
+
+Every full month of a product group should be about the same size (GRIB packing is fixed), so outliers flag truncated or odd files.
+
+```{r}
+#| label: sizes
+#| fig-height: 3.5
+mon <- f |> group_by(product, group, month) |> summarise(mb = sum(size) / 2^20, .groups = "drop") |>
+  group_by(product, group) |>
+  mutate(mb_per_day = mb / as.integer(format(as.Date(format(month + 31, "%Y-%m-01")) - 1, "%d")),
+         ratio = mb_per_day / median(mb_per_day)) |> ungroup()
+mon |> filter(abs(ratio - 1) > 0.05) |>
+  transmute(product, group, month = format(month, "%Y-%m"), mb = round(mb, 1), ratio_to_median = round(ratio, 2)) |>
+  kable_df(caption = "Months whose size per day differs from the product's median by more than 5%")
+ggplot(mon, aes(month, mb_per_day)) + geom_point(size = 0.6) + facet_wrap(~paste(product, group), scales = "free_y") +
+  labs(x = NULL, y = "MB per day", title = "File size per day of data")
+```
+
+## Quick look
+
+```{r}
+#| label: quicklook
+#| fig-height: 4.5
+p <- f |> filter(product == "synoptic_sl") |> arrange(desc(month)) |> slice(1)
+if (nrow(p) == 0) p <- f |> arrange(desc(month)) |> slice(1)
+r <- tryCatch(terra::rast(p$path), error = function(e) NULL)
+if (!is.null(r)) {
+  lyr <- r[[1]]
+  df <- as.data.frame(terra::project(lyr, "EPSG:4326"), xy = TRUE, na.rm = TRUE); names(df)[3] <- "value"
+  st <- state_lines()
+  e <- terra::ext(terra::project(lyr, "EPSG:4326"))
+  g <- ggplot(df) + geom_raster(aes(x, y, fill = value)) + scale_fill_viridis_c(name = terra::units(lyr) %||% NULL)
+  if (!is.null(st)) g <- g + geom_sf(data = st, fill = NA, colour = "white", linewidth = 0.2, inherit.aes = FALSE)
+  g + coord_sf(xlim = c(e$xmin, e$xmax), ylim = c(e$ymin, e$ymax), expand = FALSE) +
+    labs(x = NULL, y = NULL, title = paste0(basename(p$path), ": first field"),
+         subtitle = paste(names(lyr), format(terra::time(lyr))))
+} else cat("Could not read", basename(p$path), "with terra.\n")
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

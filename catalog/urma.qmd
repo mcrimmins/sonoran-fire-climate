@@ -1,0 +1,94 @@
+---
+title: "URMA / RTMA hourly 2.5 km"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("urma", pattern = "^urma_[0-9-]+\\.nc$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+One NetCDF per local (MST) day around fire dates (`<year>/urma_<YYYY-MM-DD>.nc`), one variable per field, 24 hourly layers, native Lambert conformal grid. `inventory.csv` records which product (URMA or RTMA fallback) served each hour.
+
+## Coverage
+
+```{r}
+#| label: inventory
+inv_file <- data_path("urma", "inventory.csv")
+inv <- if (file.exists(inv_file)) read.csv(inv_file, stringsAsFactors = FALSE) else NULL
+days <- as.Date(sub("^urma_(.*)\\.nc$", "\\1", basename(ds$files$path)))
+cat(sprintf("%s days on disk, %s to %s.\n", format(length(days), big.mark = ","), min(days), max(days)))
+if (!is.null(inv)) {
+  inv <- inv[!duplicated(inv[, c("local_date", "valid_time_utc")], fromLast = TRUE), ]   # reruns append
+  inv$product[is.na(inv$product) | inv$product == ""] <- "none"
+  inv |> mutate(year = substr(local_date, 1, 4)) |>
+    group_by(year) |>
+    summarise(days = n_distinct(local_date), hours = n(),
+              urma = sum(product == "urma"), rtma = sum(product == "rtma"), no_analysis = sum(product == "none"),
+              hours_missing_a_field = sum(!is.na(missing) & missing != "" & product != "none"), .groups = "drop") |>
+    kable_df(caption = "Hours by source product, from inventory.csv")
+}
+```
+
+```{r}
+#| label: by-month
+#| fig-height: 3
+data.frame(day = days) |> mutate(year = as.integer(format(day, "%Y")),
+                                 month = factor(month.abb[as.integer(format(day, "%m"))], levels = month.abb)) |>
+  count(year, month) |>
+  ggplot(aes(month, factor(year), fill = n)) + geom_tile() + scale_fill_viridis_c(name = "Days") +
+  labs(x = NULL, y = NULL, title = "Days on disk by month")
+```
+
+## Range checks
+
+```{r}
+#| label: ranges
+bounds <- list(TMP = c(-30, 55), DPT = c(-50, 35), UGRD = c(-50, 50), VGRD = c(-50, 50),
+               WIND = c(0, 50), WDIR = c(0, 360), GUST = c(0, 70))
+per_file <- bind_rows(lapply(ds$files$path, function(p) catalog_cache(
+  paste0("urma_", sub("\\.nc$", "", basename(p))), p, {
+    s <- terra::sds(p)
+    bind_rows(lapply(names(s), function(v) {
+      x <- terra::values(s[[v]], mat = FALSE)
+      data.frame(file = basename(p), var = v, min = suppressWarnings(min(x, na.rm = TRUE)),
+                 max = suppressWarnings(max(x, na.rm = TRUE)), na_share = mean(is.na(x)),
+                 hours = terra::nlyr(s[[v]]))
+    }))
+  })))
+per_file |> left_join(data.frame(var = names(bounds), lo = sapply(bounds, `[`, 1), hi = sapply(bounds, `[`, 2)), by = "var") |>
+  group_by(var) |>
+  summarise(files = n(), min = round(min(min), 1), max = round(max(max), 1),
+            files_out_of_range = sum(min < lo | max > hi, na.rm = TRUE),
+            files_not_24_hours = sum(hours != 24), pct_na = round(100 * mean(na_share), 1), .groups = "drop") |>
+  kable_df(caption = "Per variable over all day files (TMP, DPT °C; winds m/s)")
+```
+
+## Quick look
+
+```{r}
+#| label: map
+#| fig-height: 4.5
+p <- ds$files$path[which.max(days)]
+s <- terra::sds(p)
+if ("TMP" %in% names(s)) {
+  r <- max(s[["TMP"]], na.rm = TRUE)
+  print(map_raster(r, paste("Daily maximum temperature,", max(days), "(latest day on disk)"), "°C", "inferno"))
+}
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

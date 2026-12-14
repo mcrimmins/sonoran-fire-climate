@@ -23,7 +23,7 @@ fod_zip_url <- "https://www.fs.usda.gov/rds/archive/products/RDS-2013-0009.7/RDS
 
 get_fpa_fod <- function(overwrite = FALSE) {
   cfg <- load_config()
-  out_dir <- raw_path("fpa_fod")
+  out_dir <- data_path("fpa_fod")
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   zip <- file.path(out_dir, basename(fod_zip_url))
   clip_file <- file.path(out_dir, "fpa_fod_studybox.gpkg")

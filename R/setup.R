@@ -28,6 +28,28 @@ processed_path <- function(...) file.path(load_config()$processed_dir, ...)
 ready_path <- function(...) file.path(load_config()$analysis_ready_dir, ...)
 outputs_path <- function(...) file.path(load_config()$outputs_dir, ...)
 
+is_abs_path <- function(p) grepl("^([A-Za-z]:|/|\\\\|~)", p)
+
+# Folder of one dataset, from config.yml "datasets:" (overridable in config_local.yml).
+#   data_path("prism", "ppt")  ->  <raw_dir>/prism_4km_daily/ppt
+# dir is relative to raw_dir (or to processed_dir / analysis_ready_dir with in: processed /
+# analysis_ready) unless absolute. A key missing from config falls back to <raw_dir>/<key>.
+# ERA5: dir null -> era5: out_dir if set -> <raw_dir>/era5.
+data_path <- function(key, ..., cfg = load_config()) {
+  ds <- cfg$datasets[[key]] %||% list()
+  dir <- ds$dir
+  if (identical(key, "era5") && (is.null(dir) || !nzchar(dir))) dir <- cfg$era5$out_dir
+  if (is.null(dir) || !nzchar(dir)) dir <- key
+  if (!is_abs_path(dir)) {
+    root <- switch(ds[["in"]] %||% "raw",
+                   raw = cfg$raw_dir, processed = cfg$processed_dir,
+                   analysis_ready = cfg$analysis_ready_dir,
+                   stop("datasets: ", key, ": 'in' must be raw, processed or analysis_ready"))
+    dir <- file.path(root, dir)
+  }
+  file.path(path.expand(dir), ...)
+}
+
 # Write a README next to downloaded data recording where it came from.
 write_data_readme <- function(dir, dataset, source_url, version, notes = "", call = "") {
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)

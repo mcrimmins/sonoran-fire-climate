@@ -43,11 +43,9 @@
 
 source(here::here("R/setup.R"))
 
-# ERA5 folder: config era5$out_dir if set (e.g. an external drive), else <raw_dir>/era5
-era5_path <- function(...) {
-  od <- load_config()$era5$out_dir
-  if (is.null(od) || !nzchar(od)) raw_path("era5", ...) else file.path(od, ...)
-}
+# ERA5 folder: config datasets: era5: dir, else era5: out_dir (e.g. an external drive),
+# else <raw_dir>/era5 (see data_path() in R/setup.R)
+era5_path <- function(...) data_path("era5", ...)
 
 era5_log <- function(...) {
   line <- paste0(format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "  ", paste0(...))

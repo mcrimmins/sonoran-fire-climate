@@ -48,7 +48,7 @@ gridmet_vars <- c(
 gridmet_log <- function(...) {
   line <- paste0(format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "  ", paste0(...))
   message(line)
-  log_file <- raw_path("gridmet", "download_log.txt")
+  log_file <- data_path("gridmet", "download_log.txt")
   dir.create(dirname(log_file), recursive = TRUE, showWarnings = FALSE)
   cat(line, "\n", file = log_file, append = TRUE, sep = "")
 }
@@ -133,7 +133,7 @@ read_crop_gridmet <- function(path, cfg) {
 get_gridmet_year <- function(var, year, overwrite = FALSE, refresh_current = TRUE) {
   cfg <- load_config()
   if (!var %in% names(gridmet_vars)) stop("Unknown gridMET variable: ", var)
-  out_dir <- raw_path("gridmet", var)
+  out_dir <- data_path("gridmet", var)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   out_file <- file.path(out_dir, sprintf("gridmet_%s_daily_%d.nc", var, year))
   this_year <- as.integer(format(Sys.Date(), "%Y"))
@@ -216,7 +216,7 @@ get_gridmet_range <- function(vars = load_config()$gridmet$vars,
   for (v in vars) for (yr in years) get_gridmet_year(v, yr, refresh_current = refresh_current)
   cfg <- load_config()
   write_data_readme(
-    raw_path("gridmet"),
+    data_path("gridmet"),
     dataset = "gridMET daily (~4 km, 1/24 deg), clipped to study bbox",
     source_url = paste0("NCSS subset from ", paste(unlist(cfg$gridmet$ncss_bases), collapse = " or "),
                         "; fallback full files from ", paste(unlist(cfg$gridmet$file_bases), collapse = " or "),

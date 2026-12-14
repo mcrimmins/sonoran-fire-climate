@@ -1,0 +1,75 @@
+---
+title: "Study area boundary"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("study_area", pattern = "\\.gpkg$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+## Layers and attributes
+
+```{r}
+#| label: layers
+area <- study_area()
+gp <- ds$files$path[grepl("Study_Area", ds$files$path)][1]
+lyr <- sf::st_layers(gp)
+kable_df(data.frame(layer = lyr$name, features = lyr$features),
+         caption = basename(gp))
+```
+
+## Sanity checks
+
+```{r}
+#| label: checks
+a_eq <- sf::st_transform(area, 5070)   # CONUS Albers equal area, for areas
+bb <- sf::st_bbox(sf::st_transform(area, 4326))
+b <- cfg$bbox
+inside <- bb["xmin"] >= b$xmin & bb["xmax"] <= b$xmax & bb["ymin"] >= b$ymin & bb["ymax"] <= b$ymax
+kable_df(data.frame(
+  check = c("CRS", "Features", "Valid geometries (as stored)", "Empty geometries",
+            "Total area (km²)", "Extent (lon/lat)", "Inside the download box in config.yml"),
+  result = c(sf::st_crs(area)$Name, nrow(area),
+             paste(sum(sf::st_is_valid(sf::st_read(gp, quiet = TRUE))), "of", nrow(area)),
+             sum(sf::st_is_empty(area)),
+             format(round(sum(as.numeric(sf::st_area(a_eq))) / 1e6), big.mark = ","),
+             sprintf("%.2f to %.2f E, %.2f to %.2f N", bb["xmin"], bb["xmax"], bb["ymin"], bb["ymax"]),
+             if (inside) "yes" else "NO: widen bbox in config.yml")))
+```
+
+## Map
+
+```{r}
+#| label: map
+#| fig-height: 6.5
+attr_col <- setdiff(names(area), attr(area, "sf_column"))
+attr_col <- attr_col[vapply(sf::st_drop_geometry(area)[attr_col], function(x) is.character(x) || is.factor(x), TRUE)][1]
+g <- ggplot() + base_layers(area) +
+  geom_sf(data = bbox_sf(), fill = NA, colour = "red", linetype = "dashed", inherit.aes = FALSE)
+if (!is.na(attr_col)) {
+  g <- g + geom_sf(data = sf::st_transform(area, 4326), aes(fill = .data[[attr_col]]), alpha = 0.5, inherit.aes = FALSE)
+} else {
+  g <- g + geom_sf(data = sf::st_transform(area, 4326), fill = "tan", alpha = 0.5, inherit.aes = FALSE)
+}
+b <- cfg$bbox
+g + coord_sf(xlim = c(b$xmin - 0.3, b$xmax + 0.3), ylim = c(b$ymin - 0.3, b$ymax + 0.3), expand = FALSE) +
+  labs(title = "Study area (fill) and download box (red dashed)") +
+  theme(legend.position = "bottom", legend.direction = "vertical")
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

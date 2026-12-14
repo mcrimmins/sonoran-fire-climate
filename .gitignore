@@ -34,3 +34,8 @@ config_local.yml
 
 # Console logs from headless runs (tee), e.g. gridmet_run.log, raws_run.log
 *.log
+
+**/*.quarto_ipynb
+
+# Quarto freeze results (rendered on the project server; the site itself is on gh-pages)
+/_freeze/

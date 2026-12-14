@@ -44,7 +44,7 @@ suppressPackageStartupMessages(library(terra))
 urma_log <- function(...) {
   line <- paste0(format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "  ", paste0(...))
   message(line)
-  log_file <- raw_path("urma", "download_log.txt")
+  log_file <- data_path("urma", "download_log.txt")
   dir.create(dirname(log_file), recursive = TRUE, showWarnings = FALSE)
   cat(line, "\n", file = log_file, append = TRUE, sep = "")
 }
@@ -180,7 +180,7 @@ get_urma_day <- function(day, overwrite = FALSE) {
   cfg <- load_config(); uc <- cfg$urma
   day <- as.Date(day)
   vars <- unlist(uc$vars)
-  out_dir <- raw_path("urma", format(day, "%Y"))
+  out_dir <- data_path("urma", format(day, "%Y"))
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   out_file <- file.path(out_dir, sprintf("urma_%s.nc", format(day, "%Y-%m-%d")))
   if (file.exists(out_file) && !overwrite) {
@@ -240,7 +240,7 @@ get_urma_day <- function(day, overwrite = FALSE) {
   terra::writeCDF(s, part, overwrite = TRUE, compression = 5)
   file.rename(part, out_file)
 
-  inv_file <- raw_path("urma", "inventory.csv")
+  inv_file <- data_path("urma", "inventory.csv")
   utils::write.table(inv, inv_file, sep = ",", row.names = FALSE, append = file.exists(inv_file),
                      col.names = !file.exists(inv_file))
   mins <- round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1)
@@ -270,7 +270,7 @@ get_urma_dates <- function(dates) {
   }
   cfg <- load_config()
   write_data_readme(
-    raw_path("urma"),
+    data_path("urma"),
     dataset = "URMA (RTMA fallback) hourly 2.5 km surface analyses, local days around fire dates",
     source_url = "s3://noaa-urma-pds and s3://noaa-rtma-pds (NOAA Open Data Dissemination, AWS)",
     version = "Operational analyses as archived; system version changes over time (see inventory.csv keys)",
