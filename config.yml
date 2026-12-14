@@ -25,11 +25,32 @@ default:
     urma:       { dir: "urma" }
     era5:       { dir: null }            # null = era5: out_dir below if set, else <raw_dir>/era5
 
+  # Study area polygons (study_area_sf() in R/setup.R).
+  # Primary analysis domain (Mike, 2026-12-14): the larger exploratory polygon,
+  # raw/boundaries/Sonoran_Fire_Study_Area.gpkg (Brown & Lowe Sonoran desertscrub, AZ + CA).
+  # Official project boundary (project manager, 2026-12-14): EPA Level III ecoregion 81
+  # Sonoran Basin and Range, Arizona only, minus land above 3000 ft or 4000 ft. Used to
+  # refine analyses (subset / mask results), not as the main domain. Both versions are
+  # downloaded by R/download_study_boundaries.R into datasets: study_area.
+  #   boundary: exploratory   -> the primary domain (default)
+  #             official      -> the official layer for elevation_cutoff_ft
+  #   elevation_cutoff_ft: which official layer study_area_sf("official") returns when no
+  #   cutoff is given. 4000 contains the 3000 ft area; pass cutoff = 3000 for the stricter one.
+  study_area:
+    boundary: "exploratory"
+    elevation_cutoff_ft: 4000
+    exploratory_file: "Sonoran_Fire_Study_Area.gpkg"
+    official_layers:
+      "3000": "https://services.arcgis.com/u2lwe9zFvnPuAwZs/arcgis/rest/services/EPA_eco_l3_Sonoran_minus3000plus/FeatureServer/0"
+      "4000": "https://services.arcgis.com/u2lwe9zFvnPuAwZs/arcgis/rest/services/EPA_eco_l3_Sonoran_minus4000plus/FeatureServer/0"
+
   # Download/clip box (lon/lat). Exploratory study area (Brown & Lowe Sonoran desertscrub,
   # AZ Upland + Lower Colorado River subdivisions, clipped to EPA L3 Sonoran + Mojave
   # Basin and Range; raw/boundaries/Sonoran_Fire_Study_Area.gpkg) spans about
   # -117.0 to -109.3 E, 30.8 to 35.6 N. Box below adds ~0.5 deg so raw data covers a
   # larger area in case the official boundary or comparison areas need it.
+  # Official boundaries (2026-12-14) span -114.82 to -109.48 E, 31.52 to 35.15 N (4000 ft
+  # version), well inside this box, so no download needs extending.
   bbox:
     xmin: -117.5
     xmax: -108.5

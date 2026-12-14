@@ -213,7 +213,7 @@ fems_query_fields <- function(make_query, fields, fallback, variables, root, cfg
 
 # Stations inside cfg$bbox (plus cfg$raws$bbox_buffer_deg), from FEMS station metadata.
 # Cached in <raw_dir>/raws/stations.csv; refresh = TRUE asks FEMS again.
-# Adds in_study_area (TRUE/FALSE) when the study-area GeoPackage and the sf package are present.
+# Adds in_study_area (TRUE/FALSE) when the study-area file (study_area_sf()) and sf are present.
 get_raws_stations <- function(refresh = FALSE) {
   cfg <- load_config()
   f <- data_path("raws", "stations.csv")
@@ -236,9 +236,10 @@ get_raws_stations <- function(refresh = FALSE) {
   st <- st[keep, , drop = FALSE]
   st$station_id <- as.character(st$station_id)
 
-  gpkg <- data_path("study_area", "Sonoran_Fire_Study_Area.gpkg")
-  if (file.exists(gpkg) && requireNamespace("sf", quietly = TRUE) && nrow(st) > 0) {
-    area <- sf::st_union(sf::st_make_valid(sf::st_read(gpkg, quiet = TRUE)))
+  area <- if (requireNamespace("sf", quietly = TRUE) && nrow(st) > 0) study_area_sf(cfg = cfg) else NULL
+  if (!is.null(area)) {
+    raws_log("  Study area: ", attr(area, "source_file"))
+    area <- sf::st_union(sf::st_transform(area, 5070))   # planar: avoids s2 validity issues
     pts <- sf::st_as_sf(st, coords = c("longitude", "latitude"), crs = 4326, remove = FALSE)
     pts <- sf::st_transform(pts, sf::st_crs(area))
     st$in_study_area <- lengths(sf::st_intersects(pts, area)) > 0
@@ -404,7 +405,7 @@ get_raws_range <- function(station_ids = NULL, years = NULL, refresh_current = T
     call = "R/download_raws_hourly.R :: get_raws_range()",
     notes = paste0(
       "Box: ", paste(unlist(cfg$bbox), collapse = ", "), " plus ", cfg$raws$bbox_buffer_deg,
-      " deg. Station list: stations.csv (in_study_area = inside raw/boundaries/Sonoran_Fire_Study_Area.gpkg).\n",
+      " deg. Station list: stations.csv (in_study_area = inside the study area in config.yml study_area:, as of the station-list download).\n",
       "Weather: one gzipped CSV per station per UTC year in hourly/<station_id>/; header-only file = no data that year.\n",
       "NFDRS: one gzipped CSV per station per local-station-time year in nfdrs/<station_id>/ ",
       "(R/download_raws_nfdrs.R; fuel models in the fuel_model column).\n",
