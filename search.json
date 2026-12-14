@@ -1,0 +1,555 @@
+[
+  {
+    "objectID": "docs/era5_urma_download_plan.html",
+    "href": "docs/era5_urma_download_plan.html",
+    "title": "ERA5, ERA5-Land and URMA/RTMA download plan",
+    "section": "",
+    "text": "Status: proposed 2026-12-12, scripts written, not yet run on nimbus. Settings live in config.yml (era5: and urma:), so domains, hours and variable lists can change without touching code."
+  },
+  {
+    "objectID": "docs/era5_urma_download_plan.html#roles",
+    "href": "docs/era5_urma_download_plan.html#roles",
+    "title": "ERA5, ERA5-Land and URMA/RTMA download plan",
+    "section": "Roles",
+    "text": "Roles\n\n\n\n\n\n\n\n\nDataset\nJob in this project\nNot for\n\n\n\n\nERA5-Land hourly (0.1°, ~9 km)\nHourly surface weather for fire dates before RAWS/URMA coverage (back to 1979); diurnal VPD and wind; layered soil moisture\nLocal precipitation amounts (weak in the desert); terrain detail\n\n\nERA5 pressure + single levels (0.25°, ~31 km)\nSynoptic patterns: 500 hPa ridge/trough position, monsoon high, moisture flux and PW, stability (CAPE, K, Total Totals, Haines from T/q at 850/700/500), PBL height, gusts; weather typing (SOM, k-means) and composites through the lead-up to and during fire events; dry-thunderstorm days\nLocal amounts\n\n\nURMA (RTMA fallback) hourly (2.5 km)\nThe spatial picture between RAWS stations on fire days, 2013 on\nClimatology or trends (short record, analysis versions change); RAWS stays the ground truth\n\n\n\nPRISM and gridMET stay the primary daily surface grids."
+  },
+  {
+    "objectID": "docs/era5_urma_download_plan.html#what-gets-downloaded",
+    "href": "docs/era5_urma_download_plan.html#what-gets-downloaded",
+    "title": "ERA5, ERA5-Land and URMA/RTMA download plan",
+    "section": "What gets downloaded",
+    "text": "What gets downloaded\nAll times UTC. Period 1979-01 to last month for ERA5 products.\nStorage on nimbus is ~209 GB in all (no free space left in the volume group), so ERA5 is split into a core set that fits on nimbus and extras deferred to an external drive (era5: out_dir in config_local.yml). All ERA5 products are requested as GRIB, ERA5’s native 16-bit packing (2 bytes per value), so sizes are firm. (ERA5-Land as NetCDF hit the CDS cost limit on 2026-12-13; GRIB has a higher limit, and the script now splits any request CDS calls too large.)\n\n\n\n\n\n\n\n\n\n\n\n\n\nTier\nProduct (config.yml)\nDataset\nArea (N, W, S, E)\nTime step\nVariables\nRequests\nSize\n\n\n\n\nCore\nsynoptic_pl\nreanalysis-era5-pressure-levels, GRIB\n50, -140, 15, -90, 201 x 141 cells\n00/06/12/18\nz, T, q, u, v, omega at 500, 700, 850 hPa\n575\n~70 GB\n\n\nCore\nsynoptic_sl\nreanalysis-era5-single-levels, GRIB\nsame\n00/06/12/18\nMSLP, precipitable water, vertically integrated E and N water-vapour flux (IVT), CAPE\n575\n~20 GB\n\n\nExtra\nland\nreanalysis-era5-land, GRIB\n36, -117.5, 31, -108.5 (PRISM box), 91 x 51 cells\nhourly\ninstant: 2 m T, 2 m dewpoint, 10 m u/v, surface pressure, skin T, soil water layers 1-4 (0-7, 7-28, 28-100, 100-289 cm); accum: total precip, solar down, evaporation, potential evaporation\n575 x 2\n~55 GB\n\n\nExtra\nregional_sl\nreanalysis-era5-single-levels, GRIB\n38, -120, 28, -105, 61 x 41 cells\nhourly\nCAPE, CIN, PBL height, K index, Total Totals, PW, instantaneous gust; max gust in past hour; convective and total precip\n575 x 3\n~20 GB\n\n\nExtra\nsynoptic_jet\nreanalysis-era5-pressure-levels, GRIB\nsame as synoptic\n00/06/12/18\nz, u, v at 250 hPa\n575\n~12 GB\n\n\nPer fire day\nURMA/RTMA\nAWS noaa-urma-pds, noaa-rtma-pds\nPRISM box on the native 2.5 km LCC grid, 359 x 265 cells\nhourly, local days around fire dates\nTMP, DPT, UGRD, VGRD, WIND, WDIR, GUST\nper day\n~30 MB per day (~1.2 GB fetched); 1,000 days ≈ 30 GB\n\n\n\nCore = ~90 GB (Rscript R/run_era5_download.R core). Extras = ~90 GB more (... all runs core first, then the extras in the order above). The script stops before the ERA5 disk drops below era5: min_free_gb (20 GB). Vertical velocity (omega) is in the core set for ascent and dry-thunderstorm days.\nSynoptic domain (decided by Mike 2026-12-12): 140-90 W, 15-50 N reaches from the eastern Pacific (incoming troughs, cut-off lows) to the western Gulf of Mexico (monsoon moisture), and from central Mexico (monsoon onset, Gulf of California surges) to the northern Great Basin (ridge position).\nThe synoptic products cover the full record, not only fire dates, because map typing needs the whole climatology to define types; fire events are then placed on those types day by day through their lead-up and burn period. RH at each level comes from T and q."
+  },
+  {
+    "objectID": "docs/era5_urma_download_plan.html#access",
+    "href": "docs/era5_urma_download_plan.html#access",
+    "title": "ERA5, ERA5-Land and URMA/RTMA download plan",
+    "section": "Access",
+    "text": "Access\n\nERA5 and ERA5-Land: Copernicus CDS API through the R package ecmwfr (&gt;= 2.0). Free CDS account; personal access token in ~/.Renviron as ecmwfr_PAT (never in git; this repo is public); accept the “Licence to use Copernicus Products” once on the CDS website. CDS subsets the area on the server, so only the box comes down. ERA5-Land allows one month per request.\n\nNot ARCO-ERA5 on Google Cloud: its Zarr stores are chunked one time step per chunk over the whole globe, so 47 years over a small box means reading terabytes. ARCO also has no ERA5-Land.\nNot Earth Engine for ERA5-Land: hourly exports over 47 years are slow and need Drive/GCS exports.\nOpen-Meteo (in the notebook) is still handy for quick point time series, not for grids.\n\nURMA/RTMA: NOAA’s public AWS buckets, no account or key. URMA is the RTMA system rerun about 6 hours later with late observations, so it is the better retrospective analysis. URMA starts 2014-01-28 and RTMA 2013-03-19 on AWS; the script uses URMA and falls back to RTMA hour by hour, and records which served each hour in raw/urma/inventory.csv. Newer files have .idx indexes, so only the wanted fields are fetched by byte range. Earth Engine’s NOAA/NWS/RTMA reaches back to 2011 if we ever need 2011-2013; not set up."
+  },
+  {
+    "objectID": "docs/era5_urma_download_plan.html#running-on-nimbus",
+    "href": "docs/era5_urma_download_plan.html#running-on-nimbus",
+    "title": "ERA5, ERA5-Land and URMA/RTMA download plan",
+    "section": "Running on nimbus",
+    "text": "Running on nimbus\n# once: token (from https://cds.climate.copernicus.eu profile) and licence acceptance\necho 'ecmwfr_PAT=&lt;token&gt;' &gt;&gt; ~/.Renviron; chmod 600 ~/.Renviron\nRscript -e 'install.packages(\"ecmwfr\")'\n\n# tests: one month, one day\nRscript R/run_era5_download.R synoptic_sl 2024 2024 6\nRscript R/run_urma_download.R 2024-06-15\n\n# full runs, one tmux session per product (CDS serves a few requests per user at once)\ntmux new -s era5pl   'Rscript R/run_era5_download.R synoptic_pl 2&gt;&1 | tee -a era5_pl_run.log'\ntmux new -s era5sl   'Rscript R/run_era5_download.R synoptic_sl 2&gt;&1 | tee -a era5_sl_run.log'\n# ERA5 on the Seagate (ext4, mounted at /mnt/seagate): config_local.yml on nimbus\n#   default:\n#     era5:\n#       out_dir: \"/mnt/seagate/sonoran-fire-climate/era5\"\n# then core first, extras after:\ntmux new -s era5all 'Rscript R/run_era5_download.R all 2&gt;&1 | tee -a era5_all_run.log'\n\n# URMA once we have a fire-date list (CSV with a `date` column; window from config.yml)\ntmux new -s urma 'Rscript R/run_urma_download.R fire_dates.csv 2&gt;&1 | tee -a urma_run.log'\nERA5 is ~4,000 CDS requests in all. Queue time per request varies from about a minute to much longer when CDS is busy, so the full ERA5 set will likely take days; time the first year before planning around it. ntfy alerts: start, finish, each product done, errors and short months only."
+  },
+  {
+    "objectID": "docs/era5_urma_download_plan.html#gotchas-for-analyses",
+    "href": "docs/era5_urma_download_plan.html#gotchas-for-analyses",
+    "title": "ERA5, ERA5-Land and URMA/RTMA download plan",
+    "section": "Gotchas for analyses",
+    "text": "Gotchas for analyses\n\nERA5-Land accumulations (precip, radiation, evaporation) are running totals since 00 UTC: difference consecutive hours; the 00 UTC value is the previous day’s total. ERA5 single-level accumulations are per hour. Precip and evaporation are in metres.\nRecent months are ERA5T (preliminary); the script re-downloads the last 3 months on each run.\nURMA/RTMA days are local standard-time days (Arizona MST, UTC-7): local day D = 07 UTC on D to 06 UTC on D+1. Layers are labelled with UTC valid times. GUST is missing before ~2014.\nURMA/RTMA lean on the model first guess where stations are sparse, so low-desert RH and wind extremes are smoothed. Compare with RAWS before trusting extremes."
+  },
+  {
+    "objectID": "docs/era5_urma_download_plan.html#open-questions",
+    "href": "docs/era5_urma_download_plan.html#open-questions",
+    "title": "ERA5, ERA5-Land and URMA/RTMA download plan",
+    "section": "Open questions",
+    "text": "Open questions\n\nSynoptic domain and resolution Decided 2026-12-12 (Mike): 140-90 W, 15-50 N at 0.25°, 6-hourly.\nStart year: 1979 matches gridMET. ERA5 and ERA5-Land go back to 1950 if we want more pre-FOD context (FOD starts 1992); one config change.\nFire-date list for URMA: which fires (all FOD fires in the study area? size threshold?) and the window (default the day before to the day after).\nFree space nimbus has ~209 GB: core (~80 GB) goes there; extras wait for an external drive."
+  },
+  {
+    "objectID": "docs/data_catalog.html",
+    "href": "docs/data_catalog.html",
+    "title": "Data catalog: how it works",
+    "section": "",
+    "text": "The data catalog has one page per dataset: what it is, where it lives, what is on disk, sanity checks (coverage, missing days, duplicates, values outside plausible ranges, cross-variable consistency), and summary tables and maps. Pages are Quarto documents with the R code embedded (folded under “Code”).",
+    "crumbs": [
+      "Project docs",
+      "Data catalog: how it works"
+    ]
+  },
+  {
+    "objectID": "docs/data_catalog.html#where-data-live-config-not-code",
+    "href": "docs/data_catalog.html#where-data-live-config-not-code",
+    "title": "Data catalog: how it works",
+    "section": "Where data live: config, not code",
+    "text": "Where data live: config, not code\nEvery dataset has a key in config.yml under datasets: with its folder:\ndatasets:\n  prism:   { dir: \"prism_4km_daily\" }                         # relative = under raw_dir\n  era5:    { dir: \"/mnt/seagate/sonoran-fire-climate/era5\" }  # absolute = anywhere\n  drought: { dir: \"drought\", in: processed }                  # under processed_dir\nDownload scripts and catalog pages both find data with data_path(\"&lt;key&gt;\") (in R/setup.R). When data move, change raw_dir (the data root) or one dataset’s dir, either in config.yml (shared default) or in config_local.yml (one machine, not in git). Nothing else changes. For ERA5, a null dir falls back to the older era5: out_dir setting.",
+    "crumbs": [
+      "Project docs",
+      "Data catalog: how it works"
+    ]
+  },
+  {
+    "objectID": "docs/data_catalog.html#missing-data",
+    "href": "docs/data_catalog.html#missing-data",
+    "title": "Data catalog: how it works",
+    "section": "Missing data",
+    "text": "Missing data\nA page whose files aren’t on the rendering machine shows a “Not available yet” note instead of failing, so the site still builds while downloads (e.g. ERA5) are running.",
+    "crumbs": [
+      "Project docs",
+      "Data catalog: how it works"
+    ]
+  },
+  {
+    "objectID": "docs/data_catalog.html#refreshing-and-publishing-on-nimbus",
+    "href": "docs/data_catalog.html#refreshing-and-publishing-on-nimbus",
+    "title": "Data catalog: how it works",
+    "section": "Refreshing and publishing (on nimbus)",
+    "text": "Refreshing and publishing (on nimbus)\nThe data are only on nimbus, so pages are rendered there and the finished site is pushed to the gh-pages branch, which GitHub Pages serves at https://mcrimmins.github.io/sonoran-fire-climate/.\ncd ~/sonoran-fire-climate     # wherever the repo is cloned on nimbus\ngit pull\ntools/publish_site.sh\nThe script re-runs the catalog pages (so they pick up new downloads), renders the rest of the site (other pages reuse their last results unless their code changed: Quarto “freeze”), and publishes. Slow summaries are cached in &lt;processed_dir&gt;/catalog_cache/ and redone only for files that changed, so after the first run a refresh takes minutes.\nOne-time setup\n\nOn nimbus: install Quarto (sudo dpkg -i quarto-&lt;version&gt;-linux-amd64.deb from https://quarto.org/docs/download/) and the extra R packages: install.packages(c(\"rmarkdown\", \"knitr\", \"data.table\", \"R.utils\", \"tidyr\", \"scales\", \"maps\")).\nnimbus must be able to push to GitHub (the same credentials as any git push). The first run of the script creates the gh-pages branch.\nOn GitHub: repository Settings &gt; Pages &gt; Build and deployment: Source “Deploy from a branch”, branch gh-pages, folder / (root). The site appears a minute or two after each publish.\n\nThe repository and the site are public. Pages show summaries only, and paths relative to the data root (never machine paths). Don’t put raw data, credentials or station data under restricted terms on a page.",
+    "crumbs": [
+      "Project docs",
+      "Data catalog: how it works"
+    ]
+  },
+  {
+    "objectID": "docs/data_catalog.html#adding-a-dataset",
+    "href": "docs/data_catalog.html#adding-a-dataset",
+    "title": "Data catalog: how it works",
+    "section": "Adding a dataset",
+    "text": "Adding a dataset\n\nAdd a key and folder to config.yml under datasets: and have its download script use data_path(\"&lt;key&gt;\").\nAdd a row to docs/data_manifest.csv with the same key (several rows may share a key).\nCopy catalog/_template.qmd to catalog/&lt;key&gt;.qmd, fill in the checks, tables and maps, and add it to the “Data catalog” list in _quarto.yml.\nRun tools/publish_site.sh on nimbus.\n\nHelpers in R/catalog.R: catalog_dataset(), catalog_header(), catalog_exit_if_missing(), catalog_cache(), map_raster(), base_layers(), in_study_area(), and for daily gridded yearly files grid_inventory(), summarise_grid_var(), grid_checks(), grid_climatology().",
+    "crumbs": [
+      "Project docs",
+      "Data catalog: how it works"
+    ]
+  },
+  {
+    "objectID": "docs/analysis_framework.html",
+    "href": "docs/analysis_framework.html",
+    "title": "Analysis framework",
+    "section": "",
+    "text": "A living plan for how the fire–climate analyses build from simple to complex. Each rung is attempted only when the one below it leaves a question unanswered. Add to it as the team discusses; record settled choices in the decision log.",
+    "crumbs": [
+      "Project docs",
+      "Analysis framework"
+    ]
+  },
+  {
+    "objectID": "docs/analysis_framework.html#ground-rules",
+    "href": "docs/analysis_framework.html#ground-rules",
+    "title": "Analysis framework",
+    "section": "Ground rules",
+    "text": "Ground rules\n\nWeather and climate are the research target. Fuel, vegetation and remote-sensing products (RAP, RPMS/Fuelcast, RCMAP, NDVI, LANDFIRE) are used as published inputs or stratifiers, with their limitations documented.\nThree fire sets, every time: all fires, lightning-caused, and human-caused (FPA FOD cause), because their weather controls differ.\nOrganized by decision horizon: plan (years to seasons), mitigate (months to weeks), respond (days to hours). Each analysis states which horizon it informs.\nSeasons first. Lag and pathway analyses use the season definitions from analyses/01.\nJudge indicators like forecasts. Any candidate early-warning indicator is scored out of sample against climatology (see rung 5d).",
+    "crumbs": [
+      "Project docs",
+      "Analysis framework"
+    ]
+  },
+  {
+    "objectID": "docs/analysis_framework.html#the-ladder",
+    "href": "docs/analysis_framework.html#the-ladder",
+    "title": "Analysis framework",
+    "section": "The ladder",
+    "text": "The ladder\n\n\n\n\n\n\n\n\n\nRung\nApproach\nMain question\nHorizon\n\n\n\n\n1\nFire and climate climatology\nWhen, where and how big are Sonoran fires?\nPlan\n\n\n2\nComposites and superposed epoch analysis\nWhat climate sequence precedes fire dates and big fire years?\nPlan, mitigate\n\n\n3\nLagged regression (DLNM, GLM)\nHow much, at what lag, and with what thresholds?\nPlan, mitigate\n\n\n4\nMachine learning, read through SHAP\nDo nonlinear interactions add skill that rungs 2–3 miss?\nPlan, mitigate\n\n\n5\nInnovative options\nPathways, synoptic types, compound extremes, hourly fire days, forecast skill\nAll\n\n\n\n\n1. Climatology\n\nFire counts, area burned and large-fire frequency by day of year, month and fire year, for the three fire sets; which fires count as “Sonoran” (domain, elevation cutoff).\nClimate climatology and regional gradients (winter vs monsoon rain share, monsoon onset, VPD), ENSO context.\nFOD reporting inhomogeneities over time and space, so later rungs don’t fit trends in reporting.\nOutput: season definitions, fire-year boundary, analysis subregions, baseline rates every later rung compares against.\n\n\n\n2. Composites and superposed epoch analysis\n\nReplicate the seasonal antecedent analysis of Crimmins et al. 2025 (the “EI paper”) for this domain.\nFire-date-centered composites of precipitation, VPD, temperature, wind and NFDRS indices (ERC, fuel moisture) at daily to multi-season lags, against climatology and random-date controls (bootstrapped).\nLarge vs small fire years; lightning vs human fires.\nSynoptic composites from ERA5 (500 hPa heights and winds, 700 hPa moisture, surface pressure, precipitable water, low-level wind) from about two weeks before ignition through the main growth days, for the three fire sets and large vs small fires, with anomalies against a day-of-year climatology. These are the baseline for the map typing in rung 5e.\nOutput: which antecedent windows matter, and their sign; a short list of candidate predictors.\n\n\n\n3. Lagged regression\n\nDistributed lag nonlinear models (DLNMs) for antecedent precipitation, SPI/SPEI and VPD over seasonal lags: shape of the response at each lag, with confidence bands.\nGLMs/GAMs for fire counts (Poisson or negative binomial) and area burned (e.g., hurdle or log-normal for large fires), with season and subregion terms.\nOutput: interpretable effect sizes and thresholds managers can use (“cool-season precipitation above X% of normal raises next-season large-fire odds by Y”).\n\n\n\n4. Machine learning, where it fits\n\nGradient boosting or random forests on lagged climate features from rungs 2–3 (plus published fuel products as inputs).\nRead the models through SHAP values, partial dependence and interaction plots to find nonlinear interactions such as wet winter × hot, dry June.\nPurpose is discovery and checking, not the end product: if ML beats the rung 3 models out of sample, the interaction it found gets built back into an interpretable model.\nBlocked cross-validation by year (and space) to avoid leakage from autocorrelation.\nStructural equation models (SEM) are an option for testing the climate → fuel → fire chain explicitly, using published fuel products as the mediator.\n\n\n\n5. Innovative options\nPick up as questions call for them.\n\nSequence clustering or hidden Markov models of seasonal wet/dry pathways (previous winter → monsoon → fall → winter → spring → fire season): which pathway types precede active fire years, and how often each occurs. Plan.\nCompound-event analysis with copulas: joint probability of high antecedent fine-fuel conditions and extreme fire weather, and whether that joint risk has changed. Plan, mitigate.\nHourly “fire-day” classification from RAWS and RTMA in windows around fire dates: what separates large-growth days from ordinary ignition days (wind, RH, Haines-type instability, dry lightning at monsoon onset). Respond.\nForecast-style skill scores: ROC/AUC, Brier and Brier skill scores, reliability diagrams for each candidate indicator, using hindcasts. This is how indicators get compared and how they’re presented to managers. All horizons.\nSynoptic map typing around fire events, from ERA5 and supporting data (soundings, RTMA, GOES GLM). Classify daily (or 6-hourly) circulation patterns over the whole record, by season, with self-organizing maps (SOMs) or k-means on fields such as 500 hPa heights, 700 hPa moisture and precipitable water. Then compare how often each type occurs in the lead-up to fires, on ignition days and during growth days against its climatological frequency, separately for lightning and human fires, and track type sequences into and through events (e.g., dry southwest flow and troughs in spring, monsoon ridge position and moisture surges at onset). Types are something forecasters already recognize, so they can link our findings to forecast guidance. Respond, mitigate.",
+    "crumbs": [
+      "Project docs",
+      "Analysis framework"
+    ]
+  },
+  {
+    "objectID": "docs/analysis_framework.html#how-rungs-map-to-products",
+    "href": "docs/analysis_framework.html#how-rungs-map-to-products",
+    "title": "Analysis framework",
+    "section": "How rungs map to products",
+    "text": "How rungs map to products\n\n\n\n\n\n\n\n\n\nHorizon\nLead time\nMain rungs\nPossible product\n\n\n\n\nPlan\nYears to seasons\n1, 2, 3, 5a, 5b\nSeasonal risk outlook from antecedent precipitation and pathway type\n\n\nMitigate\nMonths to weeks\n2, 3, 4, 5d, 5e\nPre-season indicator tracking (precipitation accumulation, VPD, ERC)\n\n\nRespond\nDays to hours\n2, 5c, 5d, 5e\nFire-day weather thresholds and fire-favorable synoptic types by season and cause",
+    "crumbs": [
+      "Project docs",
+      "Analysis framework"
+    ]
+  },
+  {
+    "objectID": "docs/analysis_framework.html#open-questions",
+    "href": "docs/analysis_framework.html#open-questions",
+    "title": "Analysis framework",
+    "section": "Open questions",
+    "text": "Open questions\n\nFire unit: individual fires, gridded counts/area per fire year, or both? What size threshold defines a “large” fire here?\nSpatial unit: whole domain, subregions from analyses/01, or grid cells (and how to handle sparse fires per cell)?\nWhich drought indices and accumulation windows enter rungs 2–3, and one baseline period for all?\nHow to treat FOD reporting changes and the shorter record of some inputs (e.g., RCMAP-EAG, GLM)?\nHindcast design for skill scores: which years held out, which reference forecast?\nSynoptic typing: which fields, domain size, daily or 6-hourly, number of types, and whether to type the whole year or each season separately?\nWhere seasonal climate forecasts and CMIP6 scenarios plug in (applying rung 3 relationships to forecasts or projections).\nMatt’s language and tools, and how R and other code share analysis_ready/ products.",
+    "crumbs": [
+      "Project docs",
+      "Analysis framework"
+    ]
+  },
+  {
+    "objectID": "catalog/study_area.html",
+    "href": "catalog/study_area.html",
+    "title": "Study area boundary",
+    "section": "",
+    "text": "Role\nPrimary domain = exploratory polygon (AZ + CA); official project boundary (EPA L3 Sonoran Basin and Range, AZ, below 3000 or 4000 ft) used to refine analyses\n\n\nSource\nhttps://services.arcgis.com/u2lwe9zFvnPuAwZs/arcgis/rest/services (EPA_eco_l3_Sonoran_minus3000plus / minus4000plus)\n\n\nVersion\nproject manager 2026-12-14\n\n\nPeriod\n–\n\n\nResolution\npolygons\n\n\nStatus\nscript ready\n\n\nKnown limitations\nOfficial layers are Arizona only, two elevation cutoffs (3000/4000 ft); exploratory polygon = Brown & Lowe desertscrub clipped to EPA L3 Sonoran + Mojave, AZ + CA\n\n\n\nFolder: &lt;raw&gt;/boundaries (config key datasets: study_area)\n\n\n\n\n\n\nWarningNot available yet\n\n\n\nNo files were found for this dataset on the machine that rendered this page (2026-12-14). Either it is still downloading, or its folder in config.yml / config_local.yml (datasets: study_area) points somewhere else. Checks, tables and maps appear here once the files are there.",
+    "crumbs": [
+      "Data catalog",
+      "Study area boundary"
+    ]
+  },
+  {
+    "objectID": "catalog/prism.html",
+    "href": "catalog/prism.html",
+    "title": "PRISM daily 4 km",
+    "section": "",
+    "text": "Role\nPrimary climate grid (Q1-Q4)\n\n\nSource\nhttps://prism.oregonstate.edu\n\n\nVersion\nAN81d via web service (COG)\n\n\nPeriod\n1981-present\n\n\nResolution\n4 km daily\n\n\nStatus\ncomplete 2026-12-14\n\n\nKnown limitations\nGauge-interpolated; smooths monsoon convection; 1200-1200 UTC day; recent months provisional\nFolder: &lt;raw&gt;/prism_4km_daily (config key datasets: prism). On disk: 270 files, 4.6 GB; newest file 2026-12-14.\nOne NetCDF per element per year (&lt;element&gt;/prism_&lt;element&gt;_4km_daily_&lt;year&gt;.nc), cropped to the download box, native PRISM grid (NAD83 lon/lat). Summaries below are for cells inside the study-area polygon.",
+    "crumbs": [
+      "Data catalog",
+      "PRISM daily 4 km"
+    ]
+  },
+  {
+    "objectID": "catalog/prism.html#coverage",
+    "href": "catalog/prism.html#coverage",
+    "title": "PRISM daily 4 km",
+    "section": "Coverage",
+    "text": "Coverage\n\n\nCode\ninv &lt;- grid_inventory(\"prism\", vars)\n# Plausible ranges for a daily value anywhere in the study box (units: mm, degC, hPa)\nbounds &lt;- list(ppt = c(0, 350), tmax = c(-25, 55), tmin = c(-35, 42), tdmean = c(-45, 32),\n               vpdmax = c(0, 130), vpdmin = c(0, 80))\nsumm &lt;- lapply(setNames(intersect(vars, unique(inv$var)), intersect(vars, unique(inv$var))),\n               function(v) summarise_grid_var(\"prism\", v, inv, annual = if (v == \"ppt\") \"sum\" else \"mean\"))\nchecks &lt;- do.call(rbind, lapply(names(summ), function(v)\n  grid_checks(summ[[v]], v, bounds, start = cfg$prism$start_date)))\nplot_coverage(checks)\n\n\n\n\n\n\n\n\n\n\n\nCode\n# Days that failed to download are listed next to the yearly file\nmiss &lt;- ds_files(\"prism\", pattern = \"_missing_days\\\\.txt$\")\nif (nrow(miss) &gt; 0) {\n  kable_df(data.frame(file = miss$rel,\n                      days = vapply(miss$path, function(f) length(readLines(f)), 0L, USE.NAMES = FALSE)),\n           caption = \"Files with missing days (rerun get_prism_year(..., overwrite = TRUE))\")\n} else cat(\"No `*_missing_days.txt` files: every downloaded year is complete.\\n\")\n\n\n\nFiles with missing days (rerun get_prism_year(…, overwrite = TRUE))\n\n\nfile\ndays\n\n\n\n\nppt/prism_ppt_4km_daily_2014_missing_days.txt\n1\n\n\ntmin/prism_tmin_4km_daily_2004_missing_days.txt\n1",
+    "crumbs": [
+      "Data catalog",
+      "PRISM daily 4 km"
+    ]
+  },
+  {
+    "objectID": "catalog/prism.html#sanity-checks",
+    "href": "catalog/prism.html#sanity-checks",
+    "title": "PRISM daily 4 km",
+    "section": "Sanity checks",
+    "text": "Sanity checks\nPer element: years on disk, days missing against the calendar, duplicated dates, days that are entirely NA inside the study area, and days with any value outside a plausible range.\n\n\nCode\nchecks |&gt;\n  group_by(element = var) |&gt;\n  summarise(years = paste(min(year), max(year), sep = \"–\"), n_years = n(),\n            days = sum(days), missing_days = sum(missing_days), dup_dates = sum(dup_dates),\n            all_na_days = sum(all_na_days), out_of_range_days = sum(out_of_range_days),\n            min = round(min(min), 1), max = round(max(max), 1), .groups = \"drop\") |&gt;\n  kable_df(caption = \"PRISM checks (study-area cells). Ranges: ppt 0–350 mm, tmax −25–55 °C, tmin −35–42 °C, tdmean −45–32 °C, vpdmax 0–130 hPa, vpdmin 0–80 hPa.\")\n\n\n\nPRISM checks (study-area cells). Ranges: ppt 0–350 mm, tmax −25–55 °C, tmin −35–42 °C, tdmean −45–32 °C, vpdmax 0–130 hPa, vpdmin 0–80 hPa.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nelement\nyears\nn_years\ndays\nmissing_days\ndup_dates\nall_na_days\nout_of_range_days\nmin\nmax\n\n\n\n\nppt\n1981–2025\n45\n16,435\n1\n0\n0\n0\n0.0\n247.9\n\n\ntdmean\n1981–2025\n45\n16,436\n0\n0\n0\n0\n-37.3\n27.2\n\n\ntmax\n1981–2025\n45\n16,436\n0\n0\n0\n0\n-17.5\n54.1\n\n\ntmin\n1981–2025\n45\n16,436\n0\n0\n0\n5\n-35.7\n43.1\n\n\nvpdmax\n1981–2025\n45\n16,436\n0\n0\n0\n60\n0.0\n146.5\n\n\nvpdmin\n1981–2025\n45\n16,436\n0\n0\n0\n0\n0.0\n74.5\n\n\n\n\n\n\n\nCode\n# Cross-variable check: study-area mean tmin should never exceed tmax\nif (all(c(\"tmax\", \"tmin\") %in% names(summ))) {\n  x &lt;- inner_join(summ$tmax$daily[, c(\"date\", \"mean\")], summ$tmin$daily[, c(\"date\", \"mean\")],\n                  by = \"date\", suffix = c(\"_tmax\", \"_tmin\"))\n  cat(sprintf(\"Days where the study-area mean tmin &gt; tmax: %d of %s\\n\",\n              sum(x$mean_tmin &gt; x$mean_tmax, na.rm = TRUE), format(nrow(x), big.mark = \",\")))\n}\n\n\nDays where the study-area mean tmin &gt; tmax: 0 of 16,436",
+    "crumbs": [
+      "Data catalog",
+      "PRISM daily 4 km"
+    ]
+  },
+  {
+    "objectID": "catalog/prism.html#climatology-maps",
+    "href": "catalog/prism.html#climatology-maps",
+    "title": "PRISM daily 4 km",
+    "section": "Climatology maps",
+    "text": "Climatology maps\n\n\nCode\nyrs &lt;- unlist(cfg$catalog$climatology_years)\nif (\"ppt\" %in% names(summ)) {\n  r &lt;- grid_climatology(summ$ppt, yrs)\n  print(map_raster(r, sprintf(\"Mean annual precipitation, %d–%d\", attr(r, \"years\")[1], attr(r, \"years\")[2]),\n                   \"mm\", palette = \"mako\", direction = -1))\n}\n\n\n\n\n\n\n\n\n\nCode\nif (\"tmax\" %in% names(summ)) {\n  r &lt;- grid_climatology(summ$tmax, yrs)\n  print(map_raster(r, sprintf(\"Mean daily maximum temperature, %d–%d\", attr(r, \"years\")[1], attr(r, \"years\")[2]),\n                   \"°C\", palette = \"inferno\"))\n}\n\n\n\n\n\n\n\n\n\nCode\nif (\"vpdmax\" %in% names(summ)) {\n  r &lt;- grid_climatology(summ$vpdmax, yrs)\n  print(map_raster(r, sprintf(\"Mean daily maximum VPD, %d–%d\", attr(r, \"years\")[1], attr(r, \"years\")[2]),\n                   \"hPa\", palette = \"rocket\", direction = -1))\n}",
+    "crumbs": [
+      "Data catalog",
+      "PRISM daily 4 km"
+    ]
+  },
+  {
+    "objectID": "catalog/prism.html#time-series",
+    "href": "catalog/prism.html#time-series",
+    "title": "PRISM daily 4 km",
+    "section": "Time series",
+    "text": "Time series\n\n\nCode\nunits &lt;- c(ppt = \"mm\", tmax = \"°C\", tmin = \"°C\", tdmean = \"°C\", vpdmax = \"hPa\", vpdmin = \"hPa\")\nfor (v in names(summ)) {\n  d &lt;- summ[[v]]$daily\n  print(plot_annual_series(d, if (v == \"ppt\") \"sum\" else \"mean\", paste(v, units[[v]])) + ggtitle(v))\n  print(plot_monthly_cycle(d, paste(v, if (v == \"ppt\") \"mm/day\" else units[[v]])))\n}\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nRendered 2026-12-14 19:10 UTC from the data on the project server. To refresh after new downloads, see Data catalog: how it works.",
+    "crumbs": [
+      "Data catalog",
+      "PRISM daily 4 km"
+    ]
+  },
+  {
+    "objectID": "catalog/gridmet.html",
+    "href": "catalog/gridmet.html",
+    "title": "gridMET daily",
+    "section": "",
+    "text": "Role\nDaily fire weather and NFDRS indices\n\n\nSource\nhttps://www.climatologylab.org/gridmet.html\n\n\nVersion\nyearly files via reacchpna.org THREDDS\n\n\nPeriod\n1979-present\n\n\nResolution\n4 km daily\n\n\nStatus\ncomplete 2026-12-11\n\n\nKnown limitations\nPRISM + NLDAS-2 blend; ERC/BI use NFDRS fuel model G not desert grass; native 1/24 deg grid differs from PRISM; recent days provisional\nFolder: &lt;raw&gt;/gridmet (config key datasets: gridmet). On disk: 720 files, 4.9 GB; newest file 2026-12-11.\nOne NetCDF per variable per year (&lt;var&gt;/gridmet_&lt;var&gt;_daily_&lt;year&gt;.nc), cropped to the download box on the native gridMET grid (1/24°, WGS84). Units as served: temperatures in K, VPD in kPa, RH and fuel moisture in %, ERC and BI for NFDRS fuel model G. Summaries below are for cells inside the study-area polygon.",
+    "crumbs": [
+      "Data catalog",
+      "gridMET daily"
+    ]
+  },
+  {
+    "objectID": "catalog/gridmet.html#coverage",
+    "href": "catalog/gridmet.html#coverage",
+    "title": "gridMET daily",
+    "section": "Coverage",
+    "text": "Coverage\n\n\nCode\ninv &lt;- grid_inventory(\"gridmet\", vars)\npresent &lt;- intersect(vars, unique(inv$var))\naccum &lt;- c(\"pr\", \"pet\", \"etr\")   # annual maps are totals for these\n# Plausible ranges for one daily cell value (native units)\nbounds &lt;- list(pr = c(0, 350), tmmx = c(245, 333), tmmn = c(235, 318), rmax = c(0, 100), rmin = c(0, 100),\n               sph = c(0, 0.03), vpd = c(0, 12), vs = c(0, 40), th = c(0, 360), srad = c(0, 450),\n               pet = c(0, 25), etr = c(0, 35), erc = c(0, 150), bi = c(0, 350), fm100 = c(0, 40), fm1000 = c(0, 40))\nsumm &lt;- lapply(setNames(present, present), function(v)\n  summarise_grid_var(\"gridmet\", v, inv, annual = if (v %in% accum) \"sum\" else \"mean\"))\nchecks &lt;- do.call(rbind, lapply(present, function(v) grid_checks(summ[[v]], v, bounds, start = \"1979-01-01\")))\nplot_coverage(checks) + theme(axis.text.y = element_text(size = 8))",
+    "crumbs": [
+      "Data catalog",
+      "gridMET daily"
+    ]
+  },
+  {
+    "objectID": "catalog/gridmet.html#sanity-checks",
+    "href": "catalog/gridmet.html#sanity-checks",
+    "title": "gridMET daily",
+    "section": "Sanity checks",
+    "text": "Sanity checks\n\n\nCode\nchecks |&gt;\n  group_by(var) |&gt;\n  summarise(years = paste(min(year), max(year), sep = \"–\"), n_years = n(),\n            days = sum(days), missing_days = sum(missing_days), dup_dates = sum(dup_dates),\n            all_na_days = sum(all_na_days), out_of_range_days = sum(out_of_range_days),\n            min = signif(min(min), 3), max = signif(max(max), 3), .groups = \"drop\") |&gt;\n  left_join(data.frame(var = names(bounds), plausible = vapply(bounds, paste, \"\", collapse = \" to \")), by = \"var\") |&gt;\n  kable_df(caption = \"gridMET checks (study-area cells, native units)\")\n\n\n\ngridMET checks (study-area cells, native units)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nvar\nyears\nn_years\ndays\nmissing_days\ndup_dates\nall_na_days\nout_of_range_days\nmin\nmax\nplausible\n\n\n\n\nbi\n1979–2026\n48\n17,510\n0\n0\n0\n0\n0.00e+00\n190.0000\n0 to 350\n\n\nerc\n1979–2026\n48\n17,510\n0\n0\n0\n0\n0.00e+00\n124.0000\n0 to 150\n\n\nfm100\n1979–2026\n48\n17,510\n0\n0\n0\n0\n9.00e-01\n31.3000\n0 to 40\n\n\nfm1000\n1979–2026\n48\n17,510\n0\n0\n0\n0\n1.60e+00\n35.5000\n0 to 40\n\n\npet\n1979–2026\n48\n17,510\n0\n0\n0\n0\n1.00e-01\n19.4000\n0 to 25\n\n\npr\n1979–2026\n48\n17,510\n0\n0\n0\n4\n0.00e+00\n453.0000\n0 to 350\n\n\nrmax\n1979–2026\n48\n17,510\n0\n0\n0\n0\n1.80e+00\n100.0000\n0 to 100\n\n\nrmin\n1979–2026\n48\n17,510\n0\n0\n0\n0\n0.00e+00\n100.0000\n0 to 100\n\n\nsph\n1979–2026\n48\n17,510\n0\n0\n0\n0\n1.30e-04\n0.0249\n0 to 0.03\n\n\nsrad\n1979–2026\n48\n17,510\n0\n0\n0\n0\n0.00e+00\n383.0000\n0 to 450\n\n\nth\n1979–2026\n48\n17,510\n0\n0\n0\n0\n0.00e+00\n360.0000\n0 to 360\n\n\ntmmn\n1979–2026\n48\n17,510\n0\n0\n0\n0\n2.42e+02\n317.0000\n235 to 318\n\n\ntmmx\n1979–2026\n48\n17,510\n0\n0\n0\n0\n2.56e+02\n327.0000\n245 to 333\n\n\nvpd\n1979–2026\n48\n17,510\n0\n0\n0\n0\n0.00e+00\n9.5600\n0 to 12\n\n\nvs\n1979–2026\n48\n17,510\n0\n0\n0\n0\n0.00e+00\n18.5000\n0 to 40\n\n\n\n\n\n\n\nCode\n# Physical consistency of study-area daily means\npairs &lt;- list(c(\"tmmn\", \"tmmx\"), c(\"rmin\", \"rmax\"), c(\"fm100\", \"fm1000\"))\nfor (p in pairs) if (all(p %in% present)) {\n  x &lt;- inner_join(summ[[p[1]]]$daily[, c(\"date\", \"mean\")], summ[[p[2]]]$daily[, c(\"date\", \"mean\")], by = \"date\")\n  cat(sprintf(\"Days where study-area mean %s &gt; %s: %d of %s\\n\", p[1], p[2],\n              sum(x$mean.x &gt; x$mean.y, na.rm = TRUE), format(nrow(x), big.mark = \",\")))\n}\n\n\nDays where study-area mean tmmn &gt; tmmx: 0 of 17,510\nDays where study-area mean rmin &gt; rmax: 0 of 17,510\nDays where study-area mean fm100 &gt; fm1000: 5540 of 17,510\n\n\n\ngridMET vs PRISM precipitation\n\n\nCode\npinv &lt;- grid_inventory(\"prism\", \"ppt\")\nif (\"pr\" %in% present && nrow(pinv) &gt; 0) {\n  pp &lt;- summarise_grid_var(\"prism\", \"ppt\", pinv, annual = \"sum\")\n  a &lt;- bind_rows(\n    summ$pr$daily |&gt; mutate(source = \"gridMET pr\"),\n    pp$daily |&gt; mutate(source = \"PRISM ppt\")) |&gt;\n    group_by(source, year) |&gt; summarise(total = sum(mean, na.rm = TRUE), n = n(), .groups = \"drop\") |&gt;\n    filter(n &gt;= 365)\n  w &lt;- tidyr::pivot_wider(a[, c(\"source\", \"year\", \"total\")], names_from = source, values_from = total) |&gt; na.omit()\n  if (nrow(w) &gt; 1) cat(sprintf(\"Full years in both: %d; correlation of annual totals r = %.2f; mean difference (gridMET − PRISM) = %.0f mm\\n\",\n                               nrow(w), cor(w[[2]], w[[3]]), mean(w[[2]] - w[[3]])))\n  ggplot(a, aes(year, total, colour = source)) + geom_line() + geom_point(size = 1) +\n    labs(x = NULL, y = \"mm\", colour = NULL, title = \"Study-area annual precipitation, full years\")\n} else cat(\"PRISM ppt or gridMET pr not on disk; comparison skipped.\\n\")\n\n\nFull years in both: 44; correlation of annual totals r = 0.99; mean difference (gridMET − PRISM) = -5 mm",
+    "crumbs": [
+      "Data catalog",
+      "gridMET daily"
+    ]
+  },
+  {
+    "objectID": "catalog/gridmet.html#climatology-maps",
+    "href": "catalog/gridmet.html#climatology-maps",
+    "title": "gridMET daily",
+    "section": "Climatology maps",
+    "text": "Climatology maps\n\n\nCode\nyrs &lt;- unlist(cfg$catalog$climatology_years)\nmp &lt;- list(pr = list(\"Mean annual precipitation\", \"mm\", \"mako\", -1, identity),\n           tmmx = list(\"Mean daily maximum temperature\", \"°C\", \"inferno\", 1, function(x) x - 273.15),\n           vpd = list(\"Mean daily VPD\", \"kPa\", \"rocket\", -1, identity),\n           erc = list(\"Mean ERC (fuel model G)\", \"ERC\", \"inferno\", 1, identity),\n           fm100 = list(\"Mean 100-h dead fuel moisture\", \"%\", \"mako\", -1, identity))\nfor (v in intersect(names(mp), present)) {\n  m &lt;- mp[[v]]\n  r &lt;- grid_climatology(summ[[v]], yrs)\n  y &lt;- attr(r, \"years\")\n  print(map_raster(m[[5]](r), sprintf(\"%s, %d–%d\", m[[1]], y[1], y[2]), m[[2]], m[[3]], m[[4]]))\n}",
+    "crumbs": [
+      "Data catalog",
+      "gridMET daily"
+    ]
+  },
+  {
+    "objectID": "catalog/gridmet.html#seasonal-cycle-and-annual-series",
+    "href": "catalog/gridmet.html#seasonal-cycle-and-annual-series",
+    "title": "gridMET daily",
+    "section": "Seasonal cycle and annual series",
+    "text": "Seasonal cycle and annual series\n\n\nCode\nall_daily &lt;- bind_rows(lapply(present, function(v) summ[[v]]$daily |&gt; mutate(var = v)))\nall_daily |&gt;\n  mutate(month = as.integer(format(date, \"%m\"))) |&gt;\n  group_by(var, year, month) |&gt; summarise(v = mean(mean, na.rm = TRUE), .groups = \"drop\") |&gt;\n  ggplot(aes(month, v, group = year)) + geom_line(colour = \"grey60\", linewidth = 0.25) +\n  stat_summary(aes(group = 1), fun = mean, geom = \"line\", linewidth = 0.9) +\n  facet_wrap(~var, scales = \"free_y\", ncol = 4) +\n  scale_x_continuous(breaks = c(1, 4, 7, 10), labels = month.abb[c(1, 4, 7, 10)]) +\n  labs(x = NULL, y = NULL, title = \"Study-area mean by month (native units)\",\n       subtitle = \"Grey = single years, black = all-year mean; pr, pet = mean daily amount\")\n\n\n\n\n\n\n\n\n\n\n\nCode\nall_daily |&gt; group_by(var, year) |&gt;\n  summarise(v = mean(mean, na.rm = TRUE), full = n() &gt;= 365, .groups = \"drop\") |&gt;\n  ggplot(aes(year, v)) + geom_line(colour = \"grey40\") + geom_point(aes(shape = full), size = 0.9) +\n  scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 1), labels = c(`TRUE` = \"Full year\", `FALSE` = \"Partial year\"), name = NULL) +\n  facet_wrap(~var, scales = \"free_y\", ncol = 4) +\n  labs(x = NULL, y = NULL, title = \"Study-area annual mean of daily values (native units)\")\n\n\n\n\n\n\n\n\n\n\nRendered 2026-12-14 19:10 UTC from the data on the project server. To refresh after new downloads, see Data catalog: how it works.",
+    "crumbs": [
+      "Data catalog",
+      "gridMET daily"
+    ]
+  },
+  {
+    "objectID": "catalog/era5.html",
+    "href": "catalog/era5.html",
+    "title": "ERA5 and ERA5-Land",
+    "section": "",
+    "text": "ERA5-Land hourly\nERA5 pressure and single levels\nFolder: (separate disk; path set in config) (config key datasets: era5). On disk: 1,239 files, 89.7 GB; newest file 2026-12-14.\nOne file per product, variable group and month (&lt;product&gt;/&lt;year&gt;/era5_&lt;product&gt;_&lt;group&gt;_&lt;YYYY&gt;-&lt;MM&gt;.grib; months split to get under the CDS request limit are saved as _pNN pieces). Products, domains and variables are set in config.yml (era5: products). The download is still running, so gaps below are expected until it finishes.",
+    "crumbs": [
+      "Data catalog",
+      "ERA5 and ERA5-Land"
+    ]
+  },
+  {
+    "objectID": "catalog/era5.html#download-progress",
+    "href": "catalog/era5.html#download-progress",
+    "title": "ERA5 and ERA5-Land",
+    "section": "Download progress",
+    "text": "Download progress\n\n\nCode\nf &lt;- ds$files\nf$product &lt;- basename(dirname(dirname(f$path)))\nm &lt;- regmatches(basename(f$path), regexec(\"^era5_(.+)_([^_]+)_([0-9]{4})-([0-9]{2})(_p[0-9]+)?\\\\.\", basename(f$path)))\nf$group &lt;- vapply(m, function(x) if (length(x)) x[3] else NA_character_, \"\")\nf$month &lt;- as.Date(vapply(m, function(x) if (length(x)) paste0(x[4], \"-\", x[5], \"-01\") else NA_character_, \"\"))\nf &lt;- f[!is.na(f$month), ]\nec &lt;- cfg$era5\nlast &lt;- seq(as.Date(format(Sys.Date(), \"%Y-%m-01\")), by = paste0(\"-\", ec$lag_months, \" month\"), length.out = 2)[2]\nexpected &lt;- seq(as.Date(sprintf(\"%d-01-01\", ec$start_year)), last, by = \"month\")\nprods &lt;- names(ec$products)\ngroups &lt;- do.call(rbind, lapply(prods, function(p) data.frame(product = p, group = names(ec$products[[p]]$groups))))\ndone &lt;- f |&gt; distinct(product, group, month)\nprog &lt;- groups |&gt; rowwise() |&gt;\n  mutate(months_done = sum(done$product == product & done$group == group & done$month %in% expected),\n         first = suppressWarnings(min(done$month[done$product == product & done$group == group])),\n         latest = suppressWarnings(max(done$month[done$product == product & done$group == group]))) |&gt;\n  ungroup() |&gt;\n  left_join(f |&gt; group_by(product, group) |&gt; summarise(files = n(), size = fmt_size(size), .groups = \"drop\"),\n            by = c(\"product\", \"group\")) |&gt;\n  mutate(months_expected = length(expected), pct = round(100 * months_done / months_expected),\n         first = format(first, \"%Y-%m\"), latest = format(latest, \"%Y-%m\"),\n         in_core_run = product %in% unlist(ec$core))\nkable_df(prog, caption = sprintf(\"Months on disk vs expected (%s to %s)\", format(min(expected), \"%Y-%m\"), format(last, \"%Y-%m\")))\n\n\n\nMonths on disk vs expected (1979-01 to 2026-11)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nproduct\ngroup\nmonths_done\nfirst\nlatest\nfiles\nsize\nmonths_expected\npct\nin_core_run\n\n\n\n\nland\ninstant\n45\n1979-01\n1982-10\n45\n2.9 GB\n575\n8\nFALSE\n\n\nland\naccum\n44\n1979-01\n1982-09\n44\n1.7 GB\n575\n8\nFALSE\n\n\nsynoptic_pl\nupper\n575\n1979-01\n2026-11\n575\n66.6 GB\n575\n100\nTRUE\n\n\nsynoptic_jet\njet\n0\nInf\n-Inf\nNA\nNA\n575\n0\nFALSE\n\n\nsynoptic_sl\ninstant\n575\n1979-01\n2026-11\n575\n18.5 GB\n575\n100\nTRUE\n\n\nregional_sl\ninstant\n0\nInf\n-Inf\nNA\nNA\n575\n0\nFALSE\n\n\nregional_sl\nmax\n0\nInf\n-Inf\nNA\nNA\n575\n0\nFALSE\n\n\nregional_sl\naccum\n0\nInf\n-Inf\nNA\nNA\n575\n0\nFALSE\n\n\n\n\n\n\n\nCode\ndone |&gt; mutate(year = as.integer(format(month, \"%Y\")), mon = as.integer(format(month, \"%m\")),\n               pg = paste(product, group)) |&gt;\n  ggplot(aes(year, mon)) + geom_tile(fill = \"steelblue\") +\n  facet_wrap(~pg, ncol = 1) + scale_y_reverse(breaks = c(1, 4, 7, 10), labels = month.abb[c(1, 4, 7, 10)]) +\n  scale_x_continuous(limits = c(ec$start_year - 0.5, as.integer(format(last, \"%Y\")) + 0.5)) +\n  labs(x = NULL, y = NULL, title = \"Months on disk\")",
+    "crumbs": [
+      "Data catalog",
+      "ERA5 and ERA5-Land"
+    ]
+  },
+  {
+    "objectID": "catalog/era5.html#file-size-check",
+    "href": "catalog/era5.html#file-size-check",
+    "title": "ERA5 and ERA5-Land",
+    "section": "File size check",
+    "text": "File size check\nEvery full month of a product group should be about the same size (GRIB packing is fixed), so outliers flag truncated or odd files.\n\n\nCode\nmon &lt;- f |&gt; group_by(product, group, month) |&gt; summarise(mb = sum(size) / 2^20, .groups = \"drop\") |&gt;\n  group_by(product, group) |&gt;\n  mutate(mb_per_day = mb / as.integer(format(as.Date(format(month + 31, \"%Y-%m-01\")) - 1, \"%d\")),\n         ratio = mb_per_day / median(mb_per_day)) |&gt; ungroup()\nmon |&gt; filter(abs(ratio - 1) &gt; 0.05) |&gt;\n  transmute(product, group, month = format(month, \"%Y-%m\"), mb = round(mb, 1), ratio_to_median = round(ratio, 2)) |&gt;\n  kable_df(caption = \"Months whose size per day differs from the product's median by more than 5%\")\n\n\n\nMonths whose size per day differs from the product’s median by more than 5%\n\n\nproduct\ngroup\nmonth\nmb\nratio_to_median\n\n\n\n\n\n\n\nCode\nggplot(mon, aes(month, mb_per_day)) + geom_point(size = 0.6) + facet_wrap(~paste(product, group), scales = \"free_y\") +\n  labs(x = NULL, y = \"MB per day\", title = \"File size per day of data\")",
+    "crumbs": [
+      "Data catalog",
+      "ERA5 and ERA5-Land"
+    ]
+  },
+  {
+    "objectID": "catalog/era5.html#quick-look",
+    "href": "catalog/era5.html#quick-look",
+    "title": "ERA5 and ERA5-Land",
+    "section": "Quick look",
+    "text": "Quick look\n\n\nCode\np &lt;- f |&gt; filter(product == \"synoptic_sl\") |&gt; arrange(desc(month)) |&gt; slice(1)\nif (nrow(p) == 0) p &lt;- f |&gt; arrange(desc(month)) |&gt; slice(1)\nr &lt;- tryCatch(terra::rast(p$path), error = function(e) NULL)\nif (!is.null(r)) {\n  lyr &lt;- r[[1]]\n  df &lt;- as.data.frame(terra::project(lyr, \"EPSG:4326\"), xy = TRUE, na.rm = TRUE); names(df)[3] &lt;- \"value\"\n  st &lt;- state_lines()\n  e &lt;- terra::ext(terra::project(lyr, \"EPSG:4326\"))\n  g &lt;- ggplot(df) + geom_raster(aes(x, y, fill = value)) + scale_fill_viridis_c(name = terra::units(lyr) %||% NULL)\n  if (!is.null(st)) g &lt;- g + geom_sf(data = st, fill = NA, colour = \"white\", linewidth = 0.2, inherit.aes = FALSE)\n  g + coord_sf(xlim = c(e$xmin, e$xmax), ylim = c(e$ymin, e$ymax), expand = FALSE) +\n    labs(x = NULL, y = NULL, title = paste0(basename(p$path), \": first field\"),\n         subtitle = paste(names(lyr), format(terra::time(lyr))))\n} else cat(\"Could not read\", basename(p$path), \"with terra.\\n\")\n\n\n\n\n\n\n\n\n\n\nRendered 2026-12-14 19:09 UTC from the data on the project server. To refresh after new downloads, see Data catalog: how it works.",
+    "crumbs": [
+      "Data catalog",
+      "ERA5 and ERA5-Land"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Sonoran Desert fire–climate study: lab book",
+    "section": "",
+    "text": "Running record of analyses for the ABOR Fire in the Sonoran wildfire–climate component (Crimmins, Meko).\nThe study identifies weather and climate relationships that help managers plan (years to seasons), mitigate (months to weeks) and respond (days to hours) to Sonoran Desert wildfires.\n\nPlan and research questions: see the project plan document.\nAnalysis plan: Analysis framework\nData: Data catalog (what we have, checks, maps); list in docs/data_manifest.csv\nDecisions: Decision log\nConventions: Conventions",
+    "crumbs": [
+      "Sonoran Desert fire–climate study: lab book"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html",
+    "href": "analyses/01_season_definitions.html",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "",
+    "text": "Which seasons (cool season, arid foresummer, monsoon, fall) and fire-year boundary best describe the Sonoran Desert’s climate and fire regime, and should season boundaries be fixed or year-specific (for example, each year’s monsoon onset)?\nDecision it informs: season definitions for every pathway and lag analysis; whether seasons or analysis subregions should vary across the precipitation-seasonality gradient (more summer vs more winter rain) and peak-NDVI timing; confirms the Oct 1 - Sep 30 fire year.",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html#question",
+    "href": "analyses/01_season_definitions.html#question",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "",
+    "text": "Which seasons (cool season, arid foresummer, monsoon, fall) and fire-year boundary best describe the Sonoran Desert’s climate and fire regime, and should season boundaries be fixed or year-specific (for example, each year’s monsoon onset)?\nDecision it informs: season definitions for every pathway and lag analysis; whether seasons or analysis subregions should vary across the precipitation-seasonality gradient (more summer vs more winter rain) and peak-NDVI timing; confirms the Oct 1 - Sep 30 fire year.",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html#data",
+    "href": "analyses/01_season_definitions.html#data",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "Data",
+    "text": "Data\n\nPRISM daily 4 km (ppt, tmax, tdmean, vpdmax), study box, 1981-present (raw/prism_4km_daily)\nFPA FOD 1992-2024, study box (raw/fpa_fod/fpa_fod_studybox.gpkg)\n\n\n\nCode\nsource(here::here(\"R/setup.R\"))\nlibrary(terra)\nlibrary(sf)\nlibrary(dplyr)\nlibrary(ggplot2)\ncfg &lt;- load_config()",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html#climatology-of-daily-precipitation-temperature-and-vpd",
+    "href": "analyses/01_season_definitions.html#climatology-of-daily-precipitation-temperature-and-vpd",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "Climatology of daily precipitation, temperature and VPD",
+    "text": "Climatology of daily precipitation, temperature and VPD\n\n\nCode\n# TODO: domain-mean daily climatology (day of year) for ppt, tmax, vpdmax, tdmean;\n#       smooth (e.g., 31-day window) and look for regime breaks.",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html#monsoon-onset-and-retreat-by-year",
+    "href": "analyses/01_season_definitions.html#monsoon-onset-and-retreat-by-year",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "Monsoon onset and retreat by year",
+    "text": "Monsoon onset and retreat by year\n\n\nCode\n# TODO: year-specific onset/retreat (e.g., dewpoint or precipitation criteria);\n#       distribution of dates and interannual spread.",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html#regional-gradients-in-precipitation-seasonality",
+    "href": "analyses/01_season_definitions.html#regional-gradients-in-precipitation-seasonality",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "Regional gradients in precipitation seasonality",
+    "text": "Regional gradients in precipitation seasonality\n\n\nCode\n# TODO: maps of seasonal precipitation amount and share (cool season vs monsoon vs fall)\n#       and timing (e.g., seasonal centroid / day of half-annual total, monsoon onset date)\n#       across the domain. Identifies where summer vs winter rain dominates (e.g., west-east\n#       gradient from the Lower Colorado River to the Arizona Upland) and whether season\n#       definitions should vary by subregion.",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html#peak-ndvi-seasonality",
+    "href": "analyses/01_season_definitions.html#peak-ndvi-seasonality",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "Peak NDVI seasonality",
+    "text": "Peak NDVI seasonality\n\n\nCode\n# TODO: timing of peak greenness (spring vs late-summer peak, or bimodal) from a published\n#       phenology/NDVI product used as is (e.g., MODIS/VIIRS NDVI or land surface phenology).\n#       Compare with the precipitation seasonality map to define vegetation-response regions.",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html#fire-seasonality",
+    "href": "analyses/01_season_definitions.html#fire-seasonality",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "Fire seasonality",
+    "text": "Fire seasonality\n\n\nCode\n# TODO: FOD counts and area burned by day of year / month, all causes and by\n#       lightning vs human; locate the annual minimum to test the Oct 1 fire-year start.",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "analyses/01_season_definitions.html#proposed-season-definitions",
+    "href": "analyses/01_season_definitions.html#proposed-season-definitions",
+    "title": "01. Defining seasons and the fire year from data",
+    "section": "Proposed season definitions",
+    "text": "Proposed season definitions\nTo be filled in.",
+    "crumbs": [
+      "Analyses",
+      "01. Defining seasons and the fire year from data"
+    ]
+  },
+  {
+    "objectID": "catalog/fpa_fod.html",
+    "href": "catalog/fpa_fod.html",
+    "title": "FPA FOD fire occurrence",
+    "section": "",
+    "text": "Role\nFire records backbone\n\n\nSource\nhttps://doi.org/10.2737/RDS-2013-0009.7\n\n\nVersion\nRDS-2013-0009.7\n\n\nPeriod\n1992-2024\n\n\nResolution\npoints (~1 mi2)\n\n\nStatus\nscript ready\n\n\nKnown limitations\nLocation precision ~1 mi2; reporting changes over time; discovery time completeness varies\n\n\n\nFolder: &lt;raw&gt;/fpa_fod (config key datasets: fpa_fod)\n\n\n\n\n\n\nWarningNot available yet\n\n\n\nNo files were found for this dataset on the machine that rendered this page (2026-12-14). Either it is still downloading, or its folder in config.yml / config_local.yml (datasets: fpa_fod) points somewhere else. Checks, tables and maps appear here once the files are there.",
+    "crumbs": [
+      "Data catalog",
+      "FPA FOD fire occurrence"
+    ]
+  },
+  {
+    "objectID": "catalog/index.html",
+    "href": "catalog/index.html",
+    "title": "Data catalog",
+    "section": "",
+    "text": "What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in Data catalog: how it works.\n\n\n\n\n\nDataset\nRole\nPeriod\nResolution\nManifest status\nOn disk\nNewest file\n\n\n\n\nStudy area boundary\nPrimary domain = exploratory polygon (AZ + CA); official project boundary (EPA L3 Sonoran Basin and Range, AZ, below 3000 or 4000 ft) used to refine analyses\n\npolygons\nscript ready\nnone found\n\n\n\nPRISM daily 4 km\nPrimary climate grid (Q1-Q4)\n1981-present\n4 km daily\ncomplete 2026-12-14\n272 files, 4.6 GB\n2026-12-14\n\n\nFPA FOD 7th ed.\nFire records backbone\n1992-2024\npoints (~1 mi2)\nscript ready\nnone found\n\n\n\nMTBS\nLarge fire perimeters\n1984-present\npolygons; 30 m\nplanned\nnone found\n\n\n\ngridMET\nDaily fire weather and NFDRS indices\n1979-present\n4 km daily\ncomplete 2026-12-11\n720 files, 4.9 GB\n2026-12-11\n\n\nRAWS (FEMS)\nHourly station fire weather\nstation period of record (from 1980)\npoints hourly\ndownloading\n5,645 files, 1.9 GB\n2026-12-13\n\n\nRAWS NFDRS (FEMS)\nStation NFDRS outputs (ERC, BI, IC, SC, KBDI, GSI, fuel moistures), fuel models V and Y\nstation period of record (from 1980)\npoints hourly\ndownloading\n5,645 files, 1.9 GB\n2026-12-13\n\n\nURMA / RTMA\nHourly gridded surface weather near fire dates\n2013-present (local days around fire dates)\n2.5 km hourly\nscript ready\nnone found\n\n\n\nERA5-Land hourly\nHourly surface weather and soil moisture for fire dates, back to 1979\n1979-present\n0.1 deg hourly\ndownloading\n1,239 files, 89.7 GB\n2026-12-14\n\n\nERA5 pressure and single levels\nSynoptic patterns (500 hPa, moisture flux, PW), stability, PBL height, gusts\n1979-present\n0.25 deg; 6-hourly synoptic domain, hourly regional box\ndownloading\n1,239 files, 89.7 GB\n2026-12-14\n\n\nRAP\nHerbaceous production (as published)\n1986-present\n30 m; annual and 16-day\nplanned\nnone found\n\n\n\nRPMS / Fuelcast\nHerbaceous production lbs/ac (as published)\n1984-present\n250 m annual\nplanned\nnone found\n\n\n\nNCEI SWDI lightning tiles\nDaily CG flash counts\nTBD\n0.1 deg daily\nplanned\nnone found\n\n\n\nDerived drought indices (SPI, SPEI, EDDI)\nDrought indices on season- and fire-date-matched windows\n1981-present (SPI); 1979-present (SPEI, EDDI)\n4 km daily\nplanned\nnone found\n\n\n\n\n\n\n“On disk” is what the rendering machine found in each dataset’s folder; “Manifest status” comes from docs/data_manifest.csv. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).\n\nRendered 2026-12-14 19:10 UTC from the data on the project server. To refresh after new downloads, see Data catalog: how it works.",
+    "crumbs": [
+      "Data catalog"
+    ]
+  },
+  {
+    "objectID": "catalog/raws.html",
+    "href": "catalog/raws.html",
+    "title": "RAWS hourly weather and NFDRS (FEMS)",
+    "section": "",
+    "text": "RAWS (FEMS)\nRAWS NFDRS (FEMS)\nFolder: &lt;raw&gt;/raws (config key datasets: raws). On disk: 5,645 files, 1.9 GB; newest file 2026-12-13.\nWeather: one file per station per UTC year (hourly/&lt;id&gt;/raws_&lt;id&gt;_&lt;year&gt;.csv.gz). NFDRS: one file per station per local year, fuel models in config.yml (nfdrs/&lt;id&gt;/raws_nfdrs_&lt;id&gt;_&lt;year&gt;.csv.gz). Values as served by FEMS, no QC: °F, %, inches, mph, W/m², VPD in Pa.",
+    "crumbs": [
+      "Data catalog",
+      "RAWS hourly weather and NFDRS (FEMS)"
+    ]
+  },
+  {
+    "objectID": "catalog/raws.html#stations",
+    "href": "catalog/raws.html#stations",
+    "title": "RAWS hourly weather and NFDRS (FEMS)",
+    "section": "Stations",
+    "text": "Stations\n\n\nCode\nst_file &lt;- data_path(\"raws\", \"stations.csv\")\nst &lt;- if (file.exists(st_file)) read.csv(st_file, colClasses = c(station_id = \"character\")) else\n  data.frame(station_id = list.files(data_path(\"raws\", \"hourly\")))\nwx_files &lt;- ds_files(\"raws\", pattern = \"^raws_[^_]+_[0-9]{4}\\\\.csv\\\\.gz$\", sub = \"hourly\")\nwx_files$station_id &lt;- sub(\"^raws_(.+)_[0-9]{4}\\\\.csv\\\\.gz$\", \"\\\\1\", basename(wx_files$path))\nwx_files$year &lt;- as.integer(sub(\".*_([0-9]{4})\\\\.csv\\\\.gz$\", \"\\\\1\", wx_files$path))\nnf_files &lt;- ds_files(\"raws\", pattern = \"^raws_nfdrs_.+_[0-9]{4}\\\\.csv\\\\.gz$\", sub = \"nfdrs\")\nnf_files$station_id &lt;- sub(\"^raws_nfdrs_(.+)_[0-9]{4}\\\\.csv\\\\.gz$\", \"\\\\1\", basename(nf_files$path))\nnf_files$year &lt;- as.integer(sub(\".*_([0-9]{4})\\\\.csv\\\\.gz$\", \"\\\\1\", nf_files$path))\ncat(sprintf(\"%d stations in the station list (%s inside the study area); weather files for %d stations, NFDRS files for %d.\\n\",\n            nrow(st), if (\"in_study_area\" %in% names(st)) sum(st$in_study_area %in% c(TRUE, \"TRUE\")) else \"?\",\n            length(unique(wx_files$station_id)), length(unique(nf_files$station_id))))\n\n\n155 stations in the station list (? inside the study area); weather files for 155 stations, NFDRS files for 155.",
+    "crumbs": [
+      "Data catalog",
+      "RAWS hourly weather and NFDRS (FEMS)"
+    ]
+  },
+  {
+    "objectID": "catalog/raws.html#weather-completeness-and-range-checks",
+    "href": "catalog/raws.html#weather-completeness-and-range-checks",
+    "title": "RAWS hourly weather and NFDRS (FEMS)",
+    "section": "Weather: completeness and range checks",
+    "text": "Weather: completeness and range checks\n\n\nCode\n# Plausible ranges for one hourly value (FEMS units)\nwx_bounds &lt;- list(temperature = c(-20, 130), relative_humidity = c(0, 100), hourly_precip = c(0, 4),\n                  wind_speed = c(0, 100), peak_gust_speed = c(0, 150), sol_rad = c(0, 1500),\n                  vapor_press_def = c(0, 12000))\nhours_in &lt;- function(y) {\n  end &lt;- min(as.POSIXct(sprintf(\"%d-12-31 23:00\", y), tz = \"UTC\"), Sys.time())\n  as.numeric(difftime(end, as.POSIXct(sprintf(\"%d-01-01\", y), tz = \"UTC\"), units = \"hours\")) + 1\n}\nsumm_station &lt;- function(id) {\n  f &lt;- wx_files[wx_files$station_id == id, ]\n  catalog_cache(paste0(\"raws_wx_v2_\", id), f$path, {\n    do.call(rbind, lapply(seq_len(nrow(f)), function(i) {\n      d &lt;- read_fems(f$path[i])\n      base &lt;- data.frame(station_id = id, year = f$year[i], rows = if (is.null(d)) 0L else nrow(d))\n      if (is.null(d) || nrow(d) == 0) return(base)\n      hrs &lt;- unique(substr(d$observation_time, 1, 13))\n      base$hours &lt;- length(hrs)\n      base$dup_hours &lt;- nrow(d) - length(hrs)\n      for (v in intersect(names(wx_bounds), names(d))) {\n        x &lt;- d[[v]]\n        base[[paste0(v, \"_na\")]] &lt;- mean(is.na(x))\n        base[[paste0(v, \"_bad\")]] &lt;- sum(x &lt; wx_bounds[[v]][1] | x &gt; wx_bounds[[v]][2], na.rm = TRUE)\n      }\n      t &lt;- d$temperature\n      base$t_mean &lt;- mean(t[t &gt; -20 & t &lt; 130], na.rm = TRUE)\n      base\n    }))\n  })\n}\nwx &lt;- bind_rows(lapply(sort(unique(wx_files$station_id)), summ_station))\n# Columns that only exist when some file had rows (empty station-years are header-only files)\nfor (v in c(\"hours\", \"dup_hours\", \"t_mean\")) if (!v %in% names(wx)) wx[[v]] &lt;- NA_real_\nn_fail &lt;- length(ls(.read_fails))\nif (n_fail &gt; 0) cat(sprintf(\"%d file(s) could not be read, e.g. %s: %s\\n\", n_fail, ls(.read_fails)[1],\n                            get(ls(.read_fails)[1], envir = .read_fails)))\ncat(sprintf(\"%s station-year files: %s with data, %s empty (no observations from FEMS).\\n\",\n            format(nrow(wx), big.mark = \",\"), format(sum(wx$rows &gt; 0), big.mark = \",\"),\n            format(sum(wx$rows == 0), big.mark = \",\")))\n\n\n2,822 station-year files: 2,822 with data, 0 empty (no observations from FEMS).\n\n\nCode\nwx$expected &lt;- vapply(wx$year, hours_in, 0)\nwx$complete &lt;- pmin(coalesce(wx$hours, 0) / wx$expected, 1)\n\n\n\n\nCode\nnm &lt;- setNames(paste(st$station_id, st$station_name %||% \"\"), st$station_id)\nwx$label &lt;- coalesce(unname(nm[wx$station_id]), wx$station_id)\nggplot(wx, aes(year, label, fill = complete)) + geom_tile() +\n  scale_fill_viridis_c(limits = c(0, 1), name = \"Share of\\nhours\") +\n  labs(x = NULL, y = NULL, title = \"Hourly weather: share of hours with an observation\") +\n  theme(axis.text.y = element_text(size = 6))\n\n\n\n\n\n\n\n\n\n\n\nCode\nbad &lt;- grep(\"_bad$\", names(wx), value = TRUE)\nwx$bad_total &lt;- if (length(bad)) rowSums(wx[bad], na.rm = TRUE) else 0\nwx |&gt; group_by(station_id, station = label) |&gt;\n  summarise(years = paste(min(year), max(year), sep = \"–\"), n_years = sum(rows &gt; 0),\n            pct_hours = round(100 * sum(coalesce(hours, 0)) / sum(expected)),\n            dup_hours = sum(dup_hours, na.rm = TRUE),\n            out_of_range = sum(bad_total, na.rm = TRUE),\n            .groups = \"drop\") |&gt;\n  arrange(desc(n_years)) |&gt;\n  kable_df(caption = \"Per station: years with data, % of hours present, duplicated hours, values outside plausible range (all variables)\")\n\n\n\nPer station: years with data, % of hours present, duplicated hours, values outside plausible range (all variables)\n\n\n\n\n\n\n\n\n\n\n\nstation_id\nstation\nyears\nn_years\npct_hours\ndup_hours\nout_of_range\n\n\n\n\n20115\n20115 MOSS BASIN\n2005–2026\n22\n100\n0\n8\n\n\n20116\n20116 UNION PASS\n2005–2026\n22\n100\n0\n13\n\n\n20118\n20118 HAVASU\n2005–2026\n22\n100\n0\n17\n\n\n20119\n20119 MUSIC MOUNTAIN\n2005–2026\n22\n100\n0\n4\n\n\n20120\n20120 TRUXTON CANYON\n2005–2026\n22\n100\n0\n1\n\n\n20121\n20121 CIBOLA\n2005–2026\n22\n100\n0\n1\n\n\n20207\n20207 TUSAYAN\n2005–2026\n22\n100\n0\n9\n\n\n20209\n20209 FLAGSTAFF\n2005–2026\n22\n100\n0\n1\n\n\n20213\n20213 FRAZIER WELLS\n2005–2026\n22\n100\n0\n6\n\n\n20215\n20215 MORMON LAKE\n2005–2026\n22\n100\n0\n8\n\n\n20219\n20219 OAK CREEK\n2005–2026\n22\n100\n0\n0\n\n\n20221\n20221 PROMONTORY\n2005–2026\n22\n100\n0\n8\n\n\n20284\n20284 GREENBASE\n2005–2026\n22\n100\n0\n29\n\n\n20301\n20301 HEBER\n2005–2026\n22\n100\n0\n8\n\n\n20303\n20303 LAKESIDE\n2005–2026\n22\n100\n0\n0\n\n\n20309\n20309 LIMESTONE CANYON\n2005–2026\n22\n100\n0\n3\n\n\n20310\n20310 MOUNTAIN LION\n2005–2026\n22\n100\n0\n0\n\n\n20312\n20312 HOPI\n2005–2026\n22\n100\n0\n2\n\n\n20401\n20401 ALPINE\n2005–2026\n22\n100\n0\n0\n\n\n20402\n20402 PINEY HILL\n2005–2026\n22\n100\n0\n3\n\n\n20404\n20404 GREER\n2005–2026\n22\n100\n0\n3\n\n\n20501\n20501 IRON SPRINGS\n2005–2026\n22\n100\n0\n1\n\n\n20502\n20502 CROWN KING\n2005–2026\n22\n100\n0\n1\n\n\n20503\n20503 VERDE\n2005–2026\n22\n100\n0\n4\n\n\n20507\n20507 GOODWIN MESA\n2005–2026\n22\n100\n0\n3\n\n\n20508\n20508 HUMBUG CREEK\n2005–2026\n22\n100\n0\n1\n\n\n20509\n20509 STANTON\n2005–2026\n22\n100\n0\n1\n\n\n20510\n20510 SUNSET POINT\n2005–2026\n22\n100\n0\n3\n\n\n20511\n20511 CHERRY\n2005–2026\n22\n100\n0\n2\n\n\n20601\n20601 GLOBE\n2005–2026\n22\n100\n0\n0\n\n\n20602\n20602 PAYSON\n2005–2026\n22\n100\n0\n3\n\n\n20603\n20603 PLEASANT VALLEY\n2005–2026\n22\n100\n0\n4\n\n\n20608\n20608 SAN CARLOS #1\n2005–2026\n22\n100\n0\n22\n\n\n20609\n20609 HILLTOP\n2005–2026\n22\n100\n0\n1\n\n\n20610\n20610 RED LAKE\n2005–2026\n22\n100\n0\n1,290\n\n\n20903\n20903 HORSE CAMP CANYON\n2005–2026\n22\n100\n0\n5\n\n\n21005\n21005 COLUMBINE\n2005–2026\n22\n100\n0\n66\n\n\n21007\n21007 MULESHOE RANCH\n2005–2026\n22\n100\n0\n0\n\n\n21008\n21008 BLACK HILLS\n2005–2026\n22\n100\n0\n4\n\n\n21009\n21009 DRY LAKE\n2005–2026\n22\n100\n0\n18\n\n\n21010\n21010 NOON CREEK\n2005–2026\n22\n100\n0\n2\n\n\n21104\n21104 GUTHRIE\n2005–2026\n22\n100\n0\n6\n\n\n21105\n21105 TRAIL CABIN\n2005–2026\n22\n100\n0\n2\n\n\n21106\n21106 STRAY HORSE\n2005–2026\n22\n100\n0\n3\n\n\n21202\n21202 SAGUARO\n2005–2026\n22\n100\n0\n0\n\n\n21205\n21205 EMPIRE\n2005–2026\n22\n100\n0\n0\n\n\n21206\n21206 SASABE\n2005–2026\n22\n100\n0\n1\n\n\n21207\n21207 RINCON\n2005–2026\n22\n100\n0\n4\n\n\n21208\n21208 SCOUT CAMP\n2005–2026\n22\n100\n0\n2\n\n\n21209\n21209 SELLS\n2005–2026\n22\n100\n0\n2\n\n\n21302\n21302 HOPKINS\n2005–2026\n22\n100\n0\n99\n\n\n21409\n21409 HEADQUARTERS\n2005–2026\n22\n100\n0\n0\n\n\n21411\n21411 CARR\n2005–2026\n22\n100\n0\n0\n\n\n21414\n21414 RUCKER\n2005–2026\n22\n100\n0\n5\n\n\n21501\n21501 SMITH PEAK\n2005–2026\n22\n100\n0\n5\n\n\n290603\n290603 ZUNI BUTTES\n2005–2026\n22\n100\n0\n0\n\n\n292504\n292504 BURRO MOUNTAIN\n2005–2026\n22\n100\n0\n5\n\n\n45101\n45101 FAWNSKIN\n2005–2026\n22\n100\n0\n170\n\n\n45102\n45102 BIG PINE FLAT\n2005–2026\n22\n100\n0\n5\n\n\n45105\n45105 CONVERSE\n2005–2026\n22\n100\n0\n11\n\n\n45108\n45108 LYTLE CREEK\n2005–2026\n22\n100\n0\n2\n\n\n45109\n45109 MILL CREEK (BDF)\n2005–2026\n22\n100\n0\n7\n\n\n45111\n45111 ROCK CAMP\n2005–2026\n22\n100\n0\n6\n\n\n45112\n45112 YUCCA VALLEY\n2005–2026\n22\n100\n0\n1\n\n\n45125\n45125 BURNS CANYON\n2005–2026\n22\n100\n0\n0\n\n\n45127\n45127 OPAL MOUNTAIN\n2005–2026\n22\n99\n0\n0\n\n\n45128\n45128 MID HILLS\n2005–2026\n22\n100\n0\n1\n\n\n45129\n45129 HORSE THIEF SPRINGS\n2005–2026\n22\n100\n0\n1\n\n\n45134\n45134 APPLE VALLEY 2\n2005–2026\n22\n100\n0\n0\n\n\n45603\n45603 CRANSTON\n2005–2026\n22\n100\n0\n4\n\n\n45604\n45604 KEENWILD\n2005–2026\n22\n100\n0\n17\n\n\n45614\n45614 LOST HORSE\n2005–2026\n22\n100\n0\n0\n\n\n45616\n45616 ANZA\n2005–2026\n22\n100\n0\n9\n\n\n45617\n45617 BEAUMONT\n2005–2026\n22\n100\n0\n3\n\n\n45619\n45619 EL CARISO\n2005–2026\n22\n100\n0\n14\n\n\n45620\n45620 RICE VALLEY\n2005–2026\n22\n100\n0\n0\n\n\n45623\n45623 SANTA ROSA PLATEAU\n2005–2026\n22\n100\n0\n1\n\n\n45624\n45624 CLARK\n2005–2026\n22\n100\n0\n2\n\n\n45704\n45704 CAMERON FIRE STATION\n2005–2026\n22\n100\n0\n3\n\n\n45707\n45707 DESCANSO\n2005–2026\n22\n100\n0\n73\n\n\n45708\n45708 JULIAN\n2005–2026\n22\n100\n0\n2\n\n\n45709\n45709 MT. LAGUNA\n2005–2026\n22\n100\n0\n1\n\n\n45710\n45710 OAK GROVE\n2005–2026\n22\n100\n0\n18\n\n\n45711\n45711 PINE HILLS\n2005–2026\n22\n100\n0\n3\n\n\n45729\n45729 RANCHITA\n2005–2026\n22\n100\n0\n1\n\n\n45730\n45730 POTRERO\n2005–2026\n22\n100\n0\n12\n\n\n45731\n45731 CASE SPRINGS\n2005–2026\n22\n100\n0\n6\n\n\n45734\n45734 VALLEY CENTER\n2005–2026\n22\n100\n0\n4\n\n\n45737\n45737 SAN MIGUEL\n2005–2026\n22\n99\n0\n2\n\n\n45740\n45740 PALOMAR\n2005–2026\n22\n100\n0\n1\n\n\n45741\n45741 CAMP ELLIOTT\n2005–2026\n22\n100\n0\n1\n\n\n45744\n45744 SWEETWATER\n2005–2026\n22\n100\n0\n1\n\n\n45745\n45745 BUD HILL\n2005–2026\n22\n100\n0\n1\n\n\n45801\n45801 SENATOR WASH\n2005–2026\n22\n100\n0\n1\n\n\n45802\n45802 FISH CREEK MOUNTAINS\n2005–2026\n22\n99\n0\n0\n\n\n55522314\n55522314 MEANS LAKE\n2005–2026\n22\n100\n0\n1\n\n\n55522307\n55522307 LAKE MATHEWS\n2006–2026\n21\n100\n0\n0\n\n\n21502\n21502 OATMAN\n2008–2026\n19\n97\n0\n0\n\n\n45612\n45612 VISTA GRANDE\n2008–2026\n19\n96\n0\n3\n\n\n55522324\n55522324 MT. SAN JACINTO\n2008–2026\n19\n93\n0\n1\n\n\n55522345\n55522345 POPPET FLAT\n2008–2026\n19\n96\n0\n6\n\n\n20606\n20606 TONTO BASIN\n2009–2026\n18\n100\n0\n3\n\n\n20611\n20611 SHADOW RIM\n2009–2026\n18\n100\n0\n2\n\n\n292013\n292013 MOGOLLON\n2009–2026\n18\n97\n0\n2\n\n\n45746\n45746 SAN PASQUAL\n2009–2026\n18\n96\n0\n1\n\n\n55522211\n55522211 BARRETT\n2009–2026\n18\n96\n0\n0\n\n\n55522281\n55522281 HIGHLAND SPRINGS\n2009–2026\n18\n99\n0\n1\n\n\n55522338\n55522338 PALA\n2009–2026\n18\n96\n0\n1\n\n\n55522397\n55522397 WHITEWATER\n2009–2026\n18\n99\n0\n1\n\n\n20102\n20102 FORT YUMA\n2010–2026\n17\n95\n0\n0\n\n\n20291\n20291 HAPPY JACK\n2010–2026\n17\n97\n0\n7\n\n\n21303\n21303 CANELO\n2010–2026\n17\n97\n0\n1\n\n\n21503\n21503 AHAKHAV PRESERVE\n2010–2026\n17\n97\n0\n1\n\n\n21504\n21504 BELMONT\n2010–2026\n17\n95\n0\n2\n\n\n292004\n292004 LUNA\n2010–2026\n17\n95\n0\n9\n\n\n55522228\n55522228 CABAZON\n2010–2026\n17\n94\n0\n0\n\n\n55522231\n55522231 CATHEDRAL CANYON\n2010–2026\n17\n96\n0\n7\n\n\n55522335\n55522335 OTAY MOUNTAIN\n2010–2026\n17\n96\n0\n1\n\n\n55522359\n55522359 SAGE\n2010–2026\n17\n96\n0\n73\n\n\n999991\n999991 DOS PALMAS\n2010–2026\n17\n96\n0\n11\n\n\n292005\n292005 RESERVE\n2011–2026\n16\n98\n0\n1\n\n\n45133\n45133 HEAPS PEAK\n2011–2026\n16\n99\n0\n2\n\n\n45743\n45743 MIRAMAR EAST\n2012–2026\n15\n96\n0\n31\n\n\n20612\n20612 PINE\n2013–2026\n14\n99\n0\n2\n\n\n55522336\n55522336 OX RANCH\n2013–2026\n14\n99\n0\n20\n\n\n55522364\n55522364 SARATOGA SPRING\n2013–2026\n14\n98\n0\n40\n\n\n55522399\n55522399 WILSON CANYON\n2013–2026\n14\n98\n0\n15\n\n\n20906\n20906 CASA GRANDE\n2014–2026\n13\n98\n0\n0\n\n\n45732\n45732 ROBLAR CANYON\n2014–2026\n13\n97\n0\n2\n\n\n45733\n45733 LAS FLORES\n2014–2026\n13\n97\n0\n1\n\n\n45739\n45739 TALEGA RIDGE\n2014–2026\n13\n97\n0\n2\n\n\n45749\n45749 WIRE MOUNTAIN\n2014–2026\n13\n97\n0\n49\n\n\n55522323\n55522323 MOUNTAIN SPRINGS GRADE\n2014–2026\n13\n97\n0\n15\n\n\n45747\n45747 MISSION VALLEY\n2016–2026\n11\n99\n0\n0\n\n\n21505\n21505 GOLDFIELD\n2017–2026\n10\n93\n0\n0\n\n\n45113\n45113 DEVORE\n2017–2026\n10\n91\n0\n1\n\n\n45601\n45601 BANNING\n2017–2026\n10\n92\n0\n1\n\n\n45605\n45605 KENWORTHY\n2017–2026\n10\n94\n0\n1\n\n\n55522263\n55522263 FALLBROOK\n2018–2026\n9\n93\n0\n0\n\n\n55522293\n55522293 JAPATUL FIRE STATION\n2020–2026\n7\n91\n0\n0\n\n\n55522308\n55522308 LAKE SKINNER\n2022–2026\n5\n95\n0\n0\n\n\n55522343\n55522343 PILOT ROCK FIRE CENTER\n2022–2026\n5\n82\n0\n0\n\n\n55522210\n55522210 BAKERS TANK\n2025–2026\n2\n88\n0\n0\n\n\n55522232\n55522232 CAVE CREEK\n2025–2026\n2\n88\n0\n0\n\n\n55522238\n55522238 CIPRIANO\n2025–2026\n2\n88\n0\n0\n\n\n55522251\n55522251 DEVILS HILLS\n2025–2026\n2\n88\n0\n0\n\n\n55522257\n55522257 DUTCH KID\n2025–2026\n2\n88\n0\n0\n\n\n55522271\n55522271 FTHL YDMA\n2025–2026\n2\n88\n0\n0\n\n\n55522318\n55522318 MOHAWK DUNES\n2025–2026\n2\n88\n0\n0\n\n\n55522341\n55522341 PICACHO PEAK\n2025–2026\n2\n88\n0\n0\n\n\n55522344\n55522344 PINEDALE\n2025–2026\n2\n88\n0\n0\n\n\n55522355\n55522355 ROADRUNNER RAWS\n2025–2026\n2\n88\n0\n0\n\n\n55522384\n55522384 TANKS\n2025–2026\n2\n88\n0\n0\n\n\n55523718\n55523718 CEDAR RIDGE\n2026–2026\n1\n51\n0\n0\n\n\n55523738\n55523738 T BAR\n2026–2026\n1\n51\n0\n0\n\n\n\n\n\n\n\nCode\ndata.frame(variable = names(wx_bounds),\n           plausible = vapply(wx_bounds, paste, \"\", collapse = \" to \"),\n           out_of_range = vapply(names(wx_bounds), function(v) sum(wx[[paste0(v, \"_bad\")]], na.rm = TRUE), 0),\n           pct_missing = vapply(names(wx_bounds), function(v) {\n             x &lt;- wx[[paste0(v, \"_na\")]]; if (is.null(x)) NA else round(100 * weighted.mean(x, wx$rows, na.rm = TRUE), 1)\n           }, 0)) |&gt;\n  kable_df(row.names = FALSE, caption = \"By variable, all stations (FEMS units)\")\n\n\n\nBy variable, all stations (FEMS units)\n\n\nvariable\nplausible\nout_of_range\npct_missing\n\n\n\n\ntemperature\n-20 to 130\n389\n0\n\n\nrelative_humidity\n0 to 100\n1,287\n0\n\n\nhourly_precip\n0 to 4\n127\n0\n\n\nwind_speed\n0 to 100\n93\n0\n\n\npeak_gust_speed\n0 to 150\n404\n0\n\n\nsol_rad\n0 to 1500\n0\n0\n\n\nvapor_press_def\n0 to 12000\n90\n0",
+    "crumbs": [
+      "Data catalog",
+      "RAWS hourly weather and NFDRS (FEMS)"
+    ]
+  },
+  {
+    "objectID": "catalog/raws.html#station-map",
+    "href": "catalog/raws.html#station-map",
+    "title": "RAWS hourly weather and NFDRS (FEMS)",
+    "section": "Station map",
+    "text": "Station map\n\n\nCode\nif (all(c(\"latitude\", \"longitude\") %in% names(st))) {\n  yrs &lt;- wx |&gt; filter(rows &gt; 0) |&gt; count(station_id, name = \"years\")\n  pts &lt;- st |&gt; left_join(yrs, by = \"station_id\") |&gt; mutate(years = coalesce(years, 0L),\n           inside = if (\"in_study_area\" %in% names(st)) ifelse(in_study_area %in% c(TRUE, \"TRUE\"), \"Inside study area\", \"Outside\") else \"Station\") |&gt;\n    sf::st_as_sf(coords = c(\"longitude\", \"latitude\"), crs = 4326)\n  g &lt;- ggplot()\n  g &lt;- if (max(pts$years) &gt; 0) {\n    g + geom_sf(data = pts, aes(size = years, colour = inside), alpha = 0.8, inherit.aes = FALSE) +\n      scale_size_area(max_size = 5, name = \"Years of\\nweather data\")\n  } else g + geom_sf(data = pts, aes(colour = inside), alpha = 0.8, inherit.aes = FALSE)\n  g + base_layers() +   # after the data layers, so its map extent is kept\n    scale_colour_manual(values = c(`Inside study area` = \"#D55E00\", Outside = \"grey40\", Station = \"#D55E00\"), name = NULL) +\n    labs(title = \"RAWS stations in the download box\")\n}",
+    "crumbs": [
+      "Data catalog",
+      "RAWS hourly weather and NFDRS (FEMS)"
+    ]
+  },
+  {
+    "objectID": "catalog/raws.html#example-station",
+    "href": "catalog/raws.html#example-station",
+    "title": "RAWS hourly weather and NFDRS (FEMS)",
+    "section": "Example station",
+    "text": "Example station\n\n\nCode\nid &lt;- as.character(cfg$catalog$raws_example_station %||% wx_files$station_id[1])\nf &lt;- wx_files[wx_files$station_id == id, ]\nif (nrow(f) &gt; 0) {\n  f &lt;- f[f$year &gt;= max(f$year) - 4, ]   # last five years on disk\n  d &lt;- rbindlist(lapply(f$path, read_fems), fill = TRUE)\n  d[, t := as.POSIXct(observation_time, format = \"%Y-%m-%dT%H:%M\", tz = \"UTC\") - 7 * 3600]  # MST\n  d[, `:=`(hour = as.integer(format(t, \"%H\")), month = as.integer(format(t, \"%m\")))]\n  d &lt;- d[temperature &gt; -20 & temperature &lt; 130]\n  dd &lt;- d[, .(temperature = mean(temperature), relative_humidity = mean(relative_humidity, na.rm = TRUE)), by = .(month, hour)]\n  ggplot(dd, aes(hour, temperature, group = month, colour = month)) + geom_line() +\n    scale_colour_viridis_c(option = \"turbo\", breaks = c(1, 4, 7, 10), labels = month.abb[c(1, 4, 7, 10)]) +\n    labs(x = \"Hour (MST)\", y = \"°F\", title = paste(\"Mean diurnal temperature by month, station\", nm[id] %||% id),\n         subtitle = paste(min(f$year), max(f$year), sep = \"–\"))\n} else cat(\"Example station\", id, \"not on disk (set catalog: raws_example_station in config.yml).\\n\")",
+    "crumbs": [
+      "Data catalog",
+      "RAWS hourly weather and NFDRS (FEMS)"
+    ]
+  },
+  {
+    "objectID": "catalog/raws.html#nfdrs-outputs",
+    "href": "catalog/raws.html#nfdrs-outputs",
+    "title": "RAWS hourly weather and NFDRS (FEMS)",
+    "section": "NFDRS outputs",
+    "text": "NFDRS outputs\n\n\nCode\nnf &lt;- NULL\nif (nrow(nf_files) &gt; 0) {\n  nf &lt;- bind_rows(lapply(sort(unique(nf_files$station_id)), function(id) {\n    f &lt;- nf_files[nf_files$station_id == id, ]\n    catalog_cache(paste0(\"raws_nfdrs_v2_\", id), f$path, {\n      d &lt;- rbindlist(lapply(f$path, read_fems), fill = TRUE)\n      if (nrow(d) == 0) return(NULL)\n      d &lt;- d[is.na(nfdr_type) | nfdr_type == \"O\"]\n      d[, `:=`(date = as.Date(substr(observation_time_lst, 1, 10)), hour = as.integer(substr(observation_time_lst, 12, 13)))]\n      # Daily value at 13:00 local (or the latest hour before it), the usual NFDRS daily observation\n      d &lt;- d[hour &lt;= 13][order(date, hour)][, .SD[.N], by = .(date, fuel_model)]\n      as.data.frame(d[, .(station_id = id, date, fuel_model, erc = energy_release_component,\n                          bi = burning_index, fm100 = hun_hr_tl_fuel_moisture, kbdi)])\n    })\n  }))\n  nf |&gt; mutate(doy = as.integer(format(date, \"%j\"))) |&gt;\n    group_by(fuel_model, doy) |&gt; summarise(erc = median(erc, na.rm = TRUE), .groups = \"drop\") |&gt;\n    ggplot(aes(doy, erc, colour = fuel_model)) + geom_line() +\n    scale_x_continuous(breaks = c(1, 91, 182, 274), labels = c(\"Jan\", \"Apr\", \"Jul\", \"Oct\")) +\n    labs(x = NULL, y = \"ERC\", colour = \"Fuel model\", title = \"Median 13:00 ERC across stations and years, by day of year\")\n} else cat(\"No NFDRS files on disk yet.\\n\")\n\n\n\n\n\n\n\n\n\n\n\nCode\nif (!is.null(nf) && nrow(nf) &gt; 0) {\n  nf |&gt; mutate(year = as.integer(format(date, \"%Y\"))) |&gt;\n    group_by(fuel_model) |&gt;\n    summarise(stations = n_distinct(station_id), days = n(), years = paste(min(year), max(year), sep = \"–\"),\n              erc_min = min(erc, na.rm = TRUE), erc_max = max(erc, na.rm = TRUE),\n              erc_outside_0_150 = sum(erc &lt; 0 | erc &gt; 150, na.rm = TRUE),\n              fm100_outside_1_40 = sum(fm100 &lt; 1 | fm100 &gt; 40, na.rm = TRUE), .groups = \"drop\") |&gt;\n    kable_df(caption = \"NFDRS daily (13:00 local) values by fuel model\")\n}\n\n\n\nNFDRS daily (13:00 local) values by fuel model\n\n\n\n\n\n\n\n\n\n\n\n\nfuel_model\nstations\ndays\nyears\nerc_min\nerc_max\nerc_outside_0_150\nfm100_outside_1_40\n\n\n\n\nV\n155\n1,016,642\n2005–2026\n0\n14.15\n0\n0\n\n\nY\n155\n1,017,217\n2005–2026\n0\n94.00\n0\n0\n\n\n\n\n\n\nRendered 2026-12-14 19:28 UTC from the data on the project server. To refresh after new downloads, see Data catalog: how it works.",
+    "crumbs": [
+      "Data catalog",
+      "RAWS hourly weather and NFDRS (FEMS)"
+    ]
+  },
+  {
+    "objectID": "catalog/urma.html",
+    "href": "catalog/urma.html",
+    "title": "URMA / RTMA hourly 2.5 km",
+    "section": "",
+    "text": "Role\nHourly gridded surface weather near fire dates\n\n\nSource\nhttps://registry.opendata.aws/noaa-rtma/\n\n\nVersion\nAWS noaa-urma-pds (URMA, 2014-01-28 on) with noaa-rtma-pds fallback (2013-03-19 on)\n\n\nPeriod\n2013-present (local days around fire dates)\n\n\nResolution\n2.5 km hourly\n\n\nStatus\nscript ready\n\n\nKnown limitations\nLeans on model first guess where stations are sparse (low desert RH/wind smoothed); analysis versions change over time, not for trends; GUST missing in early files; Earth Engine RTMA reaches 2011 if needed\n\n\n\nFolder: &lt;raw&gt;/urma (config key datasets: urma)\n\n\n\n\n\n\nWarningNot available yet\n\n\n\nNo files were found for this dataset on the machine that rendered this page (2026-12-14). Either it is still downloading, or its folder in config.yml / config_local.yml (datasets: urma) points somewhere else. Checks, tables and maps appear here once the files are there.",
+    "crumbs": [
+      "Data catalog",
+      "URMA / RTMA hourly 2.5 km"
+    ]
+  },
+  {
+    "objectID": "docs/conventions.html",
+    "href": "docs/conventions.html",
+    "title": "Conventions",
+    "section": "",
+    "text": "Folders. raw/ untouched downloads (one folder per dataset, each with a README); processed/ clipped, quality-controlled, on the common grid; analysis_ready/ versioned core products; outputs/ dated figures and tables.\nAnalyses read only from processed/ or analysis_ready/. Download scripts in R/download_*.R are the only code that writes to raw/.\nPaths come from config.yml: raw_dir is the data root and each dataset’s folder is set under datasets: and read with data_path(\"&lt;key&gt;\"); machine-specific paths (for example the R-DAS mount) go in config_local.yml, which is not in git.\nFile formats readable from R, Python and MATLAB: GeoTIFF/COG or NetCDF for grids, Parquet or CSV for tables, GeoPackage for vectors.\nGrid: PRISM 4 km (EPSG:4269, NAD83 lon/lat) is the reference grid.\nDates: ISO 8601 (YYYY-MM-DD). PRISM day ends at 1200 UTC on the stated date.\nFire year: Oct 1 - Sep 30 (proposed); fire_year() in R/setup.R.\nEvery dataset gets a key in config.yml (datasets:), a row in docs/data_manifest.csv with its known limitations, and a page in the data catalog.\nEvery decision goes in docs/decision_log.md.\nAnalysis documents are numbered (analyses/01_...qmd) and start with the question, data versions used, and the decision they inform.",
+    "crumbs": [
+      "Project docs",
+      "Conventions"
+    ]
+  },
+  {
+    "objectID": "docs/decision_log.html",
+    "href": "docs/decision_log.html",
+    "title": "Decision log",
+    "section": "",
+    "text": "Each decision with date, who decided, and why. Analysis-ready products are versioned against these.\n\n\n\n\n\n\n\n\n\nDate\nDecision\nWho\nReason\n\n\n\n\n2026-12-10\nCommon climate grid is PRISM daily at 4 km\nMike\n800 m adds no precipitation information and little for seasonal questions; matches gridMET; pull 800 m points only if a specific analysis needs them\n\n\n2026-12-10\nHourly data (RAWS, RTMA) only in windows around fire dates, for respond-horizon questions\nMike\nKeeps volumes small; daily data answers plan and mitigate questions\n\n\n2026-12-10\nFuel, vegetation and fire products used as published, with documented limitations\nMike\nTeam expertise is weather and climate; fuel questions go to partners\n\n\n2026-12-10\nAnalyses run for all fires combined, and lightning- and human-caused fires separately\nMike\nDifferent weather controls (spring wind vs monsoon-onset lightning)\n\n\n2026-12-10\nSeasons defined from data before pathway analyses (analyses/01)\nMike\nEvery lag and sequence analysis depends on season definitions\n\n\n2026-12-10\nFire year proposed as Oct 1 - Sep 30 (water year), pending analyses/01\nMike (proposed)\nMatches water-year summaries; fall has fewest fires\n\n\n2026-12-10\nNo NLDN access; use FOD cause, NCEI SWDI daily tiles, GOES GLM\nMike\nNLDN is licensed\n\n\n2026-12-10\nAnalyses by Mike Crimmins and Matt Meko; code in Quarto (Mike in R)\nMike\n\n\n\n2026-12-10\nPRISM download box widened to 117.5-108.5 W, 31-36 N\nMike\nCovers the exploratory study area (Brown & Lowe Sonoran desertscrub in EPA L3 Sonoran + Mojave) with ~0.5 deg buffer, in case the official boundary is larger\n\n\n2026-12-10\nCore domain = Arizona portion of the exploratory study area; California Colorado Desert kept as a comparison region\nMike\nCA is winter-rain dominated with little monsoon, ~10% of area burned, different managers; useful as a winter-only contrast\n\n\n2026-12-10\nMap precipitation seasonality (amount, share, timing) and peak NDVI timing across the region in analyses/01\nMike\nCaptures summer- vs winter-rain gradients and vegetation response for stratifying analyses\n\n\n2026-12-11\ngridMET daily fire-weather and NFDRS variables (pr, tmmx, tmmn, rmax, rmin, sph, vpd, vs, th, srad, pet, erc, bi, fm100, fm1000), 1979-present, clipped to the PRISM box on the native gridMET grid\nMike\nAdds wind, humidity and NFDRS indices PRISM lacks; EDDI deferred (gridMET serves it as pentad drought files, not daily yearly files)\n\n\n2026-12-11\nDerive drought indices ourselves from daily data instead of using gridMET’s pentad drought products: SPI from PRISM daily precip; SPEI and EDDI from gridMET pet (grass reference ET); accumulation windows matched to the analyses/01 season definitions and to fire dates; one documented baseline period for all indices; no PDSI\nMike\nLets windows line up with our seasons and fire dates rather than fixed 5-day/monthly steps; one consistent baseline; PDSI’s fixed soil-water model and long memory add little for fine-fuel questions\n\n\n2026-12-11\nDownload hourly RAWS (FEMS weatherObs) for all stations in the PRISM box over their full period of record, as served (no QC), one file per station per UTC year; hourly analyses still focus on windows around fire dates\nMike\nVolumes are small, and a full record gives each station’s climatology for judging fire-date conditions\n\n\n2026-12-11\nAlso download station NFDRS outputs from FEMS (nfdrsObs) for fuel models V (grass) and Y (timber), same stations and period as the hourly weather\nMike\nV suits desert grass fuels; Y matches NFDRSChartBuilder and agency practice; complements gridMET NFDRS (fuel model G)\n\n\n2026-12-12\nERA5-Land hourly (study box, 1979-present) and ERA5 synoptic (140-90 W, 15-50 N, 0.25 deg, 6-hourly) plus regional hourly stability/gust fields, from the CDS API; full record for map typing; see docs/era5_urma_download_plan.md\nMike (domain and 0.25 deg grid chosen 2026-12-12)\nHourly weather before RAWS/URMA, synoptic typing and stability fields that PRISM/gridMET lack; CDS subsets on the server, ARCO Zarr would read whole-globe chunks\n\n\n2026-12-12\nGridded hourly analysis from URMA (RTMA fallback) via NOAA AWS buckets instead of Earth Engine RTMA\nProposed, pending Mike\nNo account needed, runs headless on nimbus; URMA adds late observations; costs 2011-2012 (Earth Engine only)\n\n\n2026-12-12\nERA5 core set on nimbus = synoptic z/T/q/u/v at 500/700/850 hPa plus MSLP, PW, IVT, CAPE (6-hourly, GRIB, ~80 GB); ERA5-Land, regional hourly and 250 hPa deferred to an external drive\nProposed, pending Mike\nnimbus has ~209 GB with no free space in the volume group; map typing comes first\n\n\n2026-12-14\nData catalog: one Quarto page per dataset (catalog/), data folders set per dataset in config.yml (datasets:, read with data_path()), rendered on nimbus and published to GitHub Pages from the gh-pages branch with quarto publish; freeze results stay on nimbus\nMike asked for the catalog; publishing route proposed\nData only exist on nimbus, so CI cannot render; one script refreshes and publishes; paths change in config only\n\n\n2026-12-14\nKeep the larger exploratory polygon (Brown & Lowe desertscrub, AZ + CA) as the primary analysis domain; the official project boundary (EPA L3 Sonoran Basin and Range, AZ, minus land above 3000 ft or 4000 ft; both versions downloaded) is used to refine analyses by subsetting or masking results\nMike\nOfficial layers fit inside the existing download box, so no downloads need extending",
+    "crumbs": [
+      "Project docs",
+      "Decision log"
+    ]
+  }
+]
