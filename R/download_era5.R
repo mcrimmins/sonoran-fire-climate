@@ -28,6 +28,10 @@
 # - CDS may return a zip when a request mixes variable types (e.g. instant and accumulated);
 #   variables are grouped to avoid that, but if a zip arrives its files are unpacked and saved as
 #   era5_<product>_<group>_<YYYY>-<MM>_<part>.nc.
+# - CDS has an unpublished per-request cost limit (lower for NetCDF than GRIB). If a month is
+#   too large, the script splits it by variables, then by days, and saves the pieces as
+#   era5_<product>_<group>_<YYYY>-<MM>_pNN.<ext>; download_log.txt lists what each piece holds.
+#   A month counts as done only when all its pieces are in place (they are copied in together).
 #
 # Resumable: finished months are skipped. Files are copied in as *.part and renamed when complete.
 #
@@ -105,6 +109,64 @@ era5_n_times <- function(path) {
   nc$dim[[d[1]]]$len
 }
 
+# Split sizes that CDS accepted, per "product group", for the rest of this R session
+.era5_split <- new.env()
+
+era5_too_large <- function(msg) {
+  structure(class = c("era5_too_large", "error", "condition"), list(message = msg, call = NULL))
+}
+
+# One CDS request (retries for transient errors). Returns a named character vector of local
+# files: names are the final file names (pstem + extension; zips are unpacked into several).
+era5_fetch <- function(pc, vars, year, month, days, fmt, pstem, tmp_dir, ec) {
+  ext <- if (fmt == "grib") ".grib" else ".nc"
+  request <- list(
+    dataset_short_name = pc$dataset,
+    variable = vars,
+    year = as.character(year),
+    month = sprintf("%02d", month),
+    day = days,
+    time = era5_hours(pc),
+    data_format = fmt,
+    download_format = "unarchived",
+    area = unlist(pc$area),
+    target = paste0(pstem, ".download"))
+  if (!is.null(pc$product_type)) request$product_type <- unlist(pc$product_type)
+  if (!is.null(pc$pressure_level)) request$pressure_level <- unlist(pc$pressure_level)
+  if (!is.null(pc$grid)) request$grid <- unlist(pc$grid)
+  f <- NULL
+  for (attempt in seq_len(ec$retries)) {
+    res <- tryCatch(ecmwfr::wf_request(request, path = tmp_dir, time_out = ec$time_out_hours * 3600,
+                                       retry = 60, verbose = FALSE),
+                    error = function(e) e)
+    if (is.character(res) && file.exists(res) && file.size(res) > 1000) { f <- res; break }
+    err <- if (inherits(res, "error")) conditionMessage(res) else
+      "CDS queue did not finish in time_out_hours (request left in the CDS queue was deleted)"
+    if (!inherits(res, "error") && !is.character(res)) try(res$delete(), silent = TRUE)
+    err <- substr(gsub("\\s+", " ", err), 1, 300)
+    # Size first: CDS sends "too large" with HTTP 403 and "permission denied" in the same message
+    if (grepl("too large|cost limit", err, ignore.case = TRUE)) stop(era5_too_large(err))
+    era5_log("    ", pstem, " attempt ", attempt, " failed: ", err)
+    if (grepl("licen[cs]e|401|403|authenti|not authorized|Unauthorized|permission denied", err, ignore.case = TRUE)) {
+      stop(era5_fatal(paste0("CDS refused the request (token or licence): ", err)))
+    }
+    if (attempt < ec$retries) Sys.sleep(120 * attempt)
+  }
+  if (is.null(f)) stop("ERA5 ", pstem, ": all attempts failed")
+  # Zip (mixed variable types) or a single file?
+  if (identical(readBin(f, "raw", 2), charToRaw("PK"))) {
+    unz <- file.path(tmp_dir, paste0(pstem, "_unzipped")); dir.create(unz)
+    utils::unzip(f, exdir = unz)
+    unlink(f)
+    parts <- list.files(unz, pattern = "\\.(nc|grib|grb)$", full.names = TRUE, recursive = TRUE)
+    if (length(parts) == 0) stop("ERA5 ", pstem, ": zip held no data files")
+    names(parts) <- if (length(parts) == 1) paste0(pstem, ext) else
+      paste0(pstem, "_", gsub("[^A-Za-z0-9]+", "-", tools::file_path_sans_ext(basename(parts))), ext)
+    return(parts)
+  }
+  stats::setNames(f, paste0(pstem, ext))
+}
+
 get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
   cfg <- load_config(); ec <- cfg$era5
   pc <- ec$products[[product]]
@@ -131,74 +193,67 @@ get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
   }
   days <- format(seq(m0, seq(m0, by = "1 month", length.out = 2)[2] - 1, by = "day"), "%d")
   hours <- era5_hours(pc)
-  expected <- length(days) * length(hours)
-
-  request <- list(
-    dataset_short_name = pc$dataset,
-    variable = vars,
-    year = as.character(year),
-    month = sprintf("%02d", month),
-    day = days,
-    time = hours,
-    data_format = fmt,
-    download_format = "unarchived",
-    area = unlist(pc$area),
-    target = paste0(stem, ".download"))
-  if (!is.null(pc$product_type)) request$product_type <- unlist(pc$product_type)
-  if (!is.null(pc$pressure_level)) request$pressure_level <- unlist(pc$pressure_level)
-  if (!is.null(pc$grid)) request$grid <- unlist(pc$grid)
 
   tmp_dir <- file.path(tempdir(), stem)
   dir.create(tmp_dir, showWarnings = FALSE)
   on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
   t0 <- Sys.time()
-  f <- NULL
-  for (attempt in seq_len(ec$retries)) {
-    res <- tryCatch(ecmwfr::wf_request(request, path = tmp_dir, time_out = ec$time_out_hours * 3600,
-                                       retry = 60, verbose = FALSE),
-                    error = function(e) e)
-    if (is.character(res) && file.exists(res) && file.size(res) > 1000) { f <- res; break }
-    err <- if (inherits(res, "error")) conditionMessage(res) else
-      "CDS queue did not finish in time_out_hours (request left in the CDS queue was deleted)"
-    if (!inherits(res, "error") && !is.character(res)) try(res$delete(), silent = TRUE)
-    era5_log("    ", stem, " attempt ", attempt, " failed: ", substr(gsub("\\s+", " ", err), 1, 300))
-    if (grepl("licen[cs]e|401|403|authenti|not authorized|Unauthorized", err, ignore.case = TRUE)) {
-      stop(era5_fatal(paste0("CDS refused the request (token or licence): ", err)))
-    }
-    if (grepl("too large|cost limit", err, ignore.case = TRUE)) {
-      stop(era5_fatal(paste0("CDS says the request is too large; split the group's variables in config.yml: ", err)))
-    }
-    if (attempt < ec$retries) Sys.sleep(120 * attempt)
-  }
-  if (is.null(f)) stop("ERA5 ", stem, ": all attempts failed")
 
-  # Zip (mixed variable types) or a single NetCDF?
-  magic <- readBin(f, "raw", 2)
-  if (identical(magic, charToRaw("PK"))) {
-    unz <- file.path(tmp_dir, "unzipped"); dir.create(unz)
-    utils::unzip(f, exdir = unz)
-    parts <- list.files(unz, pattern = "\\.(nc|grib|grb)$", full.names = TRUE, recursive = TRUE)
-    if (length(parts) == 0) stop("ERA5 ", stem, ": zip held no NetCDF files")
-    names(parts) <- if (length(parts) == 1) paste0(stem, ext) else
-      paste0(stem, "_", gsub("[^A-Za-z0-9]+", "-", tools::file_path_sans_ext(basename(parts))), ext)
-  } else {
-    parts <- stats::setNames(f, paste0(stem, ext))
+  # CDS rejects requests over its cost limit ("cost limits exceeded" / "request is too large");
+  # the limit is lower for NetCDF than GRIB and not published. So: try the whole month; if CDS
+  # says too large, halve the variables per request, then the days per request, and retry.
+  # The split that worked is remembered for the rest of the run for this product/group.
+  key <- paste(product, group)
+  sp <- .era5_split[[key]] %||% list(nv = length(vars), nd = 31L)   # 31 = whole month
+  repeat {
+    v_chunks <- split(vars, ceiling(seq_along(vars) / sp$nv))
+    d_chunks <- split(days, ceiling(seq_along(days) / sp$nd))
+    pieces <- expand.grid(v = seq_along(v_chunks), d = seq_along(d_chunks))
+    one <- nrow(pieces) == 1
+    parts <- character(0); piece_vars <- list(); piece_days <- list()
+    unlink(list.files(tmp_dir, full.names = TRUE), recursive = TRUE)
+    too_large <- NULL
+    for (k in seq_len(nrow(pieces))) {
+      pv <- v_chunks[[pieces$v[k]]]; pd <- d_chunks[[pieces$d[k]]]
+      pstem <- if (one) stem else sprintf("%s_p%02d", stem, k)
+      got <- tryCatch(era5_fetch(pc, pv, year, month, pd, fmt, pstem, tmp_dir, ec),
+                      era5_too_large = function(e) e)
+      if (inherits(got, "era5_too_large")) { too_large <- got; break }
+      for (nm in names(got)) {
+        parts[nm] <- got[[nm]]; piece_vars[[nm]] <- pv; piece_days[[nm]] <- pd
+      }
+    }
+    if (is.null(too_large)) break
+    if (sp$nv > 1) sp$nv <- ceiling(sp$nv / 2) else if (sp$nd > 1) sp$nd <- ceiling(min(sp$nd, length(days)) / 2) else
+      stop(era5_fatal(paste0("CDS says even one variable for one day is too large: ", conditionMessage(too_large))))
+    .era5_split[[key]] <- sp
+    era5_log(sprintf("    %s too large for CDS; retrying as %d variable(s) x %d day(s) per request",
+                     stem, sp$nv, sp$nd))
+  }
+  if (length(parts) > 1) {
+    era5_log(sprintf("    %s: %d pieces: %s", stem, length(parts), paste(sprintf("%s = %s, days %s-%s",
+      sub(paste0("^", stem, "_?"), "", tools::file_path_sans_ext(names(parts))),
+      vapply(piece_vars, paste, "", collapse = "+"),
+      vapply(piece_days, `[`, "", 1), vapply(piece_days, function(d) d[length(d)], "")), collapse = "; ")))
   }
 
   # Check time steps, then copy in (*.part, renamed when complete) and replace older files
   short <- character(0)
   for (i in seq_along(parts)) {
-    n <- tryCatch(if (fmt == "grib") era5_grib_n_times(parts[i], length(vars) * max(1, length(unlist(pc$pressure_level)))) else era5_n_times(parts[i]),
+    nm <- names(parts)[i]
+    nf <- length(piece_vars[[nm]]) * max(1, length(unlist(pc$pressure_level)))
+    exp_i <- length(piece_days[[nm]]) * length(hours)
+    n <- tryCatch(if (fmt == "grib") era5_grib_n_times(parts[i], nf) else era5_n_times(parts[i]),
                   error = function(e) stop("ERA5 ", stem, ": unreadable file: ", conditionMessage(e)))
-    if (!is.na(n) && n < expected) short <- c(short, sprintf("%s has %d of %d steps", names(parts)[i], n, expected))
+    if (!is.na(n) && n < exp_i) short <- c(short, sprintf("%s has %d of %d steps", nm, n, exp_i))
   }
   unlink(have)
+  # Two steps so a month is never half there: copy every piece as *.part, then rename them all
+  dests <- file.path(out_dir, names(parts))
   for (i in seq_along(parts)) {
-    dest <- file.path(out_dir, names(parts)[i])
-    part <- paste0(dest, ".part")
-    if (!file.copy(parts[i], part, overwrite = TRUE)) stop("could not write ", part)
-    file.rename(part, dest)
+    if (!file.copy(parts[i], paste0(dests[i], ".part"), overwrite = TRUE)) stop("could not write ", dests[i], ".part")
   }
+  for (d in dests) file.rename(paste0(d, ".part"), d)
   mb <- round(sum(file.size(parts)) / 1e6, 1)
   mins <- round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1)
   era5_log(sprintf("  %s: %d file(s), %s MB, %s min%s", stem, length(parts), mb, mins,
