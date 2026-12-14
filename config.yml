@@ -9,6 +9,22 @@ default:
   analysis_ready_dir: "analysis_ready"
   outputs_dir: "outputs"
 
+  # Where each dataset lives. "dir" is relative to raw_dir unless it is an absolute path
+  # (e.g. "/mnt/seagate/sonoran-fire-climate/era5"). Download scripts and the data catalog
+  # both find data through data_path("<key>") in R/setup.R, so when data move, change the
+  # path here (shared default) or in config_local.yml (one machine), never in code.
+  # in: which root a relative dir is under: raw (default), processed or analysis_ready.
+  # New dataset: add a key here, a row in docs/data_manifest.csv (same key), and a page
+  # in catalog/ (copy catalog/_template.qmd).
+  datasets:
+    study_area: { dir: "boundaries" }
+    fpa_fod:    { dir: "fpa_fod" }
+    prism:      { dir: "prism_4km_daily" }
+    gridmet:    { dir: "gridmet" }
+    raws:       { dir: "raws" }          # hourly/, nfdrs/, stations.csv
+    urma:       { dir: "urma" }
+    era5:       { dir: null }            # null = era5: out_dir below if set, else <raw_dir>/era5
+
   # Download/clip box (lon/lat). Exploratory study area (Brown & Lowe Sonoran desertscrub,
   # AZ Upland + Lower Colorado River subdivisions, clipped to EPA L3 Sonoran + Mojave
   # Basin and Range; raw/boundaries/Sonoran_Fire_Study_Area.gpkg) spans about
@@ -78,8 +94,9 @@ default:
   # dataset licences accepted on the CDS website. One request per product group per month.
   # area is N, W, S, E. "hours: all" = 00-23 UTC.
   era5:
-    # Where ERA5 files go. null = <raw_dir>/era5. Set a full path (here or in config_local.yml)
-    # to put ERA5 on another disk, e.g. "/mnt/seagate/sonoran-fire-climate/era5" on nimbus.
+    # Where ERA5 files go (older setting, still honoured): used when datasets: era5: dir is null.
+    # null = <raw_dir>/era5. A full path (here or in config_local.yml) puts ERA5 on another disk,
+    # e.g. "/mnt/seagate/sonoran-fire-climate/era5" on nimbus.
     out_dir: null
     # Download order for "Rscript R/run_era5_download.R core" / "all". Sizes are float32 upper
     # bounds for 1979-2026; CDS NetCDF is usually compressed, so expect less (measure month 1).
@@ -158,6 +175,11 @@ default:
                     "total_column_water_vapour", "instantaneous_10m_wind_gust"]
           max: ["10m_wind_gust_since_previous_post_processing"]
           accum: ["convective_precipitation", "total_precipitation"]
+
+  # Data catalog (catalog/*.qmd). Station used for RAWS example plots (21202 = Saguaro NP).
+  catalog:
+    raws_example_station: "21202"
+    climatology_years: [1991, 2020]   # normals period for catalog maps
 
   fire_year_start_month: 10   # Oct 1 - Sep 30 (proposed; confirm in analyses/01)
 

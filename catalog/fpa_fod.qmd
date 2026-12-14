@@ -1,0 +1,120 @@
+---
+title: "FPA FOD fire occurrence"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("fpa_fod", pattern = "\\.gpkg$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+Records clipped to the download box (`fpa_fod_studybox.gpkg`). Tables and plots below use fires inside the study-area polygon unless they say otherwise.
+
+```{r}
+#| label: read
+f <- ds$files$path[basename(ds$files$path) == "fpa_fod_studybox.gpkg"][1] %||% ds$files$path[1]
+fod_all <- catalog_cache("fpa_fod", f, sf::st_read(f, quiet = TRUE))
+area <- study_area()
+in_area <- in_study_area(fod_all, area)
+fod <- fod_all[in_area, ]
+col <- function(...) intersect(c(...), names(fod))[1]          # first column name that exists
+cause_col <- col("NWCG_CAUSE_CLASSIFICATION", "NWCG_GENERAL_CAUSE", "STAT_CAUSE_DESCR")
+fod$cause <- if (!is.na(cause_col)) {
+  x <- as.character(fod[[cause_col]])
+  ifelse(grepl("natural|lightning", x, TRUE), "Lightning/natural",
+         ifelse(grepl("human", x, TRUE) | !grepl("missing|undetermined|unknown", x, TRUE) & !is.na(x),
+                "Human", "Unknown"))
+} else "Unknown"
+fod$date <- as.Date(fod[[col("DISCOVERY_DATE")]])
+fod$size_ac <- as.numeric(fod[[col("FIRE_SIZE")]])
+cat(sprintf("%s records in the download box; %s inside the study area.\n",
+            format(nrow(fod_all), big.mark = ","), format(nrow(fod), big.mark = ",")))
+```
+
+## Sanity checks
+
+```{r}
+#| label: checks
+yr <- as.integer(fod[[col("FIRE_YEAR")]])
+dt <- col("DISCOVERY_TIME")
+idc <- col("FOD_ID", "FPA_ID")
+kable_df(data.frame(
+  check = c("Fire years", "Missing discovery date", "Discovery date outside its fire year",
+            "Missing discovery time", "Missing or zero fire size", "Duplicate record ids",
+            "Fires > 1,000 ac", "Largest fire (ac)", "Cause field used"),
+  result = c(paste(range(yr, na.rm = TRUE), collapse = "–"),
+             sum(is.na(fod$date)),
+             sum(as.integer(format(fod$date, "%Y")) != yr, na.rm = TRUE),
+             if (is.na(dt)) "no field" else sprintf("%d (%.0f%%)", sum(is.na(fod[[dt]]) | fod[[dt]] == ""),
+                                                   100 * mean(is.na(fod[[dt]]) | fod[[dt]] == "")),
+             sum(is.na(fod$size_ac) | fod$size_ac <= 0),
+             if (is.na(idc)) "no id field" else sum(duplicated(fod[[idc]])),
+             sum(fod$size_ac > 1000, na.rm = TRUE),
+             format(max(fod$size_ac, na.rm = TRUE), big.mark = ","),
+             cause_col %||% "none")))
+```
+
+## Fires by year and cause
+
+```{r}
+#| label: by-year
+#| fig-height: 3.5
+fy <- sf::st_drop_geometry(fod) |> mutate(year = as.integer(format(date, "%Y")))
+ggplot(fy, aes(year, fill = cause)) + geom_bar() +
+  scale_fill_manual(values = c(`Lightning/natural` = "#E69F00", Human = "#0072B2", Unknown = "grey60")) +
+  labs(x = NULL, y = "Fires", fill = NULL, title = "Fire count by discovery year")
+fy |> group_by(year) |> summarise(area_ac = sum(size_ac, na.rm = TRUE), .groups = "drop") |>
+  ggplot(aes(year, area_ac)) + geom_col(fill = "firebrick") +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = NULL, y = "Acres", title = "Area burned by discovery year")
+```
+
+```{r}
+#| label: size-cause-table
+lv <- c("<0.25", "0.25–10", "10–100", "100–1,000", "1,000–10,000", ">10,000")
+fy |> mutate(size_class = as.character(cut(size_ac, c(-Inf, 0.25, 10, 100, 1000, 10000, Inf), labels = lv)),
+             size_class = factor(ifelse(is.na(size_class), "missing", size_class), levels = c(lv, "missing"))) |>
+  count(size_class, cause) |> tidyr::pivot_wider(names_from = cause, values_from = n, values_fill = 0) |>
+  kable_df(caption = "Fires by size class (acres) and cause, study area")
+```
+
+## Seasonality
+
+```{r}
+#| label: seasonality
+#| fig-height: 3.5
+fy |> mutate(month = factor(month.abb[as.integer(format(date, "%m"))], levels = month.abb)) |>
+  ggplot(aes(month, fill = cause)) + geom_bar(position = "dodge") +
+  scale_fill_manual(values = c(`Lightning/natural` = "#E69F00", Human = "#0072B2", Unknown = "grey60")) +
+  labs(x = NULL, y = "Fires", fill = NULL, title = "Fires by discovery month")
+```
+
+## Map
+
+```{r}
+#| label: map
+#| fig-height: 5.5
+pts <- sf::st_transform(fod, 4326) |> arrange(size_ac)
+ggplot() +
+  geom_sf(data = pts, aes(colour = cause, size = size_ac), alpha = 0.5, inherit.aes = FALSE) +
+  base_layers(area) +   # after the data layers, so its map extent is kept
+  scale_colour_manual(values = c(`Lightning/natural` = "#E69F00", Human = "#0072B2", Unknown = "grey60")) +
+  scale_size_area(max_size = 6, breaks = c(10, 1000, 10000), labels = scales::comma, name = "Acres") +
+  labs(title = "Fire locations, study area", colour = NULL)
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

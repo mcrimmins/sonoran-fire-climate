@@ -4,6 +4,7 @@ project:
   render:
     - index.qmd
     - analyses/*.qmd
+    - catalog/*.qmd
     - docs/*.md
 
 website:
@@ -12,11 +13,23 @@ website:
     style: docked
     contents:
       - index.qmd
+      - section: "Data catalog"
+        href: catalog/index.qmd
+        contents:
+          # One page per dataset; add a line here when you add a page (see docs/data_catalog.md)
+          - catalog/study_area.qmd
+          - catalog/fpa_fod.qmd
+          - catalog/prism.qmd
+          - catalog/gridmet.qmd
+          - catalog/raws.qmd
+          - catalog/urma.qmd
+          - catalog/era5.qmd
       - section: "Analyses"
         contents: analyses/*.qmd
       - section: "Project docs"
         contents:
           - docs/analysis_framework.md
+          - docs/data_catalog.md
           - docs/decision_log.md
           - docs/conventions.md
 

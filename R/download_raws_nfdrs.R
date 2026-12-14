@@ -55,7 +55,7 @@ get_raws_nfdrs_station_year <- function(station_id, year, overwrite = FALSE,
   cfg <- load_config()
   station_id <- as.character(station_id)
   fuel_models <- unlist(cfg$raws$nfdrs_fuel_models) %||% c("V", "Y")
-  out_dir <- raw_path("raws", "nfdrs", station_id)
+  out_dir <- data_path("raws", "nfdrs", station_id)
   out_file <- file.path(out_dir, sprintf("raws_nfdrs_%s_%d.csv.gz", station_id, year))
   is_current <- year >= as.integer(format(Sys.Date(), "%Y"))
   if (file.exists(out_file) && !overwrite && !(is_current && refresh_current)) {

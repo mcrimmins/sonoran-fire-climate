@@ -1,0 +1,116 @@
+---
+title: "PRISM daily 4 km"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+vars <- unlist(cfg$prism$elements)
+ds <- catalog_dataset("prism", pattern = "\\.nc$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+One NetCDF per element per year (`<element>/prism_<element>_4km_daily_<year>.nc`), cropped to the download box, native PRISM grid (NAD83 lon/lat). Summaries below are for cells inside the study-area polygon.
+
+## Coverage
+
+```{r}
+#| label: inventory
+inv <- grid_inventory("prism", vars)
+# Plausible ranges for a daily value anywhere in the study box (units: mm, degC, hPa)
+bounds <- list(ppt = c(0, 350), tmax = c(-25, 55), tmin = c(-35, 42), tdmean = c(-45, 32),
+               vpdmax = c(0, 130), vpdmin = c(0, 80))
+summ <- lapply(setNames(intersect(vars, unique(inv$var)), intersect(vars, unique(inv$var))),
+               function(v) summarise_grid_var("prism", v, inv, annual = if (v == "ppt") "sum" else "mean"))
+checks <- do.call(rbind, lapply(names(summ), function(v)
+  grid_checks(summ[[v]], v, bounds, start = cfg$prism$start_date)))
+plot_coverage(checks)
+```
+
+```{r}
+#| label: missing-files
+# Days that failed to download are listed next to the yearly file
+miss <- ds_files("prism", pattern = "_missing_days\\.txt$")
+if (nrow(miss) > 0) {
+  kable_df(data.frame(file = miss$rel,
+                      days = vapply(miss$path, function(f) length(readLines(f)), 0L, USE.NAMES = FALSE)),
+           caption = "Files with missing days (rerun get_prism_year(..., overwrite = TRUE))")
+} else cat("No `*_missing_days.txt` files: every downloaded year is complete.\n")
+```
+
+## Sanity checks
+
+Per element: years on disk, days missing against the calendar, duplicated dates, days that are entirely NA inside the study area, and days with any value outside a plausible range.
+
+```{r}
+#| label: checks-table
+checks |>
+  group_by(element = var) |>
+  summarise(years = paste(min(year), max(year), sep = "–"), n_years = n(),
+            days = sum(days), missing_days = sum(missing_days), dup_dates = sum(dup_dates),
+            all_na_days = sum(all_na_days), out_of_range_days = sum(out_of_range_days),
+            min = round(min(min), 1), max = round(max(max), 1), .groups = "drop") |>
+  kable_df(caption = "PRISM checks (study-area cells). Ranges: ppt 0–350 mm, tmax −25–55 °C, tmin −35–42 °C, tdmean −45–32 °C, vpdmax 0–130 hPa, vpdmin 0–80 hPa.")
+```
+
+```{r}
+#| label: tmax-tmin
+# Cross-variable check: study-area mean tmin should never exceed tmax
+if (all(c("tmax", "tmin") %in% names(summ))) {
+  x <- inner_join(summ$tmax$daily[, c("date", "mean")], summ$tmin$daily[, c("date", "mean")],
+                  by = "date", suffix = c("_tmax", "_tmin"))
+  cat(sprintf("Days where the study-area mean tmin > tmax: %d of %s\n",
+              sum(x$mean_tmin > x$mean_tmax, na.rm = TRUE), format(nrow(x), big.mark = ",")))
+}
+```
+
+## Climatology maps
+
+```{r}
+#| label: maps
+#| fig-height: 4
+yrs <- unlist(cfg$catalog$climatology_years)
+if ("ppt" %in% names(summ)) {
+  r <- grid_climatology(summ$ppt, yrs)
+  print(map_raster(r, sprintf("Mean annual precipitation, %d–%d", attr(r, "years")[1], attr(r, "years")[2]),
+                   "mm", palette = "mako", direction = -1))
+}
+if ("tmax" %in% names(summ)) {
+  r <- grid_climatology(summ$tmax, yrs)
+  print(map_raster(r, sprintf("Mean daily maximum temperature, %d–%d", attr(r, "years")[1], attr(r, "years")[2]),
+                   "°C", palette = "inferno"))
+}
+if ("vpdmax" %in% names(summ)) {
+  r <- grid_climatology(summ$vpdmax, yrs)
+  print(map_raster(r, sprintf("Mean daily maximum VPD, %d–%d", attr(r, "years")[1], attr(r, "years")[2]),
+                   "hPa", palette = "rocket", direction = -1))
+}
+```
+
+## Time series
+
+```{r}
+#| label: series
+#| fig-height: 3
+units <- c(ppt = "mm", tmax = "°C", tmin = "°C", tdmean = "°C", vpdmax = "hPa", vpdmin = "hPa")
+for (v in names(summ)) {
+  d <- summ[[v]]$daily
+  print(plot_annual_series(d, if (v == "ppt") "sum" else "mean", paste(v, units[[v]])) + ggtitle(v))
+  print(plot_monthly_cycle(d, paste(v, if (v == "ppt") "mm/day" else units[[v]])))
+}
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

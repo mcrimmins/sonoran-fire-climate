@@ -1,0 +1,138 @@
+---
+title: "gridMET daily"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+vars <- unlist(cfg$gridmet$vars)
+ds <- catalog_dataset("gridmet", pattern = "\\.nc$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+One NetCDF per variable per year (`<var>/gridmet_<var>_daily_<year>.nc`), cropped to the download box on the native gridMET grid (1/24°, WGS84). Units as served: temperatures in K, VPD in kPa, RH and fuel moisture in %, ERC and BI for NFDRS fuel model G. Summaries below are for cells inside the study-area polygon.
+
+## Coverage
+
+```{r}
+#| label: inventory
+inv <- grid_inventory("gridmet", vars)
+present <- intersect(vars, unique(inv$var))
+accum <- c("pr", "pet", "etr")   # annual maps are totals for these
+# Plausible ranges for one daily cell value (native units)
+bounds <- list(pr = c(0, 350), tmmx = c(245, 333), tmmn = c(235, 318), rmax = c(0, 100), rmin = c(0, 100),
+               sph = c(0, 0.03), vpd = c(0, 12), vs = c(0, 40), th = c(0, 360), srad = c(0, 450),
+               pet = c(0, 25), etr = c(0, 35), erc = c(0, 150), bi = c(0, 350), fm100 = c(0, 40), fm1000 = c(0, 40))
+summ <- lapply(setNames(present, present), function(v)
+  summarise_grid_var("gridmet", v, inv, annual = if (v %in% accum) "sum" else "mean"))
+checks <- do.call(rbind, lapply(present, function(v) grid_checks(summ[[v]], v, bounds, start = "1979-01-01")))
+plot_coverage(checks) + theme(axis.text.y = element_text(size = 8))
+```
+
+## Sanity checks
+
+```{r}
+#| label: checks-table
+checks |>
+  group_by(var) |>
+  summarise(years = paste(min(year), max(year), sep = "–"), n_years = n(),
+            days = sum(days), missing_days = sum(missing_days), dup_dates = sum(dup_dates),
+            all_na_days = sum(all_na_days), out_of_range_days = sum(out_of_range_days),
+            min = signif(min(min), 3), max = signif(max(max), 3), .groups = "drop") |>
+  left_join(data.frame(var = names(bounds), plausible = vapply(bounds, paste, "", collapse = " to ")), by = "var") |>
+  kable_df(caption = "gridMET checks (study-area cells, native units)")
+```
+
+```{r}
+#| label: cross-checks
+# Physical consistency of study-area daily means
+pairs <- list(c("tmmn", "tmmx"), c("rmin", "rmax"), c("fm100", "fm1000"))
+for (p in pairs) if (all(p %in% present)) {
+  x <- inner_join(summ[[p[1]]]$daily[, c("date", "mean")], summ[[p[2]]]$daily[, c("date", "mean")], by = "date")
+  cat(sprintf("Days where study-area mean %s > %s: %d of %s\n", p[1], p[2],
+              sum(x$mean.x > x$mean.y, na.rm = TRUE), format(nrow(x), big.mark = ",")))
+}
+```
+
+### gridMET vs PRISM precipitation
+
+```{r}
+#| label: vs-prism
+#| fig-height: 3.5
+pinv <- grid_inventory("prism", "ppt")
+if ("pr" %in% present && nrow(pinv) > 0) {
+  pp <- summarise_grid_var("prism", "ppt", pinv, annual = "sum")
+  a <- bind_rows(
+    summ$pr$daily |> mutate(source = "gridMET pr"),
+    pp$daily |> mutate(source = "PRISM ppt")) |>
+    group_by(source, year) |> summarise(total = sum(mean, na.rm = TRUE), n = n(), .groups = "drop") |>
+    filter(n >= 365)
+  w <- tidyr::pivot_wider(a[, c("source", "year", "total")], names_from = source, values_from = total) |> na.omit()
+  if (nrow(w) > 1) cat(sprintf("Full years in both: %d; correlation of annual totals r = %.2f; mean difference (gridMET − PRISM) = %.0f mm\n",
+                               nrow(w), cor(w[[2]], w[[3]]), mean(w[[2]] - w[[3]])))
+  ggplot(a, aes(year, total, colour = source)) + geom_line() + geom_point(size = 1) +
+    labs(x = NULL, y = "mm", colour = NULL, title = "Study-area annual precipitation, full years")
+} else cat("PRISM ppt or gridMET pr not on disk; comparison skipped.\n")
+```
+
+## Climatology maps
+
+```{r}
+#| label: maps
+#| fig-height: 4
+yrs <- unlist(cfg$catalog$climatology_years)
+mp <- list(pr = list("Mean annual precipitation", "mm", "mako", -1, identity),
+           tmmx = list("Mean daily maximum temperature", "°C", "inferno", 1, function(x) x - 273.15),
+           vpd = list("Mean daily VPD", "kPa", "rocket", -1, identity),
+           erc = list("Mean ERC (fuel model G)", "ERC", "inferno", 1, identity),
+           fm100 = list("Mean 100-h dead fuel moisture", "%", "mako", -1, identity))
+for (v in intersect(names(mp), present)) {
+  m <- mp[[v]]
+  r <- grid_climatology(summ[[v]], yrs)
+  y <- attr(r, "years")
+  print(map_raster(m[[5]](r), sprintf("%s, %d–%d", m[[1]], y[1], y[2]), m[[2]], m[[3]], m[[4]]))
+}
+```
+
+## Seasonal cycle and annual series
+
+```{r}
+#| label: series
+#| fig-height: 7
+all_daily <- bind_rows(lapply(present, function(v) summ[[v]]$daily |> mutate(var = v)))
+all_daily |>
+  mutate(month = as.integer(format(date, "%m"))) |>
+  group_by(var, year, month) |> summarise(v = mean(mean, na.rm = TRUE), .groups = "drop") |>
+  ggplot(aes(month, v, group = year)) + geom_line(colour = "grey60", linewidth = 0.25) +
+  stat_summary(aes(group = 1), fun = mean, geom = "line", linewidth = 0.9) +
+  facet_wrap(~var, scales = "free_y", ncol = 4) +
+  scale_x_continuous(breaks = c(1, 4, 7, 10), labels = month.abb[c(1, 4, 7, 10)]) +
+  labs(x = NULL, y = NULL, title = "Study-area mean by month (native units)",
+       subtitle = "Grey = single years, black = all-year mean; pr, pet = mean daily amount")
+```
+
+```{r}
+#| label: annual
+#| fig-height: 7
+all_daily |> group_by(var, year) |>
+  summarise(v = mean(mean, na.rm = TRUE), full = n() >= 365, .groups = "drop") |>
+  ggplot(aes(year, v)) + geom_line(colour = "grey40") + geom_point(aes(shape = full), size = 0.9) +
+  scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 1), labels = c(`TRUE` = "Full year", `FALSE` = "Partial year"), name = NULL) +
+  facet_wrap(~var, scales = "free_y", ncol = 4) +
+  labs(x = NULL, y = NULL, title = "Study-area annual mean of daily values (native units)")
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

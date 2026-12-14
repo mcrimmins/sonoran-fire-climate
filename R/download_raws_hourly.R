@@ -40,7 +40,7 @@ source(here::here("R/setup.R"))
 raws_log <- function(...) {
   line <- paste0(format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "  ", paste0(...))
   message(line)
-  log_file <- raw_path("raws", "download_log.txt")
+  log_file <- data_path("raws", "download_log.txt")
   dir.create(dirname(log_file), recursive = TRUE, showWarnings = FALSE)
   cat(line, "\n", file = log_file, append = TRUE, sep = "")
 }
@@ -216,7 +216,7 @@ fems_query_fields <- function(make_query, fields, fallback, variables, root, cfg
 # Adds in_study_area (TRUE/FALSE) when the study-area GeoPackage and the sf package are present.
 get_raws_stations <- function(refresh = FALSE) {
   cfg <- load_config()
-  f <- raw_path("raws", "stations.csv")
+  f <- data_path("raws", "stations.csv")
   if (file.exists(f) && !refresh) {
     return(utils::read.csv(f, colClasses = c(station_id = "character"), stringsAsFactors = FALSE))
   }
@@ -236,7 +236,7 @@ get_raws_stations <- function(refresh = FALSE) {
   st <- st[keep, , drop = FALSE]
   st$station_id <- as.character(st$station_id)
 
-  gpkg <- raw_path("boundaries", "Sonoran_Fire_Study_Area.gpkg")
+  gpkg <- data_path("study_area", "Sonoran_Fire_Study_Area.gpkg")
   if (file.exists(gpkg) && requireNamespace("sf", quietly = TRUE) && nrow(st) > 0) {
     area <- sf::st_union(sf::st_make_valid(sf::st_read(gpkg, quiet = TRUE)))
     pts <- sf::st_as_sf(st, coords = c("longitude", "latitude"), crs = 4326, remove = FALSE)
@@ -298,7 +298,7 @@ raws_station_years <- function(row, cfg = load_config()) {
 get_raws_station_year <- function(station_id, year, overwrite = FALSE, refresh_current = TRUE) {
   cfg <- load_config()
   station_id <- as.character(station_id)
-  out_dir <- raw_path("raws", "hourly", station_id)
+  out_dir <- data_path("raws", "hourly", station_id)
   out_file <- file.path(out_dir, sprintf("raws_%s_%d.csv.gz", station_id, year))
   is_current <- year >= as.integer(format(Sys.Date(), "%Y"))
   if (file.exists(out_file) && !overwrite && !(is_current && refresh_current)) {
@@ -397,7 +397,7 @@ get_raws_range <- function(station_ids = NULL, years = NULL, refresh_current = T
   failed <- raws_loop(function(id, yr, rc) get_raws_station_year(id, yr, refresh_current = rc),
                       "weather", station_ids, years, refresh_current, refresh_stations)
   write_data_readme(
-    raw_path("raws"),
+    data_path("raws"),
     dataset = "RAWS hourly weather and NFDRS observations from FEMS, stations in the study box",
     source_url = paste0(cfg$raws$endpoint, " (stationMetaData, weatherObs)"),
     version = "FEMS as served on download date (current year provisional)",

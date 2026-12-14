@@ -51,7 +51,7 @@ fetch_prism_day <- function(element, date, cfg, tmp_dir) {
 
 get_prism_year <- function(element, year, overwrite = FALSE) {
   cfg <- load_config()
-  out_dir <- raw_path("prism_4km_daily", element)
+  out_dir <- data_path("prism", element)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   out_file <- file.path(out_dir, sprintf("prism_%s_4km_daily_%d.nc", element, year))
   if (file.exists(out_file) && !overwrite) {
@@ -98,7 +98,7 @@ get_prism_range <- function(elements = load_config()$prism$elements,
   for (el in elements) for (yr in years) get_prism_year(el, yr)
   cfg <- load_config()
   write_data_readme(
-    raw_path("prism_4km_daily"),
+    data_path("prism"),
     dataset = "PRISM daily, 4 km (AN81d), clipped to study bbox",
     source_url = "https://services.nacse.org/prism/data/get/us/4km/<element>/<YYYYMMDD>",
     version = "PRISM web service (COG), stability status as of download date",

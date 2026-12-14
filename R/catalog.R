@@ -1,0 +1,338 @@
+# Helpers for the data catalog pages (catalog/*.qmd).
+# Source at the top of a catalog page:  source(here::here("R/catalog.R"))
+#
+# Every page follows the same pattern:
+#   ds <- catalog_dataset("prism")        # manifest row + folder + files found on this machine
+#   catalog_header(ds)                    # (results: asis) description, status, limitations
+#   catalog_exit_if_missing(ds)           # page ends here, with a note, if the data aren't here
+#   ... checks, tables, maps ...
+#
+# Paths: every folder comes from data_path("<key>") (R/setup.R), i.e. config.yml "datasets:"
+# plus config_local.yml. Pages show paths relative to the data root only, never the machine's
+# full paths (the site is public).
+#
+# Slow summaries (reading every file) are cached in <processed_dir>/catalog_cache/ and redone
+# only when the files they read change (name, size or modification time).
+
+source(here::here("R/setup.R"))
+suppressPackageStartupMessages({
+  library(terra)
+  library(sf)
+  library(dplyr)
+  library(ggplot2)
+})
+
+cfg <- load_config()
+theme_set(theme_minimal(base_size = 11))
+
+# ---- Manifest and files ---------------------------------------------------------
+
+catalog_manifest <- function() {
+  utils::read.csv(here::here("docs/data_manifest.csv"), stringsAsFactors = FALSE,
+                  check.names = FALSE, na.strings = "")
+}
+
+# Files of one dataset on this machine. pattern = regex on file names; sub = subfolder.
+# Download logs, READMEs and unfinished *.part files are left out.
+ds_files <- function(key, pattern = NULL, sub = NULL, recursive = TRUE) {
+  dir <- if (is.null(sub)) data_path(key) else data_path(key, sub)
+  empty <- data.frame(path = character(), rel = character(), size = numeric(),
+                      mtime = as.POSIXct(character()), stringsAsFactors = FALSE)
+  if (!dir.exists(dir)) return(empty)
+  f <- list.files(dir, pattern = pattern, recursive = recursive, full.names = TRUE)
+  f <- f[!grepl("(\\.part(\\.nc)?$)|(^|/)(README\\.md|download_log\\.txt)$", f)]
+  if (length(f) == 0) return(empty)
+  info <- file.info(f)
+  data.frame(path = f, rel = substring(f, nchar(data_path(key)) + 2),
+             size = info$size, mtime = info$mtime, stringsAsFactors = FALSE)
+}
+
+# Manifest row, folder and file list for one dataset.
+catalog_dataset <- function(key, pattern = NULL) {
+  man <- catalog_manifest()
+  row <- man[man$key == key, , drop = FALSE]
+  if (nrow(row) == 0) warning("no row with key '", key, "' in docs/data_manifest.csv")
+  files <- ds_files(key, pattern)
+  list(key = key, row = row, dir = data_path(key), files = files,
+       available = nrow(files) > 0)
+}
+
+fmt_size <- function(bytes) {
+  bytes <- sum(bytes, na.rm = TRUE)
+  u <- c("B", "KB", "MB", "GB", "TB"); i <- 1
+  while (bytes >= 1024 && i < length(u)) { bytes <- bytes / 1024; i <- i + 1 }
+  sprintf(if (i <= 2) "%.0f %s" else "%.1f %s", bytes, u[i])
+}
+
+# Folder shown on the page: relative to the data root, or "(own path, set in config)" when the
+# dataset lives elsewhere (absolute dir), so machine paths never appear on the public site.
+shown_dir <- function(key) {
+  d <- normalizePath(data_path(key), winslash = "/", mustWork = FALSE)
+  for (root in c(cfg$raw_dir, cfg$processed_dir, cfg$analysis_ready_dir)) {
+    root <- normalizePath(root, winslash = "/", mustWork = FALSE)
+    if (startsWith(d, paste0(root, "/"))) {
+      nm <- c("raw", "processed", "analysis_ready")[match(root, normalizePath(
+        c(cfg$raw_dir, cfg$processed_dir, cfg$analysis_ready_dir), winslash = "/", mustWork = FALSE))]
+      return(paste0("<", nm, ">/", substring(d, nchar(root) + 2)))
+    }
+  }
+  "(separate disk; path set in config)"
+}
+
+# Markdown block: what the dataset is, where it lives, what is on disk. Use with results: asis.
+# A key with several manifest rows (e.g. RAWS weather and RAWS NFDRS) gets one table per row.
+catalog_header <- function(ds) {
+  rows <- ds$row
+  if (nrow(rows) == 0) rows <- data.frame(dataset = ds$key)
+  g <- function(r, col) if (col %in% names(r) && !is.na(r[[col]][1]) && nzchar(r[[col]][1])) r[[col]][1] else "–"
+  cell <- function(x) gsub("\\|", "/", x)
+  for (i in seq_len(nrow(rows))) {
+    r <- rows[i, , drop = FALSE]
+    if (nrow(rows) > 1) cat("**", g(r, "dataset"), "**\n\n", sep = "")
+    cat("| | |\n|---|---|\n")
+    info <- c(Role = g(r, "role"), Source = g(r, "source_url"), Version = g(r, "version"),
+              Period = g(r, "period"), Resolution = g(r, "resolution"), Status = g(r, "status"),
+              `Known limitations` = g(r, "known_limitations"))
+    for (n in names(info)) cat("| **", n, "** | ", cell(info[[n]]), " |\n", sep = "")
+    cat("\n")
+  }
+  cat("**Folder:** `", shown_dir(ds$key), "` (config key `datasets: ", ds$key, "`)", sep = "")
+  if (ds$available) {
+    cat(". **On disk:** ", format(nrow(ds$files), big.mark = ","), " files, ", fmt_size(ds$files$size),
+        "; newest file ", format(max(ds$files$mtime), "%Y-%m-%d"), ".", sep = "")
+  }
+  cat("\n\n")
+  if (!ds$available) {
+    cat("::: {.callout-warning}\n## Not available yet\n\nNo files were found for this dataset on the ",
+        "machine that rendered this page (", format(Sys.Date()), "). Either it is still ",
+        "downloading, or its folder in `config.yml` / `config_local.yml` (`datasets: ", ds$key,
+        "`) points somewhere else. Checks, tables and maps appear here once the files are there.\n:::\n\n", sep = "")
+  }
+  invisible(ds)
+}
+
+# End the page (keeping what has been written so far) when the data aren't there.
+catalog_exit_if_missing <- function(ds) {
+  if (!ds$available) knitr::knit_exit()
+  invisible(ds$available)
+}
+
+# Rendered-on line for the page foot (results: asis)
+catalog_footer <- function() {
+  cat("\n\n---\n\n*Rendered ", format(Sys.time(), "%Y-%m-%d %H:%M %Z"), " from the data on the ",
+      "project server. To refresh after new downloads, see [Data catalog: how it works](../docs/data_catalog.md).*\n", sep = "")
+}
+
+# ---- Cache ------------------------------------------------------------------------
+
+# Value of expr, reused while the files it reads are unchanged.
+catalog_cache <- function(name, files, expr) {
+  dir <- file.path(cfg$processed_dir, "catalog_cache")
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  f <- file.path(dir, paste0(name, ".rds"))
+  info <- file.info(files)
+  sig <- paste(basename(files), info$size, as.numeric(info$mtime), collapse = "|")
+  if (file.exists(f)) {
+    old <- readRDS(f)
+    if (identical(old$sig, sig)) return(old$value)
+  }
+  value <- force(expr)
+  saveRDS(list(sig = sig, value = value), f)
+  value
+}
+
+# ---- Study area and base map --------------------------------------------------------
+
+study_area <- function() {
+  f <- list.files(data_path("study_area"), pattern = "\\.gpkg$", full.names = TRUE)
+  f <- f[grepl("Study_Area", f)][1] %||% f[1]
+  if (is.na(f)) return(NULL)
+  sf::st_make_valid(sf::st_read(f, quiet = TRUE))
+}
+
+# TRUE for each feature of x that falls in the study area (all TRUE if there is no study area).
+# Done in CONUS Albers (planar GEOS), which tolerates the small self-intersections that
+# spherical (s2) checks reject in lon/lat polygons.
+in_study_area <- function(x, area = study_area()) {
+  if (is.null(area)) return(rep(TRUE, nrow(x)))
+  a <- sf::st_union(sf::st_make_valid(sf::st_transform(area, 5070)))
+  lengths(sf::st_intersects(sf::st_transform(x, 5070), a)) > 0
+}
+
+bbox_sf <- function() {
+  b <- cfg$bbox
+  sf::st_as_sfc(sf::st_bbox(c(xmin = b$xmin, xmax = b$xmax, ymin = b$ymin, ymax = b$ymax),
+                            crs = 4326))
+}
+
+# State outlines for maps, if the maps package is installed (optional)
+state_lines <- function() {
+  if (!requireNamespace("maps", quietly = TRUE)) return(NULL)
+  sf::st_as_sf(maps::map("state", plot = FALSE, fill = TRUE)) |> sf::st_transform(4326)
+}
+
+# Map layers shared by every catalog map: states, study area outline, bbox extent.
+base_layers <- function(area = study_area()) {
+  b <- cfg$bbox
+  st <- state_lines()
+  list(
+    if (!is.null(st)) geom_sf(data = st, fill = NA, colour = "grey55", linewidth = 0.3, inherit.aes = FALSE),
+    if (!is.null(area)) geom_sf(data = sf::st_transform(area, 4326), fill = NA, colour = "black",
+                                linewidth = 0.4, inherit.aes = FALSE),
+    coord_sf(xlim = c(b$xmin, b$xmax), ylim = c(b$ymin, b$ymax), expand = FALSE),
+    labs(x = NULL, y = NULL)
+  )
+}
+
+# ggplot of a single-layer SpatRaster with the base layers.
+map_raster <- function(r, title = NULL, fill_lab = NULL, palette = "viridis", direction = 1,
+                       area = study_area()) {
+  r <- terra::project(r, "EPSG:4326")
+  df <- as.data.frame(r, xy = TRUE, na.rm = TRUE)
+  names(df)[3] <- "value"
+  ggplot(df) +
+    geom_raster(aes(x, y, fill = value)) +
+    scale_fill_viridis_c(option = palette, direction = direction, name = fill_lab) +
+    base_layers(area) +
+    labs(title = title)
+}
+
+# ---- Daily gridded datasets (PRISM, gridMET): one NetCDF per variable per year -----------
+
+# Inventory: var, year, file for <dir>/<var>/*_<year>.nc
+grid_inventory <- function(key, vars) {
+  out <- lapply(vars, function(v) {
+    f <- ds_files(key, pattern = "_[0-9]{4}\\.nc$", sub = v)
+    if (nrow(f) == 0) return(NULL)
+    data.frame(var = v, year = as.integer(sub(".*_([0-9]{4})\\.nc$", "\\1", f$path)),
+               path = f$path, size = f$size, mtime = f$mtime, stringsAsFactors = FALSE)
+  })
+  out <- do.call(rbind, out)
+  if (is.null(out)) return(data.frame())
+  out[order(out$var, out$year), ]
+}
+
+days_in_year <- function(y, start = NULL, end = NULL) {
+  s <- as.Date(sprintf("%d-01-01", y)); e <- as.Date(sprintf("%d-12-31", y))
+  if (!is.null(start)) s <- max(s, as.Date(start))
+  if (!is.null(end)) e <- min(e, as.Date(end))
+  as.integer(e - s) + 1L
+}
+
+layer_dates <- function(r, year) {
+  d <- tryCatch(as.Date(terra::time(r)), error = function(e) rep(as.Date(NA), terra::nlyr(r)))
+  if (all(is.na(d))) d <- as.Date(names(r), optional = TRUE)
+  if (all(is.na(d))) d <- as.Date(sprintf("%d-01-01", year)) + seq_len(terra::nlyr(r)) - 1
+  d
+}
+
+# Cell numbers of the study area on a raster's grid (whole raster if no study area).
+area_cells <- function(r, area = study_area()) {
+  if (is.null(area)) return(seq_len(terra::ncell(r)))
+  v <- terra::vect(sf::st_transform(area, terra::crs(r)))
+  terra::cells(r, v)[, "cell"] |> unique()
+}
+
+# One pass over a yearly file: daily study-area mean/min/max/NA share, and an annual
+# grid (sum for accumulations, mean otherwise) for climatology maps.
+summarise_grid_year <- function(path, year, annual = c("mean", "sum"), cells = NULL) {
+  annual <- match.arg(annual)
+  r <- terra::rast(path)
+  d <- layer_dates(r, year)
+  if (is.null(cells)) cells <- area_cells(r)
+  v <- as.matrix(terra::extract(r, cells))
+  daily <- data.frame(
+    date = d,
+    mean = colMeans(v, na.rm = TRUE),
+    min = suppressWarnings(apply(v, 2, min, na.rm = TRUE)),
+    max = suppressWarnings(apply(v, 2, max, na.rm = TRUE)),
+    na_share = colMeans(is.na(v)))
+  ann <- terra::app(r, annual, na.rm = TRUE)
+  # Partial years: scale sums to a full year so maps aren't biased low (flagged in tables)
+  list(daily = daily, annual = terra::values(ann, mat = FALSE), n_layers = terra::nlyr(r))
+}
+
+# Summaries for every file of one variable, cached. Returns list(daily, annual (matrix
+# cells x years), years, template (one-layer SpatRaster, wrapped), units).
+summarise_grid_var <- function(key, var, inv, annual = "mean") {
+  sub <- inv[inv$var == var, ]
+  catalog_cache(paste0(key, "_", var), sub$path, {
+    r0 <- terra::rast(sub$path[1])
+    cells <- area_cells(r0)
+    res <- lapply(seq_len(nrow(sub)), function(i) summarise_grid_year(sub$path[i], sub$year[i], annual, cells))
+    list(daily = do.call(rbind, lapply(seq_along(res), function(i) cbind(year = sub$year[i], res[[i]]$daily))),
+         annual = do.call(cbind, lapply(res, `[[`, "annual")),
+         n_layers = vapply(res, `[[`, numeric(1), "n_layers"),
+         years = sub$year,
+         template = terra::wrap(terra::rast(r0, nlyrs = 1)),
+         units = terra::units(r0)[1])
+  })
+}
+
+# Coverage and range checks for one variable from its summary.
+grid_checks <- function(s, var, bounds, start = NULL, end = NULL) {
+  d <- s$daily
+  lo <- bounds[[var]][1] %||% -Inf; hi <- bounds[[var]][2] %||% Inf
+  per_year <- d |>
+    group_by(year) |>
+    summarise(days = n(),
+              first = min(date), last = max(date),
+              dup_dates = sum(duplicated(date)),
+              all_na_days = sum(na_share >= 1),
+              out_of_range_days = sum(min < lo | max > hi, na.rm = TRUE),
+              min = suppressWarnings(min(min[is.finite(min)])),
+              max = suppressWarnings(max(max[is.finite(max)])),
+              .groups = "drop")
+  per_year$expected <- vapply(per_year$year, function(y) days_in_year(y, start, if (y == max(per_year$year)) max(d$date) else NULL), 0L)
+  per_year$missing_days <- pmax(per_year$expected - per_year$days, 0L)
+  per_year$var <- var
+  per_year
+}
+
+# Mean of annual grids over the normals years (or all years present), as a SpatRaster.
+grid_climatology <- function(s, years = unlist(cfg$catalog$climatology_years), full_years_only = TRUE) {
+  keep <- s$years >= years[1] & s$years <= years[2]
+  if (full_years_only) keep <- keep & s$n_layers >= 365
+  if (!any(keep)) keep <- s$n_layers >= 365
+  if (!any(keep)) keep <- rep(TRUE, length(s$years))
+  r <- terra::unwrap(s$template)
+  terra::values(r) <- rowMeans(s$annual[, keep, drop = FALSE], na.rm = TRUE)
+  attr(r, "years") <- range(s$years[keep])
+  r
+}
+
+# Year x variable coverage heatmap: share of expected days present (1 = complete).
+plot_coverage <- function(checks, title = "Days present / expected") {
+  ggplot(checks, aes(year, var, fill = pmin(days / expected, 1))) +
+    geom_tile(colour = "white") +
+    scale_fill_viridis_c(limits = c(0, 1), name = "Share") +
+    labs(x = NULL, y = NULL, title = title)
+}
+
+# Study-area mean seasonal cycle (by month) and annual series for one variable.
+plot_monthly_cycle <- function(daily, ylab) {
+  m <- daily |>
+    mutate(month = as.integer(format(date, "%m"))) |>
+    group_by(year, month) |> summarise(v = mean(mean, na.rm = TRUE), .groups = "drop")
+  clim <- m |> group_by(month) |> summarise(v = mean(v), .groups = "drop")
+  ggplot(m, aes(month, v, group = year)) +
+    geom_line(colour = "grey75", linewidth = 0.3) +
+    geom_line(data = clim, aes(group = 1), colour = "black", linewidth = 1) +
+    scale_x_continuous(breaks = 1:12, labels = month.abb) +
+    labs(x = NULL, y = ylab, subtitle = "Study-area mean by month; grey = single years, black = all-year mean")
+}
+
+plot_annual_series <- function(daily, fun = c("mean", "sum"), ylab) {
+  fun <- match.arg(fun)
+  a <- daily |> group_by(year) |>
+    summarise(v = if (fun == "sum") sum(mean, na.rm = TRUE) else mean(mean, na.rm = TRUE),
+              n = n(), .groups = "drop")
+  ggplot(a, aes(year, v)) +
+    geom_line() + geom_point(aes(shape = n < 365)) +
+    scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 1), labels = c("Full year", "Partial year"),
+                       name = NULL) +
+    labs(x = NULL, y = ylab, subtitle = paste("Study-area", if (fun == "sum") "annual total" else "annual mean"))
+}
+
+# Compact table for knitr
+kable_df <- function(df, ...) knitr::kable(df, format.args = list(big.mark = ","), ...)

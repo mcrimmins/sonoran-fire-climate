@@ -1,0 +1,40 @@
+---
+title: "Data catalog"
+---
+
+What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in [Data catalog: how it works](../docs/data_catalog.md).
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+```
+
+```{r}
+#| label: overview
+#| echo: false
+man <- catalog_manifest()
+keys <- unique(man$key)
+on_disk <- do.call(rbind, lapply(keys, function(k) {
+  f <- ds_files(k)
+  data.frame(key = k, files = nrow(f), size = if (nrow(f)) fmt_size(f$size) else "",
+             newest = if (nrow(f)) format(max(f$mtime), "%Y-%m-%d") else "")
+}))
+tab <- man |> left_join(on_disk, by = "key") |>
+  mutate(page = ifelse(file.exists(here::here("catalog", paste0(key, ".qmd"))),
+                       sprintf("[%s](%s.qmd)", dataset, key), dataset),
+         on_disk = ifelse(files > 0, sprintf("%s files, %s", format(files, big.mark = ","), size), "none found"),
+         across(c(role, period, resolution, status), ~ coalesce(.x, ""))) |>
+  select(Dataset = page, Role = role, Period = period, Resolution = resolution,
+         `Manifest status` = status, `On disk` = on_disk, `Newest file` = newest)
+knitr::kable(tab)
+```
+
+*"On disk" is what the rendering machine found in each dataset's folder; "Manifest status" comes from `docs/data_manifest.csv`. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).*
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
