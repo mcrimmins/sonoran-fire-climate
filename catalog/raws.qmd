@@ -9,8 +9,13 @@ source(here::here("R/catalog.R"))
 library(data.table)   # fread reads .csv.gz (needs the R.utils package)
 ds <- catalog_dataset("raws", pattern = "\\.csv(\\.gz)?$")
 # Read a FEMS file as text (so times keep their local offsets), then make value columns numeric
+# fread needs the R.utils package for .gz files; without it, fall back to base R (slower).
+.read_fails <- new.env()
 read_fems <- function(p) {
-  d <- tryCatch(fread(p, colClasses = "character"), error = function(e) NULL)
+  d <- tryCatch(
+    if (requireNamespace("R.utils", quietly = TRUE)) fread(p, colClasses = "character")
+    else as.data.table(utils::read.csv(gzfile(p), colClasses = "character", check.names = FALSE)),
+    error = function(e) { assign(basename(p), conditionMessage(e), envir = .read_fails); NULL })
   if (is.null(d)) return(NULL)
   txt <- c("station_id", "observation_time", "observation_time_lst", "display_hour", "display_hour_lst",
            "observation_type", "nfdr_type", "fuel_model", "fuel_model_version", "snow_flag", "quality_code")
@@ -62,7 +67,7 @@ hours_in <- function(y) {
 }
 summ_station <- function(id) {
   f <- wx_files[wx_files$station_id == id, ]
-  catalog_cache(paste0("raws_wx_", id), f$path, {
+  catalog_cache(paste0("raws_wx_v2_", id), f$path, {
     do.call(rbind, lapply(seq_len(nrow(f)), function(i) {
       d <- read_fems(f$path[i])
       base <- data.frame(station_id = id, year = f$year[i], rows = if (is.null(d)) 0L else nrow(d))
@@ -82,6 +87,14 @@ summ_station <- function(id) {
   })
 }
 wx <- bind_rows(lapply(sort(unique(wx_files$station_id)), summ_station))
+# Columns that only exist when some file had rows (empty station-years are header-only files)
+for (v in c("hours", "dup_hours", "t_mean")) if (!v %in% names(wx)) wx[[v]] <- NA_real_
+n_fail <- length(ls(.read_fails))
+if (n_fail > 0) cat(sprintf("%d file(s) could not be read, e.g. %s: %s\n", n_fail, ls(.read_fails)[1],
+                            get(ls(.read_fails)[1], envir = .read_fails)))
+cat(sprintf("%s station-year files: %s with data, %s empty (no observations from FEMS).\n",
+            format(nrow(wx), big.mark = ","), format(sum(wx$rows > 0), big.mark = ","),
+            format(sum(wx$rows == 0), big.mark = ",")))
 wx$expected <- vapply(wx$year, hours_in, 0)
 wx$complete <- pmin(coalesce(wx$hours, 0) / wx$expected, 1)
 ```
@@ -100,11 +113,12 @@ ggplot(wx, aes(year, label, fill = complete)) + geom_tile() +
 ```{r}
 #| label: wx-table
 bad <- grep("_bad$", names(wx), value = TRUE)
+wx$bad_total <- if (length(bad)) rowSums(wx[bad], na.rm = TRUE) else 0
 wx |> group_by(station_id, station = label) |>
   summarise(years = paste(min(year), max(year), sep = "–"), n_years = sum(rows > 0),
             pct_hours = round(100 * sum(coalesce(hours, 0)) / sum(expected)),
             dup_hours = sum(dup_hours, na.rm = TRUE),
-            out_of_range = sum(across(all_of(bad)), na.rm = TRUE),
+            out_of_range = sum(bad_total, na.rm = TRUE),
             .groups = "drop") |>
   arrange(desc(n_years)) |>
   kable_df(caption = "Per station: years with data, % of hours present, duplicated hours, values outside plausible range (all variables)")
@@ -131,11 +145,13 @@ if (all(c("latitude", "longitude") %in% names(st))) {
   pts <- st |> left_join(yrs, by = "station_id") |> mutate(years = coalesce(years, 0L),
            inside = if ("in_study_area" %in% names(st)) ifelse(in_study_area %in% c(TRUE, "TRUE"), "Inside study area", "Outside") else "Station") |>
     sf::st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
-  ggplot() +
-    geom_sf(data = pts, aes(size = years, colour = inside), alpha = 0.8, inherit.aes = FALSE) +
-    base_layers() +   # after the data layers, so its map extent is kept
+  g <- ggplot()
+  g <- if (max(pts$years) > 0) {
+    g + geom_sf(data = pts, aes(size = years, colour = inside), alpha = 0.8, inherit.aes = FALSE) +
+      scale_size_area(max_size = 5, name = "Years of\nweather data")
+  } else g + geom_sf(data = pts, aes(colour = inside), alpha = 0.8, inherit.aes = FALSE)
+  g + base_layers() +   # after the data layers, so its map extent is kept
     scale_colour_manual(values = c(`Inside study area` = "#D55E00", Outside = "grey40", Station = "#D55E00"), name = NULL) +
-    scale_size_area(max_size = 5, name = "Years of\nweather data") +
     labs(title = "RAWS stations in the download box")
 }
 ```
@@ -170,7 +186,7 @@ nf <- NULL
 if (nrow(nf_files) > 0) {
   nf <- bind_rows(lapply(sort(unique(nf_files$station_id)), function(id) {
     f <- nf_files[nf_files$station_id == id, ]
-    catalog_cache(paste0("raws_nfdrs_", id), f$path, {
+    catalog_cache(paste0("raws_nfdrs_v2_", id), f$path, {
       d <- rbindlist(lapply(f$path, read_fems), fill = TRUE)
       if (nrow(d) == 0) return(NULL)
       d <- d[is.na(nfdr_type) | nfdr_type == "O"]
