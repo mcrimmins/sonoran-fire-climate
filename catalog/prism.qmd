@@ -72,6 +72,26 @@ if (all(c("tmax", "tmin") %in% names(summ))) {
 }
 ```
 
+## By boundary
+
+Study-area summaries within the exploratory polygon (primary domain) and the official project boundary at both elevation cutoffs. Values are the normals-period mean of each year's total (precipitation) or mean (everything else), averaged over the grid cells inside each boundary.
+
+```{r}
+#| label: by-boundary
+#| fig-height: 6
+#| results: asis
+tab <- region_table(summ)
+if (is.null(tab)) {
+  cat("No boundary files found on this machine. Run `source(\"R/download_study_boundaries.R\"); get_study_boundaries()`.\n")
+} else {
+  nc <- summ[[1]]$region_cells
+  print(kable_df(tab, caption = sprintf("Mean annual value, %d–%d (ppt mm/yr total; temperatures °C; VPD hPa). Grid cells: %s",
+                                        attr(tab, "years")[1], attr(tab, "years")[2],
+                                        paste(names(nc), format(nc, big.mark = ","), sep = " = ", collapse = "; "))))
+  print(plot_region_series(summ))
+}
+```
+
 ## Climatology maps
 
 ```{r}

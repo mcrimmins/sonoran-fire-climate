@@ -17,6 +17,10 @@ datasets:
 
 Download scripts and catalog pages both find data with `data_path("<key>")` (in `R/setup.R`). When data move, change `raw_dir` (the data root) or one dataset's `dir`, either in `config.yml` (shared default) or in `config_local.yml` (one machine, not in git). Nothing else changes. For ERA5, a null `dir` falls back to the older `era5: out_dir` setting.
 
+## Boundaries
+
+Every catalog map outlines the exploratory polygon (primary domain, solid black) and the official project boundary below 4000 ft (dashed orange) and below 3000 ft (dotted blue), and each page has a "By boundary" summary. The official layers come from `R/download_study_boundaries.R` (`get_study_boundaries()`); a boundary whose file isn't on the machine is left out. Helpers: `catalog_boundaries()`, `boundary_layers()`, `in_boundaries()`, `region_table()`, `plot_region_series()` in `R/catalog.R`.
+
 ## Missing data
 
 A page whose files aren't on the rendering machine shows a "Not available yet" note instead of failing, so the site still builds while downloads (e.g. ERA5) are running.

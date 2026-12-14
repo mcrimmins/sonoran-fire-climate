@@ -167,17 +167,68 @@ state_lines <- function() {
   sf::st_as_sf(maps::map("state", plot = FALSE, fill = TRUE)) |> sf::st_transform(4326)
 }
 
-# Map layers shared by every catalog map: states, study area outline, bbox extent.
-base_layers <- function(area = study_area()) {
+# ---- Boundaries drawn and summarised on every page ----------------------------------
+# Exploratory polygon (primary domain) and the official project boundary at both elevation
+# cutoffs (config.yml study_area:). Missing files are skipped. Union of each, EPSG:5070.
+.catalog_bnd <- new.env()
+catalog_boundaries <- function() {
+  if (!is.null(.catalog_bnd$b)) return(.catalog_bnd$b)
+  get <- function(...) tryCatch(study_area_sf(..., fallback = FALSE, cfg = cfg), error = function(e) NULL)
+  b <- list(Exploratory = get("exploratory"),
+            `Official <4000 ft` = get("official", 4000),
+            `Official <3000 ft` = get("official", 3000))
+  b <- Filter(Negate(is.null), b)
+  b <- lapply(b, function(a) sf::st_union(sf::st_geometry(a)))
+  .catalog_bnd$b <- b
+  b
+}
+
+# Boundary files on this machine (cache signatures change when a boundary file changes)
+boundary_files <- function() {
+  f <- c(study_area_file("exploratory", cfg = cfg),
+         vapply(c(4000, 3000), function(k) tryCatch(study_area_file("official", k, cfg = cfg),
+                                                    error = function(e) NA_character_), ""))
+  f[!is.na(f) & file.exists(f)]
+}
+
+boundary_style <- list(colour = c(Exploratory = "black", `Official <4000 ft` = "#D55E00", `Official <3000 ft` = "#0072B2"),
+                       linetype = c(Exploratory = "solid", `Official <4000 ft` = "dashed", `Official <3000 ft` = "dotted"))
+
+# Boundaries as one sf (lon/lat) with a boundary column, for maps
+boundaries_sf <- function() {
+  b <- catalog_boundaries()
+  if (length(b) == 0) return(NULL)
+  sf::st_sf(boundary = factor(names(b), levels = names(b)), geometry = do.call(c, unname(b))) |>
+    sf::st_transform(4326)
+}
+
+# Boundary outlines (linetype legend), for any map. Add after the data layers.
+boundary_layers <- function() {
+  bd <- boundaries_sf()
+  if (is.null(bd)) return(list())
+  nm <- levels(bd$boundary)
+  list(geom_sf(data = bd, aes(linetype = boundary), colour = boundary_style$colour[as.character(bd$boundary)],
+               fill = NA, linewidth = ifelse(bd$boundary == "Exploratory", 0.4, 0.75), inherit.aes = FALSE),
+       scale_linetype_manual(values = boundary_style$linetype[nm], name = "Boundary",
+                             guide = guide_legend(override.aes = list(colour = unname(boundary_style$colour[nm])))))
+}
+
+# TRUE/FALSE per feature of x for each boundary (data.frame, one column per boundary)
+in_boundaries <- function(x) {
+  b <- catalog_boundaries()
+  xp <- sf::st_transform(x, 5070)
+  as.data.frame(lapply(b, function(a) lengths(sf::st_intersects(xp, a)) > 0), check.names = FALSE)
+}
+
+# Map layers shared by every catalog map: states, study area outlines, bbox extent.
+# Add after the data layers so the extent is kept. (area is ignored; kept for old calls.)
+base_layers <- function(area = NULL) {
   b <- cfg$bbox
   st <- state_lines()
-  list(
-    if (!is.null(st)) geom_sf(data = st, fill = NA, colour = "grey55", linewidth = 0.3, inherit.aes = FALSE),
-    if (!is.null(area)) geom_sf(data = sf::st_transform(area, 4326), fill = NA, colour = "black",
-                                linewidth = 0.4, inherit.aes = FALSE),
-    coord_sf(xlim = c(b$xmin, b$xmax), ylim = c(b$ymin, b$ymax), expand = FALSE),
-    labs(x = NULL, y = NULL)
-  )
+  c(list(if (!is.null(st)) geom_sf(data = st, fill = NA, colour = "grey55", linewidth = 0.3, inherit.aes = FALSE)),
+    boundary_layers(),
+    list(coord_sf(xlim = c(b$xmin, b$xmax), ylim = c(b$ymin, b$ymax), expand = FALSE),
+         labs(x = NULL, y = NULL)))
 }
 
 # ggplot of a single-layer SpatRaster with the base layers.
@@ -229,40 +280,93 @@ area_cells <- function(r, area = study_area()) {
   terra::cells(r, v)[, "cell"] |> unique()
 }
 
-# One pass over a yearly file: daily study-area mean/min/max/NA share, and an annual
-# grid (sum for accumulations, mean otherwise) for climatology maps.
-summarise_grid_year <- function(path, year, annual = c("mean", "sum"), cells = NULL) {
+# Cell numbers of each boundary on a raster's grid (named list).
+region_cells <- function(r) {
+  lapply(catalog_boundaries(), function(a) {
+    v <- terra::vect(sf::st_transform(sf::st_sf(geometry = a), terra::crs(r)))
+    unique(terra::cells(r, v)[, "cell"])
+  })
+}
+
+# One pass over a yearly file: daily study-area mean/min/max/NA share, daily means within each
+# boundary, and an annual grid (sum for accumulations, mean otherwise) for climatology maps.
+summarise_grid_year <- function(path, year, annual = c("mean", "sum"), cells = NULL, regions = list()) {
   annual <- match.arg(annual)
   r <- terra::rast(path)
   d <- layer_dates(r, year)
   if (is.null(cells)) cells <- area_cells(r)
-  v <- as.matrix(terra::extract(r, cells))
+  all_cells <- unique(c(cells, unlist(regions)))
+  va <- as.matrix(terra::extract(r, all_cells))
+  v <- va[match(cells, all_cells), , drop = FALSE]
   daily <- data.frame(
     date = d,
     mean = colMeans(v, na.rm = TRUE),
     min = suppressWarnings(apply(v, 2, min, na.rm = TRUE)),
     max = suppressWarnings(apply(v, 2, max, na.rm = TRUE)),
     na_share = colMeans(is.na(v)))
+  by_region <- do.call(rbind, lapply(names(regions), function(nm)
+    data.frame(date = d, region = nm,
+               mean = colMeans(va[match(regions[[nm]], all_cells), , drop = FALSE], na.rm = TRUE))))
   ann <- terra::app(r, annual, na.rm = TRUE)
-  # Partial years: scale sums to a full year so maps aren't biased low (flagged in tables)
-  list(daily = daily, annual = terra::values(ann, mat = FALSE), n_layers = terra::nlyr(r))
+  list(daily = daily, by_region = by_region, annual = terra::values(ann, mat = FALSE),
+       n_layers = terra::nlyr(r))
 }
 
-# Summaries for every file of one variable, cached. Returns list(daily, annual (matrix
-# cells x years), years, template (one-layer SpatRaster, wrapped), units).
+# Summaries for every file of one variable, cached. Returns list(daily, by_region (daily means
+# within each boundary), annual (matrix cells x years), years, template, units, fun).
 summarise_grid_var <- function(key, var, inv, annual = "mean") {
   sub <- inv[inv$var == var, ]
-  catalog_cache(paste0(key, "_", var), sub$path, {
+  catalog_cache(paste0(key, "_", var, "_v2"), c(sub$path, boundary_files()), {
     r0 <- terra::rast(sub$path[1])
     cells <- area_cells(r0)
-    res <- lapply(seq_len(nrow(sub)), function(i) summarise_grid_year(sub$path[i], sub$year[i], annual, cells))
+    regions <- region_cells(r0)
+    res <- lapply(seq_len(nrow(sub)), function(i) summarise_grid_year(sub$path[i], sub$year[i], annual, cells, regions))
     list(daily = do.call(rbind, lapply(seq_along(res), function(i) cbind(year = sub$year[i], res[[i]]$daily))),
+         by_region = do.call(rbind, lapply(seq_along(res), function(i)
+           if (!is.null(res[[i]]$by_region)) cbind(year = sub$year[i], res[[i]]$by_region))),
+         region_cells = vapply(regions, length, 0L),
          annual = do.call(cbind, lapply(res, `[[`, "annual")),
          n_layers = vapply(res, `[[`, numeric(1), "n_layers"),
          years = sub$year,
+         fun = annual,
          template = terra::wrap(terra::rast(r0, nlyrs = 1)),
          units = terra::units(r0)[1])
   })
+}
+
+# Annual value (total for sums, mean otherwise) per boundary and full year, for one variable.
+region_annual <- function(s, var) {
+  if (is.null(s$by_region) || nrow(s$by_region) == 0) return(NULL)
+  s$by_region |> group_by(region, year) |>
+    summarise(v = if (identical(s$fun, "sum")) sum(mean, na.rm = TRUE) else mean(mean, na.rm = TRUE),
+              n = n(), .groups = "drop") |>
+    filter(n >= 365) |> mutate(var = var, region = factor(region, levels = names(boundary_style$colour)))
+}
+
+# Table: normals-period mean of the annual value, one row per variable, one column per boundary.
+region_table <- function(summ, years = unlist(cfg$catalog$climatology_years), digits = 2) {
+  a <- bind_rows(lapply(names(summ), function(v) region_annual(summ[[v]], v)))
+  if (nrow(a) == 0) return(NULL)
+  inside <- a |> filter(year >= years[1], year <= years[2])
+  if (nrow(inside) == 0) inside <- a
+  yrs <- range(inside$year)
+  tab <- inside |> group_by(var, region) |> summarise(v = signif(mean(v), 4), .groups = "drop") |>
+    tidyr::pivot_wider(names_from = region, values_from = v) |>
+    mutate(annual = vapply(var, function(v) if (identical(summ[[v]]$fun, "sum")) "total" else "mean", ""),
+           .after = var)
+  attr(tab, "years") <- yrs
+  tab
+}
+
+# Annual series within each boundary, one facet per variable.
+plot_region_series <- function(summ, ncol = 3) {
+  a <- bind_rows(lapply(names(summ), function(v) region_annual(summ[[v]], v)))
+  if (nrow(a) == 0) return(NULL)
+  ggplot(a, aes(year, v, colour = region)) + geom_line() + geom_point(size = 0.7) +
+    scale_colour_manual(values = boundary_style$colour, name = NULL) +
+    facet_wrap(~var, scales = "free_y", ncol = ncol) + scale_x_continuous(breaks = year_breaks) +
+    labs(x = NULL, y = NULL, title = "Annual value within each boundary (full years; totals for accumulations)") +
+    theme(legend.position = "bottom")
 }
 
 # Coverage and range checks for one variable from its summary.
@@ -324,11 +428,14 @@ plot_annual_series <- function(daily, fun = c("mean", "sum"), ylab) {
     summarise(v = if (fun == "sum") sum(mean, na.rm = TRUE) else mean(mean, na.rm = TRUE),
               n = n(), .groups = "drop")
   ggplot(a, aes(year, v)) +
-    geom_line() + geom_point(aes(shape = n < 365)) +
+    geom_line() + geom_point(aes(shape = n < 365)) + scale_x_continuous(breaks = year_breaks) +
     scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 1), labels = c("Full year", "Partial year"),
                        name = NULL) +
     labs(x = NULL, y = ylab, subtitle = paste("Study-area", if (fun == "sum") "annual total" else "annual mean"))
 }
+
+# Whole-year axis breaks (no 1995.25 labels when only a few years are on disk)
+year_breaks <- function(l) { b <- unique(round(scales::breaks_pretty()(l))); b[b >= l[1] & b <= l[2]] }
 
 # Compact table for knitr
 kable_df <- function(df, ...) knitr::kable(df, format.args = list(big.mark = ","), ...)

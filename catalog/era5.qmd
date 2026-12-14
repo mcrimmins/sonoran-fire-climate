@@ -92,7 +92,7 @@ if (!is.null(r)) {
   e <- terra::ext(terra::project(lyr, "EPSG:4326"))
   g <- ggplot(df) + geom_raster(aes(x, y, fill = value)) + scale_fill_viridis_c(name = terra::units(lyr) %||% NULL)
   if (!is.null(st)) g <- g + geom_sf(data = st, fill = NA, colour = "white", linewidth = 0.2, inherit.aes = FALSE)
-  g + coord_sf(xlim = c(e$xmin, e$xmax), ylim = c(e$ymin, e$ymax), expand = FALSE) +
+  g + boundary_layers() + coord_sf(xlim = c(e$xmin, e$xmax), ylim = c(e$ymin, e$ymax), expand = FALSE) +
     labs(x = NULL, y = NULL, title = paste0(basename(p$path), ": first field"),
          subtitle = paste(names(lyr), format(terra::time(lyr))))
 } else cat("Could not read", basename(p$path), "with terra.\n")
