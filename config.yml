@@ -25,18 +25,19 @@ default:
     urma:       { dir: "urma" }
     era5:       { dir: null }            # null = era5: out_dir below if set, else <raw_dir>/era5
 
-  # Study area polygon used by the catalog and analyses (study_area_sf() in R/setup.R).
+  # Study area polygons (study_area_sf() in R/setup.R).
+  # Primary analysis domain (Mike, 2026-12-14): the larger exploratory polygon,
+  # raw/boundaries/Sonoran_Fire_Study_Area.gpkg (Brown & Lowe Sonoran desertscrub, AZ + CA).
   # Official project boundary (project manager, 2026-12-14): EPA Level III ecoregion 81
-  # Sonoran Basin and Range, Arizona only, minus land above an elevation cutoff. Two versions
-  # exist (3000 ft and 4000 ft); the team has discussed a 3-4k ft cutoff and has not chosen.
-  # Both are downloaded by R/download_study_boundaries.R into datasets: study_area.
-  #   boundary: official      -> the official layer for elevation_cutoff_ft
-  #             exploratory   -> raw/boundaries/Sonoran_Fire_Study_Area.gpkg (Brown & Lowe,
-  #                              AZ + CA; keep for the California comparison region)
-  #   elevation_cutoff_ft: 4000 is the default only because it contains the 3000 ft area
-  #   (nothing is lost; subset later). Change it here once the team decides.
+  # Sonoran Basin and Range, Arizona only, minus land above 3000 ft or 4000 ft. Used to
+  # refine analyses (subset / mask results), not as the main domain. Both versions are
+  # downloaded by R/download_study_boundaries.R into datasets: study_area.
+  #   boundary: exploratory   -> the primary domain (default)
+  #             official      -> the official layer for elevation_cutoff_ft
+  #   elevation_cutoff_ft: which official layer study_area_sf("official") returns when no
+  #   cutoff is given. 4000 contains the 3000 ft area; pass cutoff = 3000 for the stricter one.
   study_area:
-    boundary: "official"
+    boundary: "exploratory"
     elevation_cutoff_ft: 4000
     exploratory_file: "Sonoran_Fire_Study_Area.gpkg"
     official_layers:

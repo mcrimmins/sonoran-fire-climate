@@ -17,7 +17,9 @@ catalog_header(ds)
 catalog_exit_if_missing(ds)
 ```
 
-The **official project boundary** (from the project manager, December 2026) is the Arizona part of EPA Level III ecoregion 81, *Sonoran Basin and Range*, minus land above an elevation cutoff. It comes in two versions, **below 3000 ft** and **below 4000 ft**; the team has discussed a 3000–4000 ft cutoff and has not chosen one yet. Both are downloaded by `R/download_study_boundaries.R`. The earlier **exploratory** polygon (Brown & Lowe Sonoran desertscrub, Arizona and California) is kept for the California comparison region.
+The **official project boundary** (from the project manager, December 2026) is the Arizona part of EPA Level III ecoregion 81, *Sonoran Basin and Range*, minus land above an elevation cutoff, in two versions: **below 3000 ft** and **below 4000 ft**. Both are downloaded by `R/download_study_boundaries.R`.
+
+The **primary analysis domain** stays the larger **exploratory** polygon (Brown & Lowe Sonoran desertscrub, Arizona and California). The official boundaries are used to refine analyses: subset or mask results to the official area (`study_area_sf("official", 3000)` or `study_area_sf("official", 4000)` in `R/setup.R`).
 
 ```{r}
 #| label: load
@@ -38,11 +40,11 @@ active_name <- if (is.null(active)) "none" else attr(active, "source_file")
 #| label: active
 #| results: asis
 #| echo: false
-cat("**Study area used by the catalog and analyses:** `", active_name, "` (config.yml `study_area: boundary: ",
+cat("**Primary domain used by the catalog and analyses:** `", active_name, "` (config.yml `study_area: boundary: ",
     sa$boundary, "`, `elevation_cutoff_ft: ", sa$elevation_cutoff_ft, "`).\n\n", sep = "")
-if (identical(sa$boundary, "official") && !grepl("minus", active_name))
-  cat("::: {.callout-warning}\nThe official boundary is not on this machine yet, so pages fall back to the ",
-      "exploratory polygon. Run `source(\"R/download_study_boundaries.R\"); get_study_boundaries()`.\n:::\n\n", sep = "")
+if (!any(grepl("^Official", names(b_list))))
+  cat("::: {.callout-warning}\nThe official boundaries are not on this machine yet. ",
+      "Run `source(\"R/download_study_boundaries.R\"); get_study_boundaries()`.\n:::\n\n", sep = "")
 ```
 
 ## Boundaries and the download box
@@ -102,17 +104,16 @@ if (all(c("Official, below 3000 ft", "Official, below 4000 ft") %in% names(u))) 
     "Upland's transition to semi-desert grassland and chaparral, where fine-fuel loads and fire ",
     "frequency are higher, so the choice matters most for fire counts and area burned near the ",
     "upper edge. The 3000 ft version is more fragmented (%d separate polygons against %d), because ",
-    "ranges above 3000 ft cut the lowlands into pieces. Analyses can use 4000 ft and subset to 3000 ft later ",
-    "without re-downloading anything.\n\n"),
+    "ranges above 3000 ft cut the lowlands into pieces. Refinements can be run for both cutoffs.\n\n"),
     format(round(add), big.mark = ","), 100 * add / a3,
     length(sf::st_geometry(sf::st_cast(u[["Official, below 3000 ft"]], "POLYGON"))),
     length(sf::st_geometry(sf::st_cast(u[["Official, below 4000 ft"]], "POLYGON")))))
 }
 if ("Exploratory (Brown & Lowe)" %in% names(u))
-  cat("**Official vs exploratory.** The official boundary is Arizona only; the exploratory polygon also ",
-      "covers the California Colorado Desert (the comparison region in the decision log), which the official ",
-      "layers leave out. Inside Arizona the two mostly agree; differences come from the ecoregion line vs ",
-      "the Brown & Lowe vegetation line and from the elevation cutoff.\n\n", sep = "")
+  cat("**Official vs exploratory.** The official boundary is Arizona only and mostly (about 95%) inside the ",
+      "exploratory domain (see the table above); the exploratory polygon also covers the California Colorado Desert (the comparison ",
+      "region in the decision log). Inside Arizona the two mostly agree; differences come from the ecoregion ",
+      "line vs the Brown & Lowe vegetation line and from the elevation cutoff.\n\n", sep = "")
 ```
 
 ## Map

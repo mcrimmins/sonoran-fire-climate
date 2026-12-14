@@ -51,8 +51,10 @@ data_path <- function(key, ..., cfg = load_config()) {
 }
 
 # ---- Study area -----------------------------------------------------------------
-# Which polygon is "the study area" is set in config.yml (study_area: boundary,
-# elevation_cutoff_ft). Files live in data_path("study_area"):
+# Primary analysis domain = exploratory polygon (config.yml study_area: boundary). The
+# official project boundaries refine analyses: subset or mask results with
+# study_area_sf("official", 3000) / study_area_sf("official", 4000).
+# Files live in data_path("study_area"):
 #   official:    EPA_eco_l3_Sonoran_minus<cutoff>plus.geojson  (R/download_study_boundaries.R)
 #   exploratory: study_area: exploratory_file (Brown & Lowe, AZ + CA)
 #

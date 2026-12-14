@@ -5,8 +5,8 @@
 #   <datasets: study_area>/EPA_eco_l3_Sonoran_minus4000plus.geojson
 #   <datasets: study_area>/EPA_eco_l3_Sonoran_minus<cutoff>plus_service.json  (layer metadata)
 # Saved as served, in lon/lat (EPSG:4326; the services store UTM 12N, EPSG:26912).
-# Layer URLs are in config.yml (study_area: official_layers); which one is "the" study area
-# is study_area: elevation_cutoff_ft, read by study_area_sf() in R/setup.R.
+# Layer URLs are in config.yml (study_area: official_layers). The primary analysis domain stays
+# the exploratory polygon; these layers refine analyses: study_area_sf("official", 3000|4000).
 #
 # Usage:
 #   source("R/download_study_boundaries.R")
@@ -83,7 +83,7 @@ get_study_boundaries <- function(overwrite = FALSE, cutoffs = NULL) {
       "EPA_eco_l3_Sonoran_minus<cutoff>plus.geojson = one MultiPolygon, lon/lat (EPSG:4326), as served.\n",
       "Sonoran_Fire_Study_Area.gpkg (if present) = earlier exploratory polygon: Brown & Lowe ",
       "Sonoran desertscrub (AZ Upland + Lower Colorado River), clipped to EPA L3 Sonoran + Mojave; ",
-      "covers California too (comparison region).\n",
-      "Active study area: config.yml study_area: boundary / elevation_cutoff_ft."))
+      "covers California too; primary analysis domain (Mike, 2026-12-14). Official layers refine analyses.\n",
+      "Settings: config.yml study_area: (boundary, elevation_cutoff_ft)."))
   invisible(files)
 }
