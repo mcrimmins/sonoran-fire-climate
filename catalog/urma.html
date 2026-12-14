@@ -940,25 +940,53 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_df</span>(<span class="at">caption =</span> <span class="st">"Per variable over all day files (TMP, DPT °C; winds m/s)"</span>)</span>
 <span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a><span class="fu">## Quick look</span></span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a><span class="fu">## By boundary</span></span>
 <span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: map</span></span>
-<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
-<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> ds<span class="sc">$</span>files<span class="sc">$</span>path[<span class="fu">which.max</span>(days)]</span>
-<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">sds</span>(p)</span>
-<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="st">"TMP"</span> <span class="sc">%in%</span> <span class="fu">names</span>(s)) {</span>
-<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">max</span>(s[[<span class="st">"TMP"</span>]], <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">map_raster</span>(r, <span class="fu">paste</span>(<span class="st">"Daily maximum temperature,"</span>, <span class="fu">max</span>(days), <span class="st">"(latest day on disk)"</span>), <span class="st">"°C"</span>, <span class="st">"inferno"</span>))</span>
-<span id="cb1-98"><a href="#cb1-98" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb1-100"><a href="#cb1-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb1-104"><a href="#cb1-104" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
-<span id="cb1-105"><a href="#cb1-105" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
-<span id="cb1-106"><a href="#cb1-106" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb1-107"><a href="#cb1-107" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
-<span id="cb1-108"><a href="#cb1-108" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a>Daily maximum temperature and wind, and daily minimum dewpoint, averaged over the grid cells inside each boundary, then over all days on disk.</span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: by-boundary</span></span>
+<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">catalog_boundaries</span>()</span>
+<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">length</span>(b) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a>  reg <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a>  per_day <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">lapply</span>(ds<span class="sc">$</span>files<span class="sc">$</span>path, <span class="cf">function</span>(p) <span class="fu">catalog_cache</span>(</span>
+<span id="cb1-98"><a href="#cb1-98" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste0</span>(<span class="st">"urma_regions_"</span>, <span class="fu">sub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">.nc$"</span>, <span class="st">""</span>, <span class="fu">basename</span>(p))), <span class="fu">c</span>(p, <span class="fu">boundary_files</span>()), {</span>
+<span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a>      s <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">sds</span>(p)</span>
+<span id="cb1-100"><a href="#cb1-100" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> (<span class="fu">is.null</span>(reg)) reg <span class="ot">&lt;&lt;-</span> <span class="fu">region_cells</span>(s[[<span class="dv">1</span>]])</span>
+<span id="cb1-101"><a href="#cb1-101" aria-hidden="true" tabindex="-1"></a>      daily <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">TMP =</span> <span class="st">"max"</span>, <span class="at">WIND =</span> <span class="st">"max"</span>, <span class="at">DPT =</span> <span class="st">"min"</span>)</span>
+<span id="cb1-102"><a href="#cb1-102" aria-hidden="true" tabindex="-1"></a>      <span class="fu">bind_rows</span>(<span class="fu">lapply</span>(<span class="fu">intersect</span>(<span class="fu">names</span>(daily), <span class="fu">names</span>(s)), <span class="cf">function</span>(v) {</span>
+<span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a>        x <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">app</span>(s[[v]], daily[[v]], <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-104"><a href="#cb1-104" aria-hidden="true" tabindex="-1"></a>        <span class="fu">bind_rows</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(reg), <span class="cf">function</span>(nm) <span class="fu">data.frame</span>(</span>
+<span id="cb1-105"><a href="#cb1-105" aria-hidden="true" tabindex="-1"></a>          <span class="at">day =</span> <span class="fu">sub</span>(<span class="st">"^urma_(.*)</span><span class="sc">\\</span><span class="st">.nc$"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">1"</span>, <span class="fu">basename</span>(p)), <span class="at">region =</span> nm,</span>
+<span id="cb1-106"><a href="#cb1-106" aria-hidden="true" tabindex="-1"></a>          <span class="at">var =</span> <span class="fu">paste0</span>(v, <span class="st">"_"</span>, daily[[v]]), <span class="at">value =</span> <span class="fu">mean</span>(terra<span class="sc">::</span><span class="fu">extract</span>(x, reg[[nm]])[, <span class="dv">1</span>], <span class="at">na.rm =</span> <span class="cn">TRUE</span>))))</span>
+<span id="cb1-107"><a href="#cb1-107" aria-hidden="true" tabindex="-1"></a>      }))</span>
+<span id="cb1-108"><a href="#cb1-108" aria-hidden="true" tabindex="-1"></a>    })))</span>
+<span id="cb1-109"><a href="#cb1-109" aria-hidden="true" tabindex="-1"></a>  per_day <span class="sc">|&gt;</span> <span class="fu">group_by</span>(var, region) <span class="sc">|&gt;</span> <span class="fu">summarise</span>(<span class="at">v =</span> <span class="fu">round</span>(<span class="fu">mean</span>(value, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">1</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-110"><a href="#cb1-110" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">region =</span> <span class="fu">factor</span>(region, <span class="at">levels =</span> <span class="fu">names</span>(boundary_style<span class="sc">$</span>colour))) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(region) <span class="sc">|&gt;</span></span>
+<span id="cb1-111"><a href="#cb1-111" aria-hidden="true" tabindex="-1"></a>    tidyr<span class="sc">::</span><span class="fu">pivot_wider</span>(<span class="at">names_from =</span> region, <span class="at">values_from =</span> v) <span class="sc">|&gt;</span></span>
+<span id="cb1-112"><a href="#cb1-112" aria-hidden="true" tabindex="-1"></a>    <span class="fu">kable_df</span>(<span class="at">caption =</span> <span class="fu">sprintf</span>(<span class="st">"Mean over %d day(s) on disk (°C, m/s)"</span>, <span class="fu">length</span>(<span class="fu">unique</span>(per_day<span class="sc">$</span>day))))</span>
+<span id="cb1-113"><a href="#cb1-113" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> <span class="fu">cat</span>(<span class="st">"No boundary files found on this machine.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb1-114"><a href="#cb1-114" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-115"><a href="#cb1-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-116"><a href="#cb1-116" aria-hidden="true" tabindex="-1"></a><span class="fu">## Quick look</span></span>
+<span id="cb1-117"><a href="#cb1-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-120"><a href="#cb1-120" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb1-121"><a href="#cb1-121" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: map</span></span>
+<span id="cb1-122"><a href="#cb1-122" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
+<span id="cb1-123"><a href="#cb1-123" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> ds<span class="sc">$</span>files<span class="sc">$</span>path[<span class="fu">which.max</span>(days)]</span>
+<span id="cb1-124"><a href="#cb1-124" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">sds</span>(p)</span>
+<span id="cb1-125"><a href="#cb1-125" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="st">"TMP"</span> <span class="sc">%in%</span> <span class="fu">names</span>(s)) {</span>
+<span id="cb1-126"><a href="#cb1-126" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">max</span>(s[[<span class="st">"TMP"</span>]], <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-127"><a href="#cb1-127" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">map_raster</span>(r, <span class="fu">paste</span>(<span class="st">"Daily maximum temperature,"</span>, <span class="fu">max</span>(days), <span class="st">"(latest day on disk)"</span>), <span class="st">"°C"</span>, <span class="st">"inferno"</span>))</span>
+<span id="cb1-128"><a href="#cb1-128" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-129"><a href="#cb1-129" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-130"><a href="#cb1-130" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-133"><a href="#cb1-133" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb1-134"><a href="#cb1-134" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
+<span id="cb1-135"><a href="#cb1-135" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb1-136"><a href="#cb1-136" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb1-137"><a href="#cb1-137" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
+<span id="cb1-138"><a href="#cb1-138" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

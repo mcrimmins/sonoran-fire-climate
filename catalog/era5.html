@@ -364,7 +364,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 1,246 files, 90.1 GB; newest file 2026-12-14.</p>
+<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 1,248 files, 90.2 GB; newest file 2026-12-14.</p>
 <p>One file per product, variable group and month (<code>&lt;product&gt;/&lt;year&gt;/era5_&lt;product&gt;_&lt;group&gt;_&lt;YYYY&gt;-&lt;MM&gt;.grib</code>; months split to get under the CDS request limit are saved as <code>_pNN</code> pieces). Products, domains and variables are set in <code>config.yml</code> (<code>era5: products</code>). The download is still running, so gaps below are expected until it finishes.</p>
 <section id="download-progress" class="level2">
 <h2 class="anchored" data-anchor-id="download-progress">Download progress</h2>
@@ -428,25 +428,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">instant</td>
-<td style="text-align: right;">48</td>
+<td style="text-align: right;">49</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1983-01</td>
-<td style="text-align: right;">48</td>
+<td style="text-align: left;">1983-02</td>
+<td style="text-align: right;">49</td>
 <td style="text-align: left;">3.1 GB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">8</td>
+<td style="text-align: right;">9</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">accum</td>
-<td style="text-align: right;">48</td>
+<td style="text-align: right;">49</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1983-01</td>
-<td style="text-align: right;">48</td>
+<td style="text-align: left;">1983-02</td>
+<td style="text-align: right;">49</td>
 <td style="text-align: left;">1.8 GB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">8</td>
+<td style="text-align: right;">9</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="odd">
@@ -603,7 +603,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  e <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">ext</span>(terra<span class="sc">::</span><span class="fu">project</span>(lyr, <span class="st">"EPSG:4326"</span>))</span>
 <span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  g <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df) <span class="sc">+</span> <span class="fu">geom_raster</span>(<span class="fu">aes</span>(x, y, <span class="at">fill =</span> value)) <span class="sc">+</span> <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> terra<span class="sc">::</span><span class="fu">units</span>(lyr) <span class="sc">%||%</span> <span class="cn">NULL</span>)</span>
 <span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(st)) g <span class="ot">&lt;-</span> g <span class="sc">+</span> <span class="fu">geom_sf</span>(<span class="at">data =</span> st, <span class="at">fill =</span> <span class="cn">NA</span>, <span class="at">colour =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> <span class="fl">0.2</span>, <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  g <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">xlim =</span> <span class="fu">c</span>(e<span class="sc">$</span>xmin, e<span class="sc">$</span>xmax), <span class="at">ylim =</span> <span class="fu">c</span>(e<span class="sc">$</span>ymin, e<span class="sc">$</span>ymax), <span class="at">expand =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  g <span class="sc">+</span> <span class="fu">boundary_layers</span>() <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">xlim =</span> <span class="fu">c</span>(e<span class="sc">$</span>xmin, e<span class="sc">$</span>xmax), <span class="at">ylim =</span> <span class="fu">c</span>(e<span class="sc">$</span>ymin, e<span class="sc">$</span>ymax), <span class="at">expand =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
 <span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">title =</span> <span class="fu">paste0</span>(<span class="fu">basename</span>(p<span class="sc">$</span>path), <span class="st">": first field"</span>),</span>
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>         <span class="at">subtitle =</span> <span class="fu">paste</span>(<span class="fu">names</span>(lyr), <span class="fu">format</span>(terra<span class="sc">::</span><span class="fu">time</span>(lyr))))</span>
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> <span class="fu">cat</span>(<span class="st">"Could not read"</span>, <span class="fu">basename</span>(p<span class="sc">$</span>path), <span class="st">"with terra.</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -617,7 +617,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-14 20:13 UTC from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-14 20:25 UTC from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
@@ -1246,7 +1246,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-104"><a href="#cb6-104" aria-hidden="true" tabindex="-1"></a>  e <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">ext</span>(terra<span class="sc">::</span><span class="fu">project</span>(lyr, <span class="st">"EPSG:4326"</span>))</span>
 <span id="cb6-105"><a href="#cb6-105" aria-hidden="true" tabindex="-1"></a>  g <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df) <span class="sc">+</span> <span class="fu">geom_raster</span>(<span class="fu">aes</span>(x, y, <span class="at">fill =</span> value)) <span class="sc">+</span> <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> terra<span class="sc">::</span><span class="fu">units</span>(lyr) <span class="sc">%||%</span> <span class="cn">NULL</span>)</span>
 <span id="cb6-106"><a href="#cb6-106" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(st)) g <span class="ot">&lt;-</span> g <span class="sc">+</span> <span class="fu">geom_sf</span>(<span class="at">data =</span> st, <span class="at">fill =</span> <span class="cn">NA</span>, <span class="at">colour =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> <span class="fl">0.2</span>, <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1"></a>  g <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">xlim =</span> <span class="fu">c</span>(e<span class="sc">$</span>xmin, e<span class="sc">$</span>xmax), <span class="at">ylim =</span> <span class="fu">c</span>(e<span class="sc">$</span>ymin, e<span class="sc">$</span>ymax), <span class="at">expand =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1"></a>  g <span class="sc">+</span> <span class="fu">boundary_layers</span>() <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">xlim =</span> <span class="fu">c</span>(e<span class="sc">$</span>xmin, e<span class="sc">$</span>xmax), <span class="at">ylim =</span> <span class="fu">c</span>(e<span class="sc">$</span>ymin, e<span class="sc">$</span>ymax), <span class="at">expand =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
 <span id="cb6-108"><a href="#cb6-108" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">title =</span> <span class="fu">paste0</span>(<span class="fu">basename</span>(p<span class="sc">$</span>path), <span class="st">": first field"</span>),</span>
 <span id="cb6-109"><a href="#cb6-109" aria-hidden="true" tabindex="-1"></a>         <span class="at">subtitle =</span> <span class="fu">paste</span>(<span class="fu">names</span>(lyr), <span class="fu">format</span>(terra<span class="sc">::</span><span class="fu">time</span>(lyr))))</span>
 <span id="cb6-110"><a href="#cb6-110" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> <span class="fu">cat</span>(<span class="st">"Could not read"</span>, <span class="fu">basename</span>(p<span class="sc">$</span>path), <span class="st">"with terra.</span><span class="sc">\n</span><span class="st">"</span>)</span>
