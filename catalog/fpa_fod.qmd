@@ -63,6 +63,54 @@ kable_df(data.frame(
              cause_col %||% "none")))
 ```
 
+## By boundary
+
+Fires in the exploratory polygon (primary domain) and the official project boundary at both elevation cutoffs, from all records in the download box.
+
+```{r}
+#| label: by-boundary
+fod_all$cause <- if (!is.na(cause_col)) {
+  x <- as.character(fod_all[[cause_col]])
+  ifelse(grepl("natural|lightning", x, TRUE), "Lightning/natural",
+         ifelse(grepl("human", x, TRUE) | !grepl("missing|undetermined|unknown", x, TRUE) & !is.na(x),
+                "Human", "Unknown"))
+} else "Unknown"
+fod_all$size_ac <- as.numeric(fod_all[[col("FIRE_SIZE")]])
+fod_all$year <- as.integer(fod_all[[col("FIRE_YEAR")]])
+inb <- in_boundaries(fod_all)
+if (ncol(inb) == 0) {
+  cat("No boundary files found on this machine.\n")
+} else {
+  n_years <- length(unique(fod_all$year))
+  bind_rows(lapply(names(inb), function(b) {
+    x <- sf::st_drop_geometry(fod_all)[inb[[b]], ]
+    data.frame(boundary = b, fires = nrow(x), fires_per_year = round(nrow(x) / n_years, 1),
+               pct_lightning = round(100 * mean(x$cause == "Lightning/natural")),
+               pct_human = round(100 * mean(x$cause == "Human")),
+               acres_per_year = round(sum(x$size_ac, na.rm = TRUE) / n_years),
+               fires_over_1000_ac = sum(x$size_ac > 1000, na.rm = TRUE),
+               largest_ac = round(max(c(0, x$size_ac), na.rm = TRUE)), check.names = FALSE)
+  })) |> kable_df(caption = sprintf("FPA FOD fires by boundary, %d–%d", min(fod_all$year, na.rm = TRUE), max(fod_all$year, na.rm = TRUE)))
+}
+```
+
+```{r}
+#| label: by-boundary-month
+#| fig-height: 3.5
+if (ncol(inb) > 0) {
+  bind_rows(lapply(names(inb), function(b) sf::st_drop_geometry(fod_all)[inb[[b]], ] |>
+                     mutate(boundary = b, month = as.integer(format(as.Date(.data[[col("DISCOVERY_DATE")]]), "%m"))))) |>
+    count(boundary, cause, month) |> group_by(boundary) |> mutate(share = n / sum(n)) |> ungroup() |>
+    mutate(boundary = factor(boundary, levels = names(boundary_style$colour))) |>
+    ggplot(aes(month, share, colour = boundary)) + geom_line() + facet_wrap(~cause) +
+    scale_colour_manual(values = boundary_style$colour, name = NULL) +
+    scale_x_continuous(breaks = c(1, 4, 7, 10), labels = month.abb[c(1, 4, 7, 10)]) +
+    scale_y_continuous(labels = scales::percent) +
+    labs(x = NULL, y = "Share of the boundary's fires", title = "Fire seasonality by boundary and cause") +
+    theme(legend.position = "bottom")
+}
+```
+
 ## Fires by year and cause
 
 ```{r}

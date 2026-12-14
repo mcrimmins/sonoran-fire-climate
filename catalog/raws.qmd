@@ -156,6 +156,26 @@ if (all(c("latitude", "longitude") %in% names(st))) {
 }
 ```
 
+## Stations by boundary
+
+```{r}
+#| label: by-boundary
+if (all(c("latitude", "longitude") %in% names(st)) && length(catalog_boundaries()) > 0) {
+  spts <- sf::st_as_sf(st, coords = c("longitude", "latitude"), crs = 4326)
+  inb <- in_boundaries(spts)
+  has <- wx |> group_by(station_id) |> summarise(years = sum(rows > 0), pct = sum(coalesce(hours, 0)) / sum(expected), .groups = "drop")
+  nfs <- unique(nf_files$station_id)
+  bind_rows(lapply(names(inb), function(b) {
+    ids <- st$station_id[inb[[b]]]
+    h <- has[has$station_id %in% ids, ]
+    data.frame(boundary = b, stations = length(ids), with_weather_data = sum(h$years > 0),
+               station_years_of_data = sum(h$years),
+               median_pct_hours = if (nrow(h)) round(100 * median(h$pct)) else NA,
+               with_nfdrs = sum(ids %in% nfs), check.names = FALSE)
+  })) |> kable_df(caption = "RAWS stations inside each boundary")
+} else cat("No station coordinates or boundary files on this machine.\n")
+```
+
 ## Example station
 
 ```{r}

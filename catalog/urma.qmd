@@ -73,6 +73,34 @@ per_file |> left_join(data.frame(var = names(bounds), lo = sapply(bounds, `[`, 1
   kable_df(caption = "Per variable over all day files (TMP, DPT °C; winds m/s)")
 ```
 
+## By boundary
+
+Daily maximum temperature and wind, and daily minimum dewpoint, averaged over the grid cells inside each boundary, then over all days on disk.
+
+```{r}
+#| label: by-boundary
+b <- catalog_boundaries()
+if (length(b) > 0) {
+  reg <- NULL
+  per_day <- bind_rows(lapply(ds$files$path, function(p) catalog_cache(
+    paste0("urma_regions_", sub("\\.nc$", "", basename(p))), c(p, boundary_files()), {
+      s <- terra::sds(p)
+      if (is.null(reg)) reg <<- region_cells(s[[1]])
+      daily <- list(TMP = "max", WIND = "max", DPT = "min")
+      bind_rows(lapply(intersect(names(daily), names(s)), function(v) {
+        x <- terra::app(s[[v]], daily[[v]], na.rm = TRUE)
+        bind_rows(lapply(names(reg), function(nm) data.frame(
+          day = sub("^urma_(.*)\\.nc$", "\\1", basename(p)), region = nm,
+          var = paste0(v, "_", daily[[v]]), value = mean(terra::extract(x, reg[[nm]])[, 1], na.rm = TRUE))))
+      }))
+    })))
+  per_day |> group_by(var, region) |> summarise(v = round(mean(value, na.rm = TRUE), 1), .groups = "drop") |>
+    mutate(region = factor(region, levels = names(boundary_style$colour))) |> arrange(region) |>
+    tidyr::pivot_wider(names_from = region, values_from = v) |>
+    kable_df(caption = sprintf("Mean over %d day(s) on disk (°C, m/s)", length(unique(per_day$day))))
+} else cat("No boundary files found on this machine.\n")
+```
+
 ## Quick look
 
 ```{r}
