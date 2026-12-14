@@ -332,6 +332,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/gridmet</code> (config key <code>datasets: gridmet</code>). <strong>On disk:</strong> 720 files, 4.9 GB; newest file 2026-12-11.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Boundary files missing
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Not found in <code>&lt;raw&gt;/boundaries</code> on the machine that rendered this page: Exploratory (<code>Sonoran_Fire_Study_Area.gpkg</code>). Maps leave out these outlines and “By boundary” summaries leave out these areas; study-area summaries use the whole download box. Official layers: <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>. Exploratory polygon: copy <code>Sonoran_Fire_Study_Area.gpkg</code> into that folder.</p>
+</div>
+</div>
 <p>One NetCDF per variable per year (<code>&lt;var&gt;/gridmet_&lt;var&gt;_daily_&lt;year&gt;.nc</code>), cropped to the download box on the native gridMET grid (1/24°, WGS84). Units as served: temperatures in K, VPD in kPa, RH and fuel moisture in %, ERC and BI for NFDRS fuel model G. Summaries below are for cells inside the study-area polygon.</p>
 <section id="coverage" class="level2">
 <h2 class="anchored" data-anchor-id="coverage">Coverage</h2>
@@ -670,7 +683,110 @@ Days where study-area mean fm100 &gt; fm1000: 5540 of 17,510</code></pre>
 <span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">plot_region_series</span>(summ))</span>
 <span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<p>No boundary files found on this machine. Run <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>.</p>
+<table class="caption-top table">
+<caption>Mean annual value, 1991–2020 (native units; pr and pet are annual totals in mm). Grid cells: Official &lt;4000 ft = 5,006; Official &lt;3000 ft = 4,693</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">var</th>
+<th style="text-align: left;">annual</th>
+<th style="text-align: right;">Official &lt;4000 ft</th>
+<th style="text-align: right;">Official &lt;3000 ft</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">bi</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">5.327e+01</td>
+<td style="text-align: right;">5.344e+01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">erc</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">7.346e+01</td>
+<td style="text-align: right;">7.377e+01</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fm100</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">7.776e+00</td>
+<td style="text-align: right;">7.741e+00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fm1000</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">8.273e+00</td>
+<td style="text-align: right;">8.219e+00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">pet</td>
+<td style="text-align: left;">total</td>
+<td style="text-align: right;">2.053e+03</td>
+<td style="text-align: right;">2.059e+03</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pr</td>
+<td style="text-align: left;">total</td>
+<td style="text-align: right;">2.111e+02</td>
+<td style="text-align: right;">2.026e+02</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">rmax</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">5.369e+01</td>
+<td style="text-align: right;">5.361e+01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">rmin</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">1.784e+01</td>
+<td style="text-align: right;">1.780e+01</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">sph</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">5.616e-03</td>
+<td style="text-align: right;">5.646e-03</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">srad</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">2.379e+02</td>
+<td style="text-align: right;">2.381e+02</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">th</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">1.978e+02</td>
+<td style="text-align: right;">1.974e+02</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">tmmn</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">2.868e+02</td>
+<td style="text-align: right;">2.870e+02</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">tmmx</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">3.028e+02</td>
+<td style="text-align: right;">3.030e+02</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">vpd</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">2.337e+00</td>
+<td style="text-align: right;">2.364e+00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">vs</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">3.095e+00</td>
+<td style="text-align: right;">3.071e+00</td>
+</tr>
+</tbody>
+</table>
+<p><img src="gridmet_files/figure-html/by-boundary-1.png" class="img-fluid" width="672"></p>
 </section>
 <section id="climatology-maps" class="level2">
 <h2 class="anchored" data-anchor-id="climatology-maps">Climatology maps</h2>
@@ -770,7 +886,7 @@ Days where study-area mean fm100 &gt; fm1000: 5540 of 17,510</code></pre>
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-14 20:56 UTC from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-14 14:48 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

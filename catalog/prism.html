@@ -329,6 +329,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/prism_4km_daily</code> (config key <code>datasets: prism</code>). <strong>On disk:</strong> 270 files, 4.6 GB; newest file 2026-12-14.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Boundary files missing
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Not found in <code>&lt;raw&gt;/boundaries</code> on the machine that rendered this page: Exploratory (<code>Sonoran_Fire_Study_Area.gpkg</code>). Maps leave out these outlines and “By boundary” summaries leave out these areas; study-area summaries use the whole download box. Official layers: <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>. Exploratory polygon: copy <code>Sonoran_Fire_Study_Area.gpkg</code> into that folder.</p>
+</div>
+</div>
 <p>One NetCDF per element per year (<code>&lt;element&gt;/prism_&lt;element&gt;_4km_daily_&lt;year&gt;.nc</code>), cropped to the download box, native PRISM grid (NAD83 lon/lat). Summaries below are for cells inside the study-area polygon.</p>
 <section id="coverage" class="level2">
 <h2 class="anchored" data-anchor-id="coverage">Coverage</h2>
@@ -539,7 +552,56 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">plot_region_series</span>(summ))</span>
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<p>No boundary files found on this machine. Run <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>.</p>
+<table class="caption-top table">
+<caption>Mean annual value, 1991–2020 (ppt mm/yr total; temperatures °C; VPD hPa). Grid cells: Official &lt;4000 ft = 4,994; Official &lt;3000 ft = 4,690</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">var</th>
+<th style="text-align: left;">annual</th>
+<th style="text-align: right;">Official &lt;4000 ft</th>
+<th style="text-align: right;">Official &lt;3000 ft</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ppt</td>
+<td style="text-align: left;">total</td>
+<td style="text-align: right;">203.900</td>
+<td style="text-align: right;">195.700</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">tdmean</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">2.884</td>
+<td style="text-align: right;">3.012</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">tmax</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">29.420</td>
+<td style="text-align: right;">29.600</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">tmin</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">13.690</td>
+<td style="text-align: right;">13.820</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">vpdmax</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">37.690</td>
+<td style="text-align: right;">38.080</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">vpdmin</td>
+<td style="text-align: left;">mean</td>
+<td style="text-align: right;">8.517</td>
+<td style="text-align: right;">8.592</td>
+</tr>
+</tbody>
+</table>
+<p><img src="prism_files/figure-html/by-boundary-1.png" class="img-fluid" width="672"></p>
 </section>
 <section id="climatology-maps" class="level2">
 <h2 class="anchored" data-anchor-id="climatology-maps">Climatology maps</h2>
@@ -690,7 +752,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-14 21:05 UTC from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-14 14:58 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

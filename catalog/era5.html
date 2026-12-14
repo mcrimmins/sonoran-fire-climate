@@ -364,7 +364,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 1,248 files, 90.2 GB; newest file 2026-12-14.</p>
+<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 1,253 files, 90.4 GB; newest file 2026-12-14.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Boundary files missing
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Not found in <code>&lt;raw&gt;/boundaries</code> on the machine that rendered this page: Exploratory (<code>Sonoran_Fire_Study_Area.gpkg</code>). Maps leave out these outlines and “By boundary” summaries leave out these areas; study-area summaries use the whole download box. Official layers: <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>. Exploratory polygon: copy <code>Sonoran_Fire_Study_Area.gpkg</code> into that folder.</p>
+</div>
+</div>
 <p>One file per product, variable group and month (<code>&lt;product&gt;/&lt;year&gt;/era5_&lt;product&gt;_&lt;group&gt;_&lt;YYYY&gt;-&lt;MM&gt;.grib</code>; months split to get under the CDS request limit are saved as <code>_pNN</code> pieces). Products, domains and variables are set in <code>config.yml</code> (<code>era5: products</code>). The download is still running, so gaps below are expected until it finishes.</p>
 <section id="download-progress" class="level2">
 <h2 class="anchored" data-anchor-id="download-progress">Download progress</h2>
@@ -428,11 +441,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">instant</td>
-<td style="text-align: right;">49</td>
+<td style="text-align: right;">52</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1983-02</td>
-<td style="text-align: right;">49</td>
-<td style="text-align: left;">3.1 GB</td>
+<td style="text-align: left;">1983-05</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: left;">3.3 GB</td>
 <td style="text-align: right;">575</td>
 <td style="text-align: right;">9</td>
 <td style="text-align: left;">FALSE</td>
@@ -440,11 +453,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">accum</td>
-<td style="text-align: right;">49</td>
+<td style="text-align: right;">51</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1983-02</td>
-<td style="text-align: right;">49</td>
-<td style="text-align: left;">1.8 GB</td>
+<td style="text-align: left;">1983-04</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: left;">1.9 GB</td>
 <td style="text-align: right;">575</td>
 <td style="text-align: right;">9</td>
 <td style="text-align: left;">FALSE</td>
@@ -617,7 +630,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-14 20:25 UTC from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-14 14:16 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
