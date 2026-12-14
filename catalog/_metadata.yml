@@ -1,0 +1,4 @@
+# Catalog pages always re-run on every render (never served from Quarto's freeze), so the
+# published pages match the data on disk. Slow steps are cached in R/catalog.R instead.
+execute:
+  freeze: false
