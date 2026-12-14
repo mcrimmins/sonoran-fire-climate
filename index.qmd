@@ -1,6 +1,11 @@
 ---
 title: "Sonoran Desert fire–climate study: lab book"
+engine: knitr
+execute:
+  freeze: false   # re-run on every render so the "last updated" time is current
 ---
+
+*Last updated `r format(Sys.time(), "%Y-%m-%d %H:%M", tz = "America/Phoenix")` MST*
 
 Running record of analyses for the ABOR Fire in the Sonoran wildfire–climate component (Crimmins, Meko).
 

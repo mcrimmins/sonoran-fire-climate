@@ -19,7 +19,7 @@ Download scripts and catalog pages both find data with `data_path("<key>")` (in 
 
 ## Boundaries
 
-Every catalog map outlines the exploratory polygon (primary domain, solid black) and the official project boundary below 4000 ft (dashed orange) and below 3000 ft (dotted blue), and each page has a "By boundary" summary. The official layers come from `R/download_study_boundaries.R` (`get_study_boundaries()`); a boundary whose file isn't on the machine is left out. Helpers: `catalog_boundaries()`, `boundary_layers()`, `in_boundaries()`, `region_table()`, `plot_region_series()` in `R/catalog.R`.
+Every catalog map outlines the exploratory polygon (primary domain, solid black) and the official project boundary below 4000 ft (dashed orange) and below 3000 ft (dotted blue), and each page has a "By boundary" summary. The official layers come from `R/download_study_boundaries.R` (`get_study_boundaries()`); a boundary whose file isn't on the machine is left out, and every page shows a "Boundary files missing" warning naming it. The exploratory polygon (`Sonoran_Fire_Study_Area.gpkg`) is not downloaded by any script: copy it into the `datasets: study_area` folder on each machine. Helpers: `catalog_boundaries()`, `boundary_layers()`, `in_boundaries()`, `region_table()`, `plot_region_series()` in `R/catalog.R`.
 
 ## Missing data
 
@@ -35,7 +35,7 @@ git pull
 tools/publish_site.sh
 ```
 
-The script re-runs the catalog pages (so they pick up new downloads), renders the rest of the site (other pages reuse their last results unless their code changed: Quarto "freeze"), and publishes. Slow summaries are cached in `<processed_dir>/catalog_cache/` and redone only for files that changed, so after the first run a refresh takes minutes.
+The script renders the site and publishes it. Catalog pages and the home page always re-run (`catalog/_metadata.yml` turns Quarto's "freeze" off for them), so they show the data on disk; analysis pages reuse their last results unless their code changed. Slow summaries are cached in `<processed_dir>/catalog_cache/` and redone only for files that changed, so after the first run a refresh takes minutes.
 
 **One-time setup**
 

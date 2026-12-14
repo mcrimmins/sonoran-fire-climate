@@ -102,6 +102,7 @@ catalog_header <- function(ds) {
         "; newest file ", format(max(ds$files$mtime), "%Y-%m-%d"), ".", sep = "")
   }
   cat("\n\n")
+  boundary_notice()
   if (!ds$available) {
     cat("::: {.callout-warning}\n## Not available yet\n\nNo files were found for this dataset on the ",
         "machine that rendered this page (", format(Sys.Date()), "). Either it is still ",
@@ -117,10 +118,30 @@ catalog_exit_if_missing <- function(ds) {
   invisible(ds$available)
 }
 
+# Time stamps in the project's local time (Arizona, MST all year)
+local_time <- function(t = Sys.time()) paste(format(t, "%Y-%m-%d %H:%M", tz = "America/Phoenix"), "MST")
+
 # Rendered-on line for the page foot (results: asis)
 catalog_footer <- function() {
-  cat("\n\n---\n\n*Rendered ", format(Sys.time(), "%Y-%m-%d %H:%M %Z"), " from the data on the ",
-      "project server. To refresh after new downloads, see [Data catalog: how it works](../docs/data_catalog.md).*\n", sep = "")
+  cat("\n\n---\n\n*Rendered ", local_time(), " from the data on the project server. ",
+      "To refresh after new downloads, see [Data catalog: how it works](../docs/data_catalog.md).*\n", sep = "")
+}
+
+# Warning callout when boundary files are missing on the rendering machine (results: asis).
+# Called by catalog_header(), so every page says so instead of silently drawing fewer outlines.
+boundary_notice <- function() {
+  want <- c(Exploratory = tryCatch(study_area_file("exploratory", cfg = cfg), error = function(e) NA),
+            `Official <4000 ft` = tryCatch(official_boundary_file(4000, cfg), error = function(e) NA),
+            `Official <3000 ft` = tryCatch(official_boundary_file(3000, cfg), error = function(e) NA))
+  miss <- want[is.na(want) | !file.exists(want)]
+  if (length(miss) == 0) return(invisible(NULL))
+  cat("::: {.callout-warning}\n## Boundary files missing\n\nNot found in `", shown_dir("study_area"),
+      "` on the machine that rendered this page: ",
+      paste0(names(miss), " (`", basename(ifelse(is.na(miss), "?", miss)), "`)", collapse = ", "),
+      ". Maps leave out these outlines and \"By boundary\" summaries leave out these areas",
+      if ("Exploratory" %in% names(miss)) "; study-area summaries use the whole download box" else "",
+      ". Official layers: `source(\"R/download_study_boundaries.R\"); get_study_boundaries()`. ",
+      "Exploratory polygon: copy `", basename(want[["Exploratory"]]), "` into that folder.\n:::\n\n", sep = "")
 }
 
 # ---- Cache ------------------------------------------------------------------------

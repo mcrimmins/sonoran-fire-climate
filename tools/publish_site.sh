@@ -20,8 +20,8 @@ fi
 if [[ "${1:-}" == "--all" ]]; then
   rm -rf _freeze && quarto render           # every page re-runs its code
 else
-  quarto render catalog/                      # catalog pages always re-run (picks up new data)
-  quarto render                               # other pages reuse frozen results unless their code changed
+  quarto render    # catalog pages and the home page always re-run (catalog/_metadata.yml);
+                   # analyses reuse frozen results unless their code changed
 fi
 quarto publish gh-pages --no-render --no-prompt --no-browser
 echo "Published: https://mcrimmins.github.io/sonoran-fire-climate/"

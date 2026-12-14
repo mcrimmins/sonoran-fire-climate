@@ -2,12 +2,21 @@
 title: "Data catalog"
 ---
 
+*Last updated `r format(Sys.time(), "%Y-%m-%d %H:%M", tz = "America/Phoenix")` MST*
+
 What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in [Data catalog: how it works](../docs/data_catalog.md).
 
 ```{r}
 #| label: setup
 #| include: false
 source(here::here("R/catalog.R"))
+```
+
+```{r}
+#| label: boundaries
+#| echo: false
+#| results: asis
+boundary_notice()
 ```
 
 ```{r}
