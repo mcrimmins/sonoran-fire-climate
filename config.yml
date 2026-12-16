@@ -26,7 +26,8 @@ default:
     raws:       { dir: "raws" }          # hourly/, nfdrs/, stations.csv
     urma:       { dir: "urma" }
     era5:       { dir: null }            # null = era5: out_dir below if set, else <raw_dir>/era5
-    rap:        { dir: "rap" }           # ~26 GB for 1986-2025 (exploratory domain); ~90 GB with domain: bbox
+    rap:        { dir: "rap" }           # ~26 GB for 1986-2025 (exploratory domain); ~90 GB with domain: bbox.
+                                         # nimbus: put it on the Seagate in config_local.yml (see docs/data_catalog.md)
     rap_4km:    { dir: "rap_4km", in: processed }   # RAP on the PRISM 4 km grid (convenience copy)
 
   # Study area polygons (study_area_sf() in R/setup.R).

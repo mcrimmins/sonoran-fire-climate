@@ -36,6 +36,7 @@
 #   production16day/rap_16day_cells.gpkg     the polygons queried (feature_id, kind, area_km2)
 #   production16day/parts/<feature_id>.csv   one API answer per polygon (resume cache)
 #   production16day/rap_production16day.csv  all polygons: feature_id, date, year, doy, AFG, PFG, HER
+#   tmp/                                      terra scratch files (safe to delete between runs)
 #   remote_files.csv                          Last-Modified and size of each remote file used
 #   download_log.txt, README.md
 # and in datasets: rap_4km (processed), a convenience copy on the PRISM 4 km grid:
@@ -45,6 +46,10 @@
 # RAP updates old years now and then (2024-2025 production was revised 2026-10-01). Run
 # rap_check_updates() to list years whose remote file is newer than ours; get_rap_annual(update = TRUE)
 # re-reads them.
+#
+# Where files go: data_path("rap") = <raw_dir>/rap unless datasets: rap: dir says otherwise. On
+# nimbus put it on the Seagate in config_local.yml (under default: datasets:):
+#     rap: { dir: "/mnt/seagate/sonoran-fire-climate/rap" }
 #
 # Usage (on nimbus; the cloud sandbox can't reach the RAP hosts):
 #   source("R/download_rap.R")
@@ -66,6 +71,15 @@ rap_products <- list(
   production = list(remote = "vegetation-biomass", bands = c("AFG", "PFG"),
                     datatype = "INT2U", nodata = 65535, units = "lbs/acre")
 )
+
+# terra's temporary files go next to the data, not to /tmp (a small RAM disk on nimbus):
+# masking and 4 km aggregation write full-size intermediate rasters.
+rap_terra_tmp <- function(cfg = load_config()) {
+  d <- data_path("rap", "tmp", cfg = cfg)
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
+  terra::terraOptions(tempdir = d, progress = 0)
+  invisible(d)
+}
 
 rap_cfg <- function(cfg = load_config()) {
   r <- cfg$rap %||% list()
@@ -176,6 +190,7 @@ get_rap_year <- function(product, year, overwrite = FALSE, cfg = load_config()) 
   info <- rap_remote_info(url)
   if (is.na(info$size)) stop("RAP ", product, " ", year, " not found at ", url)
   rap_gdal_config()
+  rap_terra_tmp(cfg)
   dom <- rap_domain(cfg, rc)
   w <- dom$window
   tmp <- tempfile(sprintf("rap_%s_%d_", product, year), tmpdir = dirname(out), fileext = ".tif")
@@ -388,6 +403,8 @@ rap_prism_template <- function(cfg = load_config()) {
 # Mean of valid 30 m pixels per PRISM cell, plus valid_frac. WGS84 and NAD83 differ by ~1 m
 # here, far below 30 m, so the 30 m data are treated as on the PRISM datum.
 build_rap_4km <- function(products = c("cover", "production"), overwrite = FALSE, cfg = load_config()) {
+  rap_terra_tmp(cfg)
+  on.exit(terra::tmpFiles(current = TRUE, remove = TRUE), add = TRUE)
   tmpl <- rap_prism_template(cfg)
   out_dir <- data_path("rap_4km", cfg = cfg)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
