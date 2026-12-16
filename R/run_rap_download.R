@@ -3,7 +3,7 @@
 #   Rscript R/run_rap_download.R test               # cover + production for 2024 only (~0.7 GB)
 #   Rscript R/run_rap_download.R annual             # cover + production, 1986-last year (~26 GB)
 #   Rscript R/run_rap_download.R annual 2000 2010   # a year range
-#   Rscript R/run_rap_download.R 16day              # 16-day production polygon means (API, ~30 min)
+#   Rscript R/run_rap_download.R 16day              # 16-day production polygon means (API, ~30 min) + 0.25 deg map stacks
 #   Rscript R/run_rap_download.R 4km                # PRISM 4 km convenience copy of what is on disk
 #   Rscript R/run_rap_download.R update             # re-read years RAP revised on the server
 #   Rscript R/run_rap_download.R all                # annual, then 16day, then 4km
@@ -36,7 +36,7 @@ tryCatch({
     test = get_rap_annual(years = 2024),
     annual = get_rap_annual(years = years),
     update = get_rap_annual(years = years, update = TRUE),
-    `16day` = get_rap_16day(),
+    `16day` = { get_rap_16day(); build_rap_16day_grid() },
     `4km` = build_rap_4km())
 }, error = function(e) {
   rap_log("STOPPED: ", conditionMessage(e))

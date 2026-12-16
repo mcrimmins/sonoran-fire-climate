@@ -29,6 +29,7 @@ default:
     rap:        { dir: "rap" }           # ~26 GB for 1986-2025 (exploratory domain); ~90 GB with domain: bbox.
                                          # nimbus: put it on the Seagate in config_local.yml (see docs/data_catalog.md)
     rap_4km:    { dir: "rap_4km", in: processed }   # RAP on the PRISM 4 km grid (convenience copy)
+    rap_16day_grid: { dir: "rap_16day_grid", in: processed }   # 16-day production map stacks, 0.25 deg
 
   # Study area polygons (study_area_sf() in R/setup.R).
   # Primary analysis domain (Mike, 2026-12-14): the larger exploratory polygon,

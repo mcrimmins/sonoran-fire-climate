@@ -36,6 +36,8 @@
 #   production16day/rap_16day_cells.gpkg     the polygons queried (feature_id, kind, area_km2)
 #   production16day/parts/<feature_id>.csv   one API answer per polygon (resume cache)
 #   production16day/rap_production16day.csv  all polygons: feature_id, date, year, doy, AFG, PFG, HER
+# and in datasets: rap_16day_grid (processed), the cell series as map stacks (build_rap_16day_grid()):
+#   rap_production16day_<afg|pfg|her>_0.25deg.nc   one layer per 16-day period
 #   tmp/                                      terra scratch files (safe to delete between runs)
 #   remote_files.csv                          Last-Modified and size of each remote file used
 #   download_log.txt, README.md
@@ -56,6 +58,7 @@
 #   get_rap_annual("cover", 2024)            # one year, quick test (~0.35 GB)
 #   get_rap_annual(c("cover", "production")) # all years
 #   get_rap_16day()                          # 16-day polygon means
+#   build_rap_16day_grid()                   # ... as 0.25 deg map stacks (NetCDF)
 #   build_rap_4km()                          # PRISM-grid convenience copy
 # Headless: Rscript R/run_rap_download.R (see that file).
 
@@ -385,6 +388,43 @@ get_rap_16day <- function(overwrite = FALSE, cfg = load_config()) {
   rap_write_readme(cfg)
   if (length(failed)) stop(length(failed), " polygons failed; run get_rap_16day() again to retry them")
   invisible(all)
+}
+
+# 16-day production as map stacks: one NetCDF per variable (AFG, PFG, HER) on the cells_deg grid,
+# one layer per 16-day period (time = period date). Cells that are only partly inside the
+# exploratory polygon hold the mean of the part inside. Written to datasets: rap_16day_grid
+# (processed). Cell values only: no interpolation between cells.
+build_rap_16day_grid <- function(cfg = load_config()) {
+  rc <- rap_cfg(cfg)
+  f <- data_path("rap", "production16day", "rap_production16day.csv", cfg = cfg)
+  if (!file.exists(f)) stop("Run get_rap_16day() first")
+  d <- utils::read.csv(f, stringsAsFactors = FALSE)
+  d <- d[grepl("^c", d$feature_id), ]
+  ll <- do.call(rbind, strsplit(sub("^c", "", d$feature_id), "_"))
+  d$x <- as.numeric(ll[, 1]) + rc$cells_deg / 2
+  d$y <- as.numeric(ll[, 2]) + rc$cells_deg / 2
+  b <- cfg$bbox
+  g <- terra::rast(xmin = b$xmin, xmax = b$xmax, ymin = b$ymin, ymax = b$ymax,
+                   resolution = rc$cells_deg, crs = "EPSG:4326")
+  dates <- sort(unique(as.Date(d$date)))
+  cell <- terra::cellFromXY(g, cbind(d$x, d$y))
+  ti <- match(as.Date(d$date), dates)
+  out_dir <- data_path("rap_16day_grid", cfg = cfg)
+  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+  for (v in c("AFG", "PFG", "HER")) {
+    m <- matrix(NA_real_, terra::ncell(g), length(dates))
+    m[cbind(cell, ti)] <- d[[v]]
+    r <- terra::rast(g, nlyrs = length(dates))
+    terra::values(r) <- m
+    terra::time(r) <- dates
+    names(r) <- paste0(v, "_", format(dates))
+    terra::units(r) <- "lbs/acre"
+    out <- file.path(out_dir, sprintf("rap_production16day_%s_%sdeg.nc", tolower(v), rc$cells_deg))
+    terra::writeCDF(r, out, varname = v, unit = "lbs/acre", overwrite = TRUE, compression = 5,
+                    longname = paste("RAP v3 16-day production,", v, "(area mean of cell inside the exploratory polygon)"))
+    rap_log("16-day grid: ", basename(out), " (", length(dates), " periods)")
+  }
+  invisible(out_dir)
 }
 
 # ---- PRISM 4 km convenience copy -------------------------------------------------------
