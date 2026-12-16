@@ -93,6 +93,20 @@ Curing is a fuel property, so we only derive simple timing indices from publishe
 
 The 16-day production on the PRISM grid comes from an Earth Engine export (`R/export_rap16day_gee.R`). The 0.25° API cells (`R/download_rap.R`) are enough for subregion-level testing.
 
+## Fire event summaries
+
+A storytelling product for managers: for a chosen fire, one page that walks from the multi-year climate setup down to the hour-by-hour weather through the event, with time series and maps at each scale.
+
+| Window | Story it tells | Data |
+|---|---|---|
+| Years to seasons before | Wet periods and fine-fuel build-up, drought and curing | PRISM (precipitation, SPI/SPEI percentiles), gridMET (VPD, ERC), RAP annual and 16-day production and cover |
+| Weeks to days before | Drying, the synoptic setup, moisture or wind events | gridMET, ERA5 synoptic maps and type sequence (rung 5e) |
+| Ignition through growth | Wind, RH, temperature and lightning on ignition and big-growth days | RAWS and URMA hourly, GOES GLM, fire perimeters/progression where available |
+
+Each panel is shown against its climatology (percentile or anomaly), so it reads as "how unusual was this?". It draws on rungs 1, 2 and 5e and is built from one reusable template.
+
+**Path:** prototype on one well-known fire as a Quarto page on the project site; refine the template across a few fires (lightning and human, large and small); then condense to 1–2 page infographic fact sheets for managers.
+
 ## How rungs map to products
 
 | Horizon | Lead time | Main rungs | Possible product |
@@ -100,6 +114,7 @@ The 16-day production on the PRISM grid comes from an Earth Engine export (`R/ex
 | Plan | Years to seasons | 1, 2, 3, 5a, 5b | Seasonal risk outlook from antecedent precipitation and pathway type |
 | Mitigate | Months to weeks | 2, 3, 4, 5d, 5e | Pre-season indicator tracking (precipitation accumulation, VPD, ERC) |
 | Respond | Days to hours | 2, 5c, 5d, 5e | Fire-day weather thresholds and fire-favorable synoptic types by season and cause |
+| All (after-action, briefings) | Years to hours, per fire | 1, 2, 5e | Fire event summaries: web page, then 1–2 page fact sheet |
 
 ## Open questions
 
@@ -108,6 +123,7 @@ The 16-day production on the PRISM grid comes from an Earth Engine export (`R/ex
 - Which drought indices and accumulation windows enter rungs 2–3, and one baseline period for all?
 - How to treat FOD reporting changes and the shorter record of some inputs (e.g., RCMAP-EAG, GLM)?
 - Hindcast design for skill scores: which years held out, which reference forecast?
+- Fire event summaries: which fire to prototype first, and which panels a manager actually needs on a 1–2 page fact sheet?
 - Synoptic typing: which fields, domain size, daily or 6-hourly, number of types, and whether to type the whole year or each season separately?
 - Where seasonal climate forecasts and CMIP6 scenarios plug in (applying rung 3 relationships to forecasts or projections).
 - Curing: which proxy (production-based or weather-based) holds up, and is a 16-day step fine enough for spring curing?
