@@ -28,7 +28,12 @@
 #     about 0.35 GB (cover) + 0.3 GB (production) per year, ~26 GB for 1986-2025.
 #   bbox: the whole download box (config.yml bbox), no mask. About 1.2 + 1.1 GB per year,
 #     ~90 GB for 1986-2025. Put datasets: rap on a big disk (e.g. the Seagate) for this.
+#   The exploratory polygon must be on the machine (datasets: study_area; no script downloads
+#   it); without it the script stops rather than read the whole box.
 # Pixels are copied, never resampled (same 30 m grid as RAP).
+# Speed: rap: workers product-years are read at once (separate R processes), each fetching
+# tiles in parallel (rap: gdal_threads). A file on disk that covers a different area (e.g.
+# made with other settings) is read again.
 #
 # Files, in datasets: rap (raw):
 #   cover/rap_cover_v3_<year>.tif            6 bands, uint8, nodata 255
@@ -95,6 +100,9 @@ rap_cfg <- function(cfg = load_config()) {
   r$cells_deg <- r$cells_deg %||% 0.25
   r$api_pause_seconds <- r$api_pause_seconds %||% 1
   r$retries <- r$retries %||% 4
+  r$workers <- r$workers %||% 4
+  r$gdal_threads <- r$gdal_threads %||% 8
+  r$gdal_cache_mb <- r$gdal_cache_mb %||% 1024
   r
 }
 
@@ -133,17 +141,25 @@ rap_remote_info <- function(url) {
   list(size = as.numeric(get("Content-Length")), modified = get("Last-Modified"))
 }
 
-# GDAL settings for reading big remote GeoTIFFs over HTTP
-rap_gdal_config <- function() {
-  Sys.setenv(GDAL_DISABLE_READDIR_ON_OPEN = "EMPTY_DIR",
-             CPL_VSIL_CURL_ALLOWED_EXTENSIONS = ".tif",
-             GDAL_HTTP_MULTIRANGE = "YES",
-             GDAL_HTTP_MERGE_CONSECUTIVE_RANGES = "YES",
-             GDAL_HTTP_MAX_RETRY = "5",
-             GDAL_HTTP_RETRY_DELAY = "15",
-             GDAL_HTTP_TIMEOUT = "300",
-             VSI_CACHE = "TRUE", VSI_CACHE_SIZE = "100000000")
+# GDAL settings for reading big remote GeoTIFFs over HTTP. Speed comes from fetching many tiles
+# at once: GDAL_NUM_THREADS lets the GTiff driver request and decode the tiles of each chunk in
+# parallel (GDAL >= 3.6), and a large block cache means each chunk covers many tile rows.
+rap_gdal_options <- function(rc = rap_cfg()) {
+  c(GDAL_DISABLE_READDIR_ON_OPEN = "EMPTY_DIR",
+    CPL_VSIL_CURL_ALLOWED_EXTENSIONS = ".tif",
+    GDAL_HTTP_MULTIRANGE = "YES",
+    GDAL_HTTP_MERGE_CONSECUTIVE_RANGES = "YES",
+    GDAL_HTTP_MULTIPLEX = "YES",
+    GDAL_HTTP_VERSION = "2",
+    GDAL_NUM_THREADS = as.character(rc$gdal_threads),
+    GDAL_CACHEMAX = as.character(rc$gdal_cache_mb),
+    CPL_VSIL_CURL_CHUNK_SIZE = "1048576",
+    GDAL_HTTP_MAX_RETRY = "5",
+    GDAL_HTTP_RETRY_DELAY = "15",
+    GDAL_HTTP_TIMEOUT = "300",
+    VSI_CACHE = "TRUE", VSI_CACHE_SIZE = "100000000")
 }
+rap_gdal_config <- function(rc = rap_cfg()) do.call(Sys.setenv, as.list(rap_gdal_options(rc)))
 
 # Mask polygon (EPSG:4326) and read window for the configured domain.
 rap_domain <- function(cfg = load_config(), rc = rap_cfg(cfg)) {
@@ -152,9 +168,9 @@ rap_domain <- function(cfg = load_config(), rc = rap_cfg(cfg)) {
   if (identical(rc$domain, "bbox")) return(list(window = box, mask = NULL, label = "download box"))
   a <- study_area_sf("exploratory", cfg = cfg)
   if (is.null(a)) {
-    warning("Exploratory polygon not found; reading the whole download box (rap: domain bbox)",
-            call. = FALSE)
-    return(list(window = box, mask = NULL, label = "download box (exploratory polygon missing)"))
+    stop("Exploratory polygon not found: ", study_area_file("exploratory", cfg = cfg),
+         "\nCopy Sonoran_Fire_Study_Area.gpkg there (no script downloads it), or set rap: domain: bbox ",
+         "to read the whole download box.", call. = FALSE)
   }
   m <- sf::st_union(a)
   if (rc$buffer_km > 0) m <- sf::st_buffer(m, rc$buffer_km * 1000)
@@ -187,14 +203,16 @@ get_rap_year <- function(product, year, overwrite = FALSE, cfg = load_config()) 
   p <- rap_products[[product]]
   if (is.null(p)) stop("product must be one of: ", paste(names(rap_products), collapse = ", "))
   out <- rap_file(product, year, cfg)
-  if (file.exists(out) && !overwrite) return(invisible(out))
+  dom <- rap_domain(cfg, rc)
+  if (file.exists(out) && !overwrite) {
+    if (rap_file_matches(out, dom$window)) return(invisible(list(out = out)))
+    rap_log(product, " ", year, ": file on disk covers a different area (old settings); reading again")
+  }
   dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
   url <- rap_url(product, year, rc)
   info <- rap_remote_info(url)
   if (is.na(info$size)) stop("RAP ", product, " ", year, " not found at ", url)
-  rap_gdal_config()
   rap_terra_tmp(cfg)
-  dom <- rap_domain(cfg, rc)
   w <- dom$window
   tmp <- tempfile(sprintf("rap_%s_%d_", product, year), tmpdir = dirname(out), fileext = ".tif")
   on.exit(unlink(tmp), add = TRUE)
@@ -208,7 +226,8 @@ get_rap_year <- function(product, year, overwrite = FALSE, cfg = load_config()) 
       sf::gdal_utils("translate", source = src, destination = tmp,
                      options = c("-projwin", w[["xmin"]], w[["ymax"]], w[["xmax"]], w[["ymin"]],
                                  "-co", "COMPRESS=DEFLATE", "-co", "PREDICTOR=2", "-co", "TILED=YES",
-                                 "-co", "BIGTIFF=IF_SAFER"))
+                                 "-co", "BIGTIFF=IF_SAFER", "-co", "NUM_THREADS=ALL_CPUS"),
+                     config_options = rap_gdal_options(rc))
       # gdal_utils only warns on some read failures, so check for the file
       if (!file.exists(tmp) || file.size(tmp) == 0) stop("GDAL wrote no file")
       TRUE
@@ -229,10 +248,18 @@ get_rap_year <- function(product, year, overwrite = FALSE, cfg = load_config()) 
     terra::mask(r, terra::vect(dom$mask), filename = part, overwrite = TRUE, wopt = wopt)
   }
   file.rename(part, out)
-  rap_remote_log(product, year, url, info, cfg)
   rap_log(sprintf("%s %d: %.2f GB in %.1f min (%s)", product, year, file.size(out) / 2^30,
                   as.numeric(difftime(Sys.time(), t0, units = "mins")), dom$label))
-  invisible(out)
+  invisible(list(out = out, product = product, year = year, url = url, info = info))
+}
+
+# TRUE if a finished file covers the expected read window (within 2 of its pixels)
+rap_file_matches <- function(f, window) {
+  r <- tryCatch(terra::rast(f), error = function(e) NULL)
+  if (is.null(r)) return(FALSE)
+  e <- as.vector(terra::ext(r))
+  tol <- 2 * max(terra::res(r))
+  all(abs(e - c(window[["xmin"]], window[["xmax"]], window[["ymin"]], window[["ymax"]])) < tol)
 }
 
 # All years of one or more products. Resumable (finished years are skipped).
@@ -242,11 +269,47 @@ get_rap_annual <- function(products = c("cover", "production"), years = NULL, up
   rc <- rap_cfg(cfg)
   years <- years %||% seq(rc$start_year, rap_last_year(rc))
   redo <- if (update) rap_check_updates(cfg) else NULL
-  for (pr in products) for (y in years) {
+  dom <- rap_domain(cfg, rc)   # fails early if the polygon is missing
+  jobs <- expand.grid(year = years, product = products, stringsAsFactors = FALSE)
+  # skip finished files here, so workers only start for real work
+  done <- vapply(seq_len(nrow(jobs)), function(i) {
+    f <- rap_file(jobs$product[i], jobs$year[i], cfg)
+    file.exists(f) && rap_file_matches(f, dom$window) &&
+      !(!is.null(redo) && any(redo$product == jobs$product[i] & redo$year == jobs$year[i]))
+  }, TRUE)
+  jobs <- jobs[!done, , drop = FALSE]
+  if (nrow(jobs) == 0) { rap_write_readme(cfg); return(invisible(TRUE)) }
+  rap_log(nrow(jobs), " product-years to read, ", min(rc$workers, nrow(jobs)), " at a time")
+  run <- function(i) {
+    pr <- jobs$product[i]; y <- jobs$year[i]
     ow <- !is.null(redo) && any(redo$product == pr & redo$year == y)
-    get_rap_year(pr, y, overwrite = ow, cfg = cfg)
+    tryCatch(get_rap_year(pr, y, overwrite = ow, cfg = cfg), error = function(e) {
+      rap_log("FAILED ", pr, " ", y, ": ", conditionMessage(e))
+      list(error = conditionMessage(e), product = pr, year = y)
+    })
   }
+  # rap: workers product-years at a time, each in a fresh R process (PSOCK, not fork: GDAL's
+  # thread pools don't survive forking and the workers hang).
+  nw <- min(rc$workers, nrow(jobs))
+  res <- if (nw > 1) {
+    cl <- parallel::makePSOCKcluster(nw)
+    on.exit(parallel::stopCluster(cl), add = TRUE)
+    parallel::clusterCall(cl, function(root) { setwd(root); source(file.path(root, "R/download_rap.R")); NULL },
+                          here::here())
+    parallel::clusterExport(cl, c("jobs", "redo", "cfg"), envir = environment())
+    parallel::clusterApplyLB(cl, seq_len(nrow(jobs)), function(i) {
+      pr <- jobs$product[i]; y <- jobs$year[i]
+      ow <- !is.null(redo) && any(redo$product == pr & redo$year == y)
+      tryCatch(get_rap_year(pr, y, overwrite = ow, cfg = cfg), error = function(e) {
+        rap_log("FAILED ", pr, " ", y, ": ", conditionMessage(e))
+        list(error = conditionMessage(e), product = pr, year = y)
+      })
+    })
+  } else lapply(seq_len(nrow(jobs)), run)
+  for (r in res) if (is.list(r) && !is.null(r$info)) rap_remote_log(r$product, r$year, r$url, r$info, cfg)
+  failed <- Filter(function(r) !is.list(r) || !is.null(r$error), res)
   rap_write_readme(cfg)
+  if (length(failed)) stop(length(failed), " product-years failed (see download_log.txt); run again to retry them")
   invisible(TRUE)
 }
 
