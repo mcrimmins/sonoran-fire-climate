@@ -1,0 +1,122 @@
+---
+title: "RAP vegetation cover and production"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("rap", pattern = "\\.(tif|csv)$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+File layout: `cover/rap_cover_v3_<year>.tif` (bands AFG, BGR, LTR, PFG, SHR, TRE, % cover) and `production/rap_production_v3_<year>.tif` (bands AFG, PFG, lbs/acre of new growth that year) are the 30 m RAP v3 pixels over the exploratory polygon plus a buffer, copied as published. `production16day/rap_production16day.csv` holds 16-day production (AFG, PFG, HER, lbs/acre) from the RAP API as area means for 0.25° cells and for each whole boundary (polygons in `rap_16day_cells.gpkg`). `datasets: rap_4km` (processed) has a copy on the PRISM 4 km grid. All from `R/download_rap.R`.
+
+RAP is used as published: it is the fine-fuel response we relate climate to, not something this project models. AFG = annual forbs and grasses (incl. red brome, Schismus, Mediterranean grass), PFG = perennial forbs and grasses (incl. buffelgrass, which is not a separate class).
+
+## Coverage
+
+```{r}
+#| label: coverage
+inv <- ds$files[grepl("_[0-9]{4}\\.tif$", ds$files$path), ]
+inv$product <- basename(dirname(inv$path))
+inv$year <- as.integer(sub(".*_([0-9]{4})\\.tif$", "\\1", inv$path))
+cov <- inv |> group_by(product) |>
+  summarise(years = paste(min(year), max(year), sep = "-"), n_years = n(),
+            missing = paste(setdiff(seq(min(year), max(year)), year), collapse = ", "),
+            size = fmt_size(sum(size)), .groups = "drop")
+kable_df(cov)
+```
+
+## Maps
+
+```{r}
+#| label: maps
+# 4 km copy if built, else a coarse on-the-fly aggregate of the 30 m file (cached)
+rap_map_layer <- function(product, year, bands) {
+  f4 <- data_path("rap_4km", sprintf("rap_%s_4km_%d.tif", product, year))
+  if (file.exists(f4)) return(sum(terra::rast(f4)[[bands]]))
+  f <- inv$path[inv$product == product & inv$year == year][1]
+  catalog_cache(sprintf("rap_%s_%d_coarse", product, year), f,
+                terra::wrap(sum(terra::aggregate(terra::rast(f)[[bands]], fact = 30, fun = "mean", na.rm = TRUE))))
+}
+unwrap <- function(x) if (inherits(x, "PackedSpatRaster")) terra::unwrap(x) else x
+last <- max(inv$year[inv$product == "production"], -Inf)
+if (is.finite(last)) {
+  print(map_raster(unwrap(rap_map_layer("production", last, c("AFG", "PFG"))),
+                   sprintf("Herbaceous production %d (AFG + PFG)", last), "lbs/acre"))
+}
+lastc <- max(inv$year[inv$product == "cover"], -Inf)
+if (is.finite(lastc)) {
+  for (b in c("AFG", "PFG", "SHR")) {
+    print(map_raster(unwrap(rap_map_layer("cover", lastc, b)), sprintf("%s cover %d", b, lastc), "%"))
+  }
+}
+```
+
+## Annual herbaceous production by boundary
+
+```{r}
+#| label: annual
+f4 <- list.files(data_path("rap_4km"), "^rap_production_4km_[0-9]{4}\\.tif$", full.names = TRUE)
+if (length(f4) == 0) {
+  cat("Run `build_rap_4km()` for this summary.\n")
+} else {
+  ann <- catalog_cache("rap_prod_by_boundary", c(f4, boundary_files()), {
+    b <- catalog_boundaries()
+    do.call(rbind, lapply(f4, function(f) {
+      r <- terra::rast(f)
+      her <- r[["AFG"]] + r[["PFG"]]
+      do.call(rbind, lapply(names(b), function(k) {
+        v <- terra::vect(sf::st_transform(sf::st_sf(geometry = b[[k]]), terra::crs(her)))
+        e <- terra::extract(c(her, r[["AFG"]]), v, fun = mean, na.rm = TRUE)
+        data.frame(year = as.integer(sub(".*_([0-9]{4})\\.tif$", "\\1", f)), boundary = k,
+                   HER = e[[2]], AFG = e[[3]])
+      }))
+    }))
+  })
+  ggplot(tidyr::pivot_longer(ann, c(HER, AFG)), aes(year, value, colour = name)) +
+    geom_line() + facet_wrap(~boundary) +
+    labs(y = "lbs/acre (mean of 4 km cells)", colour = NULL,
+         title = "Annual production: herbaceous total and annual forbs and grasses")
+}
+```
+
+## 16-day production
+
+```{r}
+#| label: sixteen
+f16 <- data_path("rap", "production16day", "rap_production16day.csv")
+if (!file.exists(f16)) {
+  cat("Run `get_rap_16day()` for this section.\n")
+} else {
+  d <- read.csv(f16, stringsAsFactors = FALSE)
+  d$date <- as.Date(d$date)
+  kable_df(data.frame(
+    check = c("Polygons", "Years", "Periods per year (should be 23)", "Missing HER values", "Negative values"),
+    value = c(length(unique(d$feature_id)), paste(range(d$year), collapse = "-"),
+              paste(unique(table(paste(d$feature_id, d$year))), collapse = ", "),
+              sum(is.na(d$HER)), sum(d[c("AFG", "PFG", "HER")] < 0, na.rm = TRUE))))
+  wb <- d[!grepl("^c", d$feature_id), ]
+  clim <- wb |> group_by(feature_id, doy) |>
+    summarise(AFG = mean(AFG, na.rm = TRUE), PFG = mean(PFG, na.rm = TRUE), .groups = "drop") |>
+    tidyr::pivot_longer(c(AFG, PFG))
+  print(ggplot(clim, aes(doy, value, colour = name)) + geom_line() + facet_wrap(~feature_id) +
+          labs(x = "Day of year of the 16-day period", y = "lbs/acre per period", colour = NULL,
+               title = "Mean seasonal cycle of 16-day production, whole boundaries"))
+}
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
