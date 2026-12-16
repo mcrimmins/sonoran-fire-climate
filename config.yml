@@ -26,6 +26,8 @@ default:
     raws:       { dir: "raws" }          # hourly/, nfdrs/, stations.csv
     urma:       { dir: "urma" }
     era5:       { dir: null }            # null = era5: out_dir below if set, else <raw_dir>/era5
+    rap:        { dir: "rap" }           # ~26 GB for 1986-2025 (exploratory domain); ~90 GB with domain: bbox
+    rap_4km:    { dir: "rap_4km", in: processed }   # RAP on the PRISM 4 km grid (convenience copy)
 
   # Study area polygons (study_area_sf() in R/setup.R).
   # Primary analysis domain (Mike, 2026-12-14): the larger exploratory polygon,
@@ -208,6 +210,25 @@ default:
                     "total_column_water_vapour", "instantaneous_10m_wind_gust"]
           max: ["10m_wind_gust_since_previous_post_processing"]
           accum: ["convective_precipitation", "total_precipitation"]
+
+  # Rangeland Analysis Platform v3 (R/download_rap.R): annual cover and production (30 m rasters
+  # read over HTTP, only the tiles over our area) and 16-day production (area means from the RAP
+  # API). Used as published: an input for climate -> fine-fuel analyses, not a research target.
+  rap:
+    base_url: "https://rangeland.ntsg.umt.edu/data/rap"
+    version: "v3"
+    start_year: 1986
+    # exploratory: window around the exploratory polygon, pixels outside polygon + buffer_km set
+    #   to nodata (~0.65 GB per year). bbox: the whole download box, no mask (~2.3 GB per year).
+    domain: "exploratory"
+    buffer_km: 5
+    retries: 4
+    # 16-day production: API area means for grid cells of cells_deg (clipped to the exploratory
+    # polygon; 0.25 deg = ~250 cells) and for each whole boundary. 1/24 = PRISM cells (~7,000
+    # calls, ~10 h); ask RAP first before running that many.
+    api_url: "https://us-central1-rap-data-365417.cloudfunctions.net/production16dayV3"
+    cells_deg: 0.25
+    api_pause_seconds: 1
 
   # Data catalog (catalog/*.qmd). Station used for RAWS example plots (21202 = Saguaro NP).
   catalog:
