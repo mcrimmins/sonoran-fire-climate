@@ -29,7 +29,7 @@ default:
     rap:        { dir: "rap" }           # ~26 GB for 1986-2025 (exploratory domain); ~90 GB with domain: bbox.
                                          # nimbus: put it on the Seagate in config_local.yml (see docs/data_catalog.md)
     rap_4km:    { dir: "rap_4km", in: processed }   # RAP on the PRISM 4 km grid (convenience copy)
-    rap_16day_grid: { dir: "rap_16day_grid", in: processed }   # 16-day production map stacks, 0.25 deg
+    rap_16day_grid: { dir: "rap_16day_grid", in: processed }   # 16-day production map stacks (0.25 deg API, 4 km GEE)
 
   # Study area polygons (study_area_sf() in R/setup.R).
   # Primary analysis domain (Mike, 2026-12-14): the larger exploratory polygon,
@@ -231,6 +231,14 @@ default:
     api_url: "https://us-central1-rap-data-365417.cloudfunctions.net/production16dayV3"
     cells_deg: 0.25
     api_pause_seconds: 1
+
+  # Google Earth Engine export of RAP 16-day production on the PRISM 4 km grid
+  # (R/export_rap16day_gee.R). project: your Earth Engine Cloud project id, in config_local.yml.
+  gee:
+    project: null
+    npp16_asset: "projects/rap-data-365417/assets/npp-partitioned-16day-v3"
+    mat_asset: "projects/rap-data-365417/assets/gridmet-MAT"
+    drive_folder: "rap16day_prism4km"
 
   # Data catalog (catalog/*.qmd). Station used for RAWS example plots (21202 = Saguaro NP).
   catalog:

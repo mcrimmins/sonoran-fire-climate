@@ -65,6 +65,34 @@ d. **Forecast-style skill scores:** ROC/AUC, Brier and Brier skill scores, relia
 
 e. **Synoptic map typing** around fire events, from ERA5 and supporting data (soundings, RTMA, GOES GLM). Classify daily (or 6-hourly) circulation patterns over the whole record, by season, with self-organizing maps (SOMs) or k-means on fields such as 500 hPa heights, 700 hPa moisture and precipitable water. Then compare how often each type occurs in the lead-up to fires, on ignition days and during growth days against its climatological frequency, separately for lightning and human fires, and track type sequences into and through events (e.g., dry southwest flow and troughs in spring, monsoon ridge position and moisture surges at onset). Types are something forecasters already recognize, so they can link our findings to forecast guidance. *Respond, mitigate.*
 
+## Wall-to-wall risk: fuel-rich, fire-poor
+
+Fire records show where fires happened, not where they could have. The domain also needs a view of risk everywhere, including places and years with plenty of fine fuel but little or no fire, and why (Mike, 2026-12-16). Example: a wet winter grows widespread annual fuels, but they don't cure before the spring wind season, or monsoon rain arrives first.
+
+- **Unit:** PRISM 4 km cell × fire year (or season), wall to wall, including cells that never burned.
+- **Ingredients per cell-season,** each from a published product and kept separate so the explanation stays readable:
+  - *Fuel amount:* RAP annual production (AFG, PFG, herbaceous total) of the current and previous year (carryover), with RPMS as a second opinion.
+  - *Fuel continuity:* RAP cover (AFG + PFG vs bare ground).
+  - *Curing timing* (below).
+  - *Fire weather after curing:* days of high ERC, VPD and wind (gridMET, RAWS).
+  - *Ignitions:* lightning (SWDI/GLM) and human proxies (roads, population), so "no fire" from no ignition is not read as "no risk".
+- **Contrasts:** fuel-rich cell-seasons with fire vs without. Compare curing timing, fire weather and ignitions (composites first, rung 2, then GLM/GAM, rung 3).
+- **Uncertainty limits the claims.** RAP is least certain in sparse low desert, FOD misses or mislocates small fires, and the 16-day series are coarse. So:
+  - work at the coarsest unit that answers the question (subregion before 4 km cell);
+  - require agreement between products (RAP vs RPMS, gridMET vs RAWS) before calling a cell-season fuel-rich or dry;
+  - treat "no fire" as "no recorded fire";
+  - report results as probabilities with intervals, not as single maps.
+
+### Curing proxies (simple first)
+
+Curing is a fuel property, so we only derive simple timing indices from published fuel and weather data, not a curing model.
+
+1. **From 16-day RAP production (AFG):** the period of the spring production peak, then the *curing date* = first 16-day period after the peak when AFG production falls below 10% of the peak (growth has stopped). Report days from the curing date to the fire season's high-wind and high-ERC period. Also: share of the year's AFG production made by a fixed date (e.g., April 30).
+2. **From weather (gridMET, PRISM):** after the spring production peak, *days since the last soaking rain* (≥ 0.25 in) and cumulative VPD or reference ET since then; fm100 and ERC percentiles. These run daily, so they also work in real time.
+3. **Check against observations later,** if partners have them (phenocams, field curing observations, NFDRS herbaceous fuel moisture from RAWS with fuel model V).
+
+The 16-day production on the PRISM grid comes from an Earth Engine export (`R/export_rap16day_gee.R`). The 0.25° API cells (`R/download_rap.R`) are enough for subregion-level testing.
+
 ## How rungs map to products
 
 | Horizon | Lead time | Main rungs | Possible product |
@@ -82,4 +110,5 @@ e. **Synoptic map typing** around fire events, from ERA5 and supporting data (so
 - Hindcast design for skill scores: which years held out, which reference forecast?
 - Synoptic typing: which fields, domain size, daily or 6-hourly, number of types, and whether to type the whole year or each season separately?
 - Where seasonal climate forecasts and CMIP6 scenarios plug in (applying rung 3 relationships to forecasts or projections).
+- Curing: which proxy (production-based or weather-based) holds up, and is a 16-day step fine enough for spring curing?
 - Matt's language and tools, and how R and other code share `analysis_ready/` products.
