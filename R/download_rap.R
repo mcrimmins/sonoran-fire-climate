@@ -157,6 +157,9 @@ rap_gdal_options <- function(rc = rap_cfg()) {
     GDAL_HTTP_MAX_RETRY = "5",
     GDAL_HTTP_RETRY_DELAY = "15",
     GDAL_HTTP_TIMEOUT = "300",
+    # abort a transfer that stalls (< 1 KB/s for 2 min) so GDAL retries instead of hanging
+    GDAL_HTTP_LOW_SPEED_TIME = "120",
+    GDAL_HTTP_LOW_SPEED_LIMIT = "1000",
     VSI_CACHE = "TRUE", VSI_CACHE_SIZE = "100000000")
 }
 rap_gdal_config <- function(rc = rap_cfg()) do.call(Sys.setenv, as.list(rap_gdal_options(rc)))
@@ -213,6 +216,7 @@ get_rap_year <- function(product, year, overwrite = FALSE, cfg = load_config()) 
   info <- rap_remote_info(url)
   if (is.na(info$size)) stop("RAP ", product, " ", year, " not found at ", url)
   rap_terra_tmp(cfg)
+  rap_log(product, " ", year, ": reading")
   w <- dom$window
   tmp <- tempfile(sprintf("rap_%s_%d_", product, year), tmpdir = dirname(out), fileext = ".tif")
   on.exit(unlink(tmp), add = TRUE)
@@ -292,7 +296,8 @@ get_rap_annual <- function(products = c("cover", "production"), years = NULL, up
   # thread pools don't survive forking and the workers hang).
   nw <- min(rc$workers, nrow(jobs))
   res <- if (nw > 1) {
-    cl <- parallel::makePSOCKcluster(nw)
+    # outfile = "": workers' messages (rap_log lines) show in this console as each file finishes
+    cl <- parallel::makePSOCKcluster(nw, outfile = "")
     on.exit(parallel::stopCluster(cl), add = TRUE)
     parallel::clusterCall(cl, function(root) { setwd(root); source(file.path(root, "R/download_rap.R")); NULL },
                           here::here())
