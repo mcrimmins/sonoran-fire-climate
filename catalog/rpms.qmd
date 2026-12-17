@@ -1,0 +1,215 @@
+---
+title: "RPMS NDVI and peak production"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("rpms", pattern = "\\.(tif|csv)$")
+ds$files <- ds$files[!grepl("^tmp/", ds$files$rel), ]
+ds$available <- any(grepl("^(ndvi|ppa)/rpms_.*\\.tif$", ds$files$rel))
+clim_years <- unlist(cfg$catalog$climatology_years)
+show_tab <- function(x) cat("\n\n", x, "\n\n", sep = "\n")
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+parse_rpms <- function(f) {
+  m <- regmatches(basename(f), regexec("^rpms_([a-z]+)_(?:4km_)?([0-9]{4})_([A-Za-z0-9]+)\\.tif$", basename(f), perl = TRUE))
+  data.frame(product = vapply(m, `[`, "", 2), year = as.integer(vapply(m, `[`, "", 3)),
+             period = vapply(m, `[`, "", 4), stringsAsFactors = FALSE)
+}
+period_levels <- c("Q1", "Q2", "Q2C", "Q3", "Q4", "annual")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+The Rangeland Production Monitoring Service (RPMS) rasters posted at <https://rpms.fuelcast.net/> (the "Rigge-based" 30 m series), read by `R/download_rpms.R`. It is a second, independent estimate of fine-fuel amount next to RAP, used as published: an input to climate-fuel analyses, not something this project models.
+
+File layout:
+
+- `ndvi/rpms_ndvi_<year>_<period>.tif`: NDVI x 10000 (Int16, nodata -9999).
+- `ppa/rpms_ppa_<year>_<period>.tif`: peak production, all vegetation ("PPA"), assumed lbs/acre (Int16, nodata -9999).
+- `<period>` = `annual`, `Q1`-`Q4` (calendar quarters), and `Q2C` (2026 only).
+- 30 m pixels over the exploratory polygon plus a 5 km buffer, copied on the native grid (EPSG:5070, NAD83 / CONUS Albers); pixels outside the buffered polygon are nodata.
+- `inventory.csv` (what the server had at the last run) and `remote_files.csv` (size and Last-Modified of each file read, to catch revisions).
+- Derived copy (processed): `datasets: rpms_4km`, the 30 m data averaged onto the PRISM 4 km grid, NDVI as real NDVI (÷ 10000), plus `valid_frac`.
+
+**What is not documented by the provider (as of 2026-12-17):** the source files carry no units, scale factor or nodata tag; the values above were inferred from the data (NDVI up to ~9,800; -9999 fill). What `Q2C` is (it differs from `Q2`: the 2026 Q2 file was re-posted on 2026-10-02, Q2C dates from 2026-09-10), and whether a quarter means "production in that quarter" or "estimate as of the quarter's end", should be confirmed with the RPMS team before quarterly values are used in analyses. Current-year files are in-season estimates and are revised.
+
+## Coverage
+
+```{r}
+#| label: coverage
+#| results: asis
+inv <- ds$files[grepl("^(ndvi|ppa)/rpms_.*\\.tif$", ds$files$rel), ]
+inv <- cbind(inv, parse_rpms(inv$path))
+inv$period <- factor(inv$period, levels = union(period_levels, unique(inv$period)))
+cov <- inv |> group_by(product, period) |>
+  summarise(years = paste(min(year), max(year), sep = "-"), files = n(),
+            missing = paste(setdiff(seq(min(year), max(year)), year), collapse = ", "),
+            size = fmt_size(sum(size)), .groups = "drop") |> arrange(product, period)
+show_tab(kable_df(cov))
+
+sf <- data_path("rpms", "inventory.csv")
+if (file.exists(sf)) {
+  srv <- utils::read.csv(sf, stringsAsFactors = FALSE)
+  notyet <- setdiff(paste(srv$product, srv$year, srv$period), paste(inv$product, inv$year, inv$period))
+  note(if (length(notyet)) paste0("On the server but not on disk yet: ", paste(notyet, collapse = ", "), "\n")
+       else sprintf("All %d files on the server (at the last run) are on disk.\n", nrow(srv)))
+}
+f4 <- ds_files("rpms_4km", pattern = "^rpms_[a-z]+_4km_.*\\.tif$")
+f4 <- cbind(f4, parse_rpms(f4$path))
+```
+
+## File checks
+
+```{r}
+#| label: file-checks
+#| results: asis
+hdr <- catalog_cache("rpms_30m_headers", inv$path, {
+  do.call(rbind, lapply(seq_len(nrow(inv)), function(i) {
+    r <- terra::rast(inv$path[i])
+    data.frame(product = inv$product[i], nlyr = terra::nlyr(r),
+               epsg = terra::crs(r, describe = TRUE)$code %||% NA,
+               res = signif(terra::res(r)[1], 4), datatype = terra::datatype(r)[1],
+               grid = paste(signif(as.vector(terra::ext(r)), 9), collapse = " "), stringsAsFactors = FALSE)
+  }))
+})
+chk <- hdr |> group_by(product) |>
+  summarise(files = n(), `bands != 1` = sum(nlyr != 1),
+            CRS = paste(unique(paste0("EPSG:", epsg)), collapse = ", "),
+            `pixel (m)` = paste(unique(res), collapse = ", "),
+            `data type` = paste(unique(datatype), collapse = ", "),
+            `distinct grids` = length(unique(grid)), .groups = "drop")
+show_tab(kable_df(chk))
+
+rf <- data_path("rpms", "remote_files.csv")
+if (file.exists(rf) && file.exists(sf)) {
+  rem <- utils::read.csv(rf, stringsAsFactors = FALSE)
+  m <- merge(srv, rem, by = c("product", "year", "period"), suffixes = c("", "_read"))
+  ch <- m[m$remote_size != m$remote_size_read | m$remote_modified != m$remote_modified_read, ]
+  note(if (nrow(ch) == 0) "No file was revised on the server after we read it (as of the last run).\n"
+       else paste0("Revised on the server after we read them; run `Rscript R/run_rpms_download.R update`: ",
+                   paste(ch$product, ch$year, ch$period, collapse = ", "), "\n"))
+}
+```
+
+`distinct grids` should be 1 for each product and `bands != 1` should be 0.
+
+```{r}
+#| label: value-checks
+#| results: asis
+if (nrow(f4)) {
+  vals <- catalog_cache("rpms_4km_values", f4$path, {
+    do.call(rbind, lapply(seq_len(nrow(f4)), function(i) {
+      r <- terra::rast(f4$path[i])
+      m <- terra::global(r[[1]], c("min", "max", "mean"), na.rm = TRUE)
+      vf <- terra::global(r[["valid_frac"]], "mean", na.rm = TRUE)[[1]]
+      data.frame(product = f4$product[i], year = f4$year[i], period = f4$period[i],
+                 min = m$min, max = m$max, mean = m$mean, valid_frac = vf)
+    }))
+  })
+  vals$period <- factor(vals$period, levels = union(period_levels, unique(vals$period)))
+  show_tab(kable_df(data.frame(
+    check = c("NDVI cells outside -1 to 1", "PPA cells below 0", "Highest PPA cell mean (lbs/acre)",
+              "Mean share of each 4 km cell with data (valid_frac), range over files"),
+    value = c(sum(vals$product == "ndvi" & (vals$min < -1 | vals$max > 1)),
+              sum(vals$product == "ppa" & vals$min < 0),
+              round(max(vals$max[vals$product == "ppa"], -Inf)),
+              paste(sprintf("%.2f", range(vals$valid_frac)), collapse = " to ")))))
+  print(ggplot(vals, aes(year, mean, colour = period)) + geom_line() + geom_point(size = 0.8) +
+          facet_wrap(~product, scales = "free_y") + scale_x_continuous(breaks = year_breaks) +
+          labs(x = NULL, y = "NDVI / lbs/acre", colour = NULL,
+               title = "Mean over all 4 km cells with data (a jump in one file = check that file)"))
+} else {
+  note("No 4 km copy on this machine: run `Rscript R/run_rpms_download.R 4km` for value checks and maps.\n")
+}
+```
+
+## Maps
+
+```{r}
+#| label: maps
+#| results: asis
+#| fig-height: 5
+unwrap <- function(x) if (inherits(x, "PackedSpatRaster")) terra::unwrap(x) else x
+pa <- f4[f4$product == "ppa" & f4$period == "annual", ]
+if (nrow(pa)) {
+  full_years <- pa$year[pa$year < as.integer(format(Sys.Date(), "%Y"))]
+  inn <- pa[pa$year %in% full_years, ]
+  if (nrow(inn) == 0) inn <- pa
+  st <- unwrap(catalog_cache("rpms_ppa_clim", inn$path, {
+    s <- terra::rast(lapply(inn$path, function(f) terra::rast(f)[[1]]))
+    terra::wrap(c(terra::app(s, "mean", na.rm = TRUE), terra::app(s, "sd", na.rm = TRUE)))
+  }))
+  yrs <- paste(range(inn$year), collapse = "-")
+  print(map_raster(st[[1]], sprintf("Mean annual peak production (PPA), %s", yrs), "lbs/acre"))
+  cv <- st[[2]] / st[[1]] * 100
+  cv[st[[1]] < 25] <- NA
+  print(map_raster(cv, sprintf("Year-to-year variability of annual PPA, %s", yrs), "CV (%)", palette = "magma") +
+          labs(subtitle = "Standard deviation / mean; blank where the mean is below 25 lbs/acre"))
+  last <- max(pa$year)
+  a <- terra::rast(pa$path[pa$year == last])[[1]] / st[[1]] * 100
+  a[st[[1]] < 25] <- NA
+  print(map_raster(terra::clamp(a, 0, 300), sprintf("Annual PPA %d, %% of the %s mean", last, yrs), "%",
+                   palette = "cividis") + labs(subtitle = "Capped at 300%"))
+}
+nq <- f4[f4$product == "ndvi" & f4$period %in% c("Q1", "Q2", "Q3", "Q4"), ]
+if (nrow(nq)) {
+  qm <- unwrap(catalog_cache("rpms_ndvi_quarter_clim", nq$path, {
+    terra::wrap(terra::rast(lapply(c("Q1", "Q2", "Q3", "Q4"), function(q) {
+      p <- nq$path[nq$period == q]
+      if (!length(p)) return(NULL)
+      x <- terra::app(terra::rast(lapply(p, function(f) terra::rast(f)[[1]])), "mean", na.rm = TRUE)
+      names(x) <- q
+      x
+    })))
+  }))
+  for (q in names(qm)) print(map_raster(qm[[q]], sprintf("Mean NDVI, %s (all years on disk)", q), "NDVI"))
+}
+```
+
+## By boundary
+
+```{r}
+#| label: by-boundary
+#| results: asis
+if (nrow(f4) == 0 || length(catalog_boundaries()) == 0) {
+  note("Needs the 4 km copy and the boundary files.\n")
+} else {
+  bb <- catalog_cache("rpms_by_boundary", c(f4$path, boundary_files()), {
+    b <- catalog_boundaries()
+    r0 <- terra::rast(f4$path[1])
+    vs <- lapply(b, function(a) terra::vect(sf::st_transform(sf::st_sf(geometry = a), terra::crs(r0))))
+    do.call(rbind, lapply(seq_len(nrow(f4)), function(i) {
+      r <- terra::rast(f4$path[i])[[1]]
+      do.call(rbind, lapply(names(vs), function(k) data.frame(
+        product = f4$product[i], year = f4$year[i], period = f4$period[i], boundary = k,
+        value = terra::extract(r, vs[[k]], fun = mean, na.rm = TRUE, ID = FALSE)[1, 1])))
+    }))
+  })
+  bb$boundary <- factor(bb$boundary, levels = names(boundary_style$colour))
+  bb$period <- factor(bb$period, levels = union(period_levels, unique(bb$period)))
+  print(ggplot(filter(bb, period == "annual"), aes(year, value, colour = boundary)) + geom_line() + geom_point(size = 0.8) +
+          facet_wrap(~product, scales = "free_y") + scale_colour_manual(values = boundary_style$colour, name = NULL) +
+          scale_x_continuous(breaks = year_breaks) +
+          labs(x = NULL, y = "NDVI / lbs/acre (mean of 4 km cells)", title = "Annual values within each boundary") +
+          theme(legend.position = "bottom"))
+  print(ggplot(filter(bb, period != "annual", boundary == "Exploratory"), aes(year, value, colour = period)) +
+          geom_line() + geom_point(size = 0.8) + facet_wrap(~product, scales = "free_y") +
+          scale_x_continuous(breaks = year_breaks) +
+          labs(x = NULL, y = "NDVI / lbs/acre", colour = NULL, title = "Quarterly values, exploratory polygon"))
+}
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

@@ -26,6 +26,7 @@ website:
           - catalog/urma.qmd
           - catalog/era5.qmd
           - catalog/rap.qmd
+          - catalog/rpms.qmd
       - section: "Analyses"
         contents: analyses/*.qmd
       - section: "Project docs"
