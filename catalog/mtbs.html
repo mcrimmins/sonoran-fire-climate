@@ -210,6 +210,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">ERA5 and ERA5-Land</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RAP vegetation cover and production</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -337,19 +343,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/mtbs</code> (config key <code>datasets: mtbs</code>). <strong>On disk:</strong> 4 files, 473.7 MB; newest file 2026-12-14.</p>
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Boundary files missing
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Not found in <code>&lt;raw&gt;/boundaries</code> on the machine that rendered this page: Exploratory (<code>Sonoran_Fire_Study_Area.gpkg</code>). Maps leave out these outlines and “By boundary” summaries leave out these areas; study-area summaries use the whole download box. Official layers: <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>. Exploratory polygon: copy <code>Sonoran_Fire_Study_Area.gpkg</code> into that folder.</p>
-</div>
-</div>
 <p>File layout: <code>mtbs_perimeter_data.zip</code> and <code>mtbs_fod_pts_data.zip</code> are the national bulk shapefiles as downloaded; <code>mtbs_perimeters_studybox.gpkg</code> and <code>mtbs_points_studybox.gpkg</code> are the fires that intersect the download box (whole polygons). <code>build_mtbs_fires()</code> writes the analysis table <code>mtbs_fires.gpkg</code> / <code>mtbs_fires.csv</code> (one row per fire: ignition date, acres, incident type, boundary flags, linked FPA FOD cause, discovery and containment dates) and <code>mtbs_fod_link.csv</code> to <code>datasets: mtbs_fires</code> (processed). Both come from <code>R/download_mtbs.R</code>.</p>
 <p>MTBS maps fires reported larger than 1,000 acres in the West, so it is the large-fire record, 1984 on. It complements FPA FOD (all sizes, 1992–2024) with burned-area perimeters and a longer record. Tables and plots below use fires that intersect the study-area polygon unless they say otherwise.</p>
 <details class="code-fold">
@@ -378,7 +371,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>            <span class="fu">format</span>(<span class="fu">nrow</span>(fires_all), <span class="at">big.mark =</span> <span class="st">","</span>), <span class="fu">format</span>(<span class="fu">nrow</span>(fires), <span class="at">big.mark =</span> <span class="st">","</span>),</span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>            <span class="fu">format</span>(<span class="fu">nrow</span>(wf), <span class="at">big.mark =</span> <span class="st">","</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<p>1,734 MTBS fires intersect the download box; 1,734 intersect the study area (1,279 wildfires).</p>
+<p>1,734 MTBS fires intersect the download box; 246 intersect the study area (225 wildfires).</p>
 <section id="sanity-checks" class="level2">
 <h2 class="anchored" data-anchor-id="sanity-checks">Sanity checks</h2>
 <div class="cell">
@@ -407,8 +400,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 38%">
-<col style="width: 61%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -423,11 +416,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td style="text-align: left;">Fires per year (median)</td>
-<td style="text-align: left;">38</td>
+<td style="text-align: left;">3</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Fires in the latest year (often incomplete)</td>
-<td style="text-align: left;">2</td>
+<td style="text-align: left;">1</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Missing ignition date</td>
@@ -443,7 +436,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Fires &lt; 1,000 ac (mapped for other programs)</td>
-<td style="text-align: left;">1</td>
+<td style="text-align: left;">0</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Duplicate Event_IDs</td>
@@ -451,19 +444,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Incident types</td>
-<td style="text-align: left;">Other: 153; Prescribed Fire: 287; Wildfire: 1279; Wildland Fire Use: 15</td>
+<td style="text-align: left;">Other: 13; Prescribed Fire: 8; Wildfire: 225</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Mapping programs</td>
-<td style="text-align: left;">MTBS: 1734</td>
+<td style="text-align: left;">MTBS: 246</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Assessment types</td>
-<td style="text-align: left;">Extended: 450; Extended (SS): 4; Initial: 1213; Initial (SS): 67</td>
+<td style="text-align: left;">Extended: 20; Initial: 214; Initial (SS): 12</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Largest fire (ac)</td>
-<td style="text-align: left;">563,564</td>
+<td style="text-align: left;">245,997</td>
 </tr>
 </tbody>
 </table>
@@ -515,11 +508,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">MTBS wildfires 1992–2024 with a FOD record</td>
-<td style="text-align: left;">1100 of 1145 (96%)</td>
+<td style="text-align: left;">197 of 201 (98%)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">FOD fires ≥ 1,000 ac in the study area with an MTBS_ID</td>
-<td style="text-align: left;">1146 of 1267 (90%)</td>
+<td style="text-align: left;">116 of 135 (86%)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">FOD MTBS_IDs not found in the MTBS box clip</td>
@@ -527,15 +520,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td style="text-align: left;">FOD records per linked MTBS fire (max)</td>
-<td style="text-align: left;">4</td>
+<td style="text-align: left;">2</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">FOD acres / MTBS acres, median (IQR)</td>
-<td style="text-align: left;">0.99 (0.93–1.06)</td>
+<td style="text-align: left;">1.00 (0.93–1.06)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Linked fires by FOD cause</td>
-<td style="text-align: left;">Human: 476; Missing/undetermined: 84; Mixed: 1; Natural: 539</td>
+<td style="text-align: left;">Human: 111; Missing/undetermined: 12; Mixed: 1; Natural: 73</td>
 </tr>
 </tbody>
 </table>
@@ -615,6 +608,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: left;">Exploratory</td>
+<td style="text-align: right;">246</td>
+<td style="text-align: right;">225</td>
+<td style="text-align: right;">5.2</td>
+<td style="text-align: right;">64,175</td>
+<td style="text-align: right;">47</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: right;">245,997</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Official &lt;4000 ft</td>
 <td style="text-align: right;">232</td>
 <td style="text-align: right;">204</td>
@@ -624,7 +627,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">39</td>
 <td style="text-align: right;">245,997</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Official &lt;3000 ft</td>
 <td style="text-align: right;">180</td>
 <td style="text-align: right;">168</td>
@@ -714,42 +717,36 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <th style="text-align: right;">Wildfire</th>
 <th style="text-align: right;">Other</th>
 <th style="text-align: right;">Prescribed Fire</th>
-<th style="text-align: right;">Wildland Fire Use</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">&lt;1,000</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">1,000–5,000</td>
-<td style="text-align: right;">849</td>
-<td style="text-align: right;">133</td>
-<td style="text-align: right;">244</td>
-<td style="text-align: right;">9</td>
+<td style="text-align: right;">136</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">8</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">5,000–10,000</td>
-<td style="text-align: right;">198</td>
-<td style="text-align: right;">15</td>
-<td style="text-align: right;">35</td>
-<td style="text-align: right;">2</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">10,000–50,000</td>
-<td style="text-align: right;">194</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">4</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">&gt;50,000</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">1</td>
+<td style="text-align: right;">13</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
 </tr>
@@ -798,10 +795,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <table class="caption-top table table-sm table-striped small">
 <caption>20 largest wildfires in the study area (MTBS acres)</caption>
 <colgroup>
-<col style="width: 34%">
-<col style="width: 13%">
+<col style="width: 22%">
+<col style="width: 12%">
 <col style="width: 9%">
-<col style="width: 11%">
+<col style="width: 24%">
 <col style="width: 30%">
 </colgroup>
 <thead>
@@ -815,34 +812,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Wallow</td>
-<td style="text-align: left;">2011-05-29</td>
-<td style="text-align: right;">563,564</td>
-<td style="text-align: left;">Human</td>
-<td style="text-align: right;">44</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Rodeo</td>
-<td style="text-align: left;">2002-06-18</td>
-<td style="text-align: right;">461,451</td>
-<td style="text-align: left;">Human</td>
-<td style="text-align: right;">9</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Whitewater-Baldy</td>
-<td style="text-align: left;">2012-05-16</td>
-<td style="text-align: right;">307,528</td>
-<td style="text-align: left;">Natural</td>
-<td style="text-align: right;">83</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Cedar</td>
-<td style="text-align: left;">2003-10-25</td>
-<td style="text-align: right;">268,142</td>
-<td style="text-align: left;">Human</td>
-<td style="text-align: right;">10</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">Cave Creek Complex</td>
 <td style="text-align: left;">2005-06-21</td>
 <td style="text-align: right;">245,997</td>
@@ -850,32 +819,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">20</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Horseshoe 2</td>
-<td style="text-align: left;">2011-05-08</td>
-<td style="text-align: right;">226,042</td>
-<td style="text-align: left;">Human</td>
-<td style="text-align: right;">48</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">Bush</td>
 <td style="text-align: left;">2020-06-13</td>
 <td style="text-align: right;">212,384</td>
 <td style="text-align: left;">Human</td>
 <td style="text-align: right;">NA</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Telegraph</td>
 <td style="text-align: left;">2021-06-04</td>
 <td style="text-align: right;">187,117</td>
 <td style="text-align: left;">Human</td>
 <td style="text-align: right;">29</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Witch</td>
-<td style="text-align: left;">2007-10-21</td>
-<td style="text-align: right;">167,415</td>
-<td style="text-align: left;">Human</td>
-<td style="text-align: right;">10</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Woodbury</td>
@@ -892,67 +847,109 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">48</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Willow</td>
-<td style="text-align: left;">2004-06-24</td>
-<td style="text-align: right;">118,413</td>
-<td style="text-align: left;">Natural</td>
-<td style="text-align: right;">18</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Dry Lake Complex (Dry Lakes)</td>
-<td style="text-align: left;">2003-05-31</td>
-<td style="text-align: right;">114,154</td>
-<td style="text-align: left;">NA</td>
-<td style="text-align: right;">NA</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Pasco</td>
-<td style="text-align: left;">2009-06-10</td>
-<td style="text-align: right;">104,041</td>
-<td style="text-align: left;">Natural</td>
-<td style="text-align: right;">15</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Johnson</td>
-<td style="text-align: left;">2021-05-20</td>
-<td style="text-align: right;">95,860</td>
-<td style="text-align: left;">NA</td>
-<td style="text-align: right;">NA</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">York</td>
-<td style="text-align: left;">2023-07-28</td>
-<td style="text-align: right;">94,728</td>
-<td style="text-align: left;">Human</td>
-<td style="text-align: right;">22</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Harris</td>
-<td style="text-align: left;">2007-10-21</td>
-<td style="text-align: right;">90,374</td>
-<td style="text-align: left;">Human</td>
-<td style="text-align: right;">10</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Old</td>
-<td style="text-align: left;">2003-10-25</td>
-<td style="text-align: right;">90,111</td>
-<td style="text-align: left;">Human</td>
-<td style="text-align: right;">21</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">Millard</td>
 <td style="text-align: left;">2006-07-09</td>
 <td style="text-align: right;">86,525</td>
 <td style="text-align: left;">Natural</td>
 <td style="text-align: right;">62</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Aspen</td>
 <td style="text-align: left;">2003-06-17</td>
 <td style="text-align: right;">79,639</td>
 <td style="text-align: left;">Human</td>
 <td style="text-align: right;">28</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Mescal</td>
+<td style="text-align: left;">2021-06-01</td>
+<td style="text-align: right;">79,300</td>
+<td style="text-align: left;">Human</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Edge Complex</td>
+<td style="text-align: left;">2005-07-16</td>
+<td style="text-align: right;">69,237</td>
+<td style="text-align: left;">Natural</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Pines</td>
+<td style="text-align: left;">2002-07-29</td>
+<td style="text-align: right;">65,352</td>
+<td style="text-align: left;">Human</td>
+<td style="text-align: right;">24</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Griffin</td>
+<td style="text-align: left;">2020-08-18</td>
+<td style="text-align: right;">61,410</td>
+<td style="text-align: left;">Natural</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Lone</td>
+<td style="text-align: left;">1996-04-27</td>
+<td style="text-align: right;">60,525</td>
+<td style="text-align: left;">Human</td>
+<td style="text-align: right;">17</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Goldwater</td>
+<td style="text-align: left;">2005-06-17</td>
+<td style="text-align: right;">56,707</td>
+<td style="text-align: left;">Human</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Brooklyn</td>
+<td style="text-align: left;">2017-07-07</td>
+<td style="text-align: right;">39,752</td>
+<td style="text-align: left;">Natural</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">King Valley</td>
+<td style="text-align: left;">2005-01-01</td>
+<td style="text-align: right;">33,013</td>
+<td style="text-align: left;">Human</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Freeman</td>
+<td style="text-align: left;">2024-07-12</td>
+<td style="text-align: right;">32,924</td>
+<td style="text-align: left;">Natural</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Valley</td>
+<td style="text-align: left;">2020-07-13</td>
+<td style="text-align: right;">29,305</td>
+<td style="text-align: left;">Natural</td>
+<td style="text-align: right;">44</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Blue River</td>
+<td style="text-align: left;">2020-06-06</td>
+<td style="text-align: right;">29,289</td>
+<td style="text-align: left;">Natural</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Growler Peak</td>
+<td style="text-align: left;">2005-05-13</td>
+<td style="text-align: right;">28,189</td>
+<td style="text-align: left;">Missing/undetermined</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Mountain</td>
+<td style="text-align: left;">2013-07-15</td>
+<td style="text-align: right;">28,176</td>
+<td style="text-align: left;">Human</td>
+<td style="text-align: right;">133</td>
 </tr>
 </tbody>
 </table>
@@ -980,7 +977,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-14 15:11 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-17 09:10 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

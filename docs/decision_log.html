@@ -210,6 +210,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">ERA5 and ERA5-Land</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RAP vegetation cover and production</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -430,6 +436,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Add MTBS burned area boundaries and fire points (1984-latest) as the large-fire record, from the national bulk shapefiles clipped to the download box, linked to FPA FOD by MTBS_ID; perimeters, dates, acres and incident type only, no burn severity rasters</td>
 <td>Mike asked; scope per team (climate, not remote sensing)</td>
 <td>Perimeters and a pre-1992 large-fire record that FOD lacks; severity rasters can be added later if an analysis needs them</td>
+</tr>
+<tr class="even">
+<td>2026-12-16</td>
+<td>Add RAP v3 annual cover and annual production as published: 30 m pixels over the exploratory polygon + 5 km buffer (masked outside), read tile by tile from the public CONUS GeoTIFFs; 16-day production as area means from the RAP API for 0.25 deg cells and each whole boundary; a PRISM 4 km mean copy for convenience</td>
+<td>Mike asked for RAP; masking and 16-day route proposed, pending Mike</td>
+<td>~26 GB for 1986-2025 instead of ~90 GB for the whole box; 16-day rasters exist only in Earth Engine, the API needs no account</td>
+</tr>
+<tr class="odd">
+<td>2026-12-16</td>
+<td>Analyze fire risk wall to wall (PRISM 4 km cell x season), including fuel-rich but fire-poor cell-seasons, with curing timing as a candidate explanation; claims limited by each dataset’s uncertainty; see docs/analysis_framework.md</td>
+<td>Mike</td>
+<td>Fire records only show where fires happened; managers need risk where fuels are but fires haven’t been</td>
+</tr>
+<tr class="even">
+<td>2026-12-16</td>
+<td>RAP 16-day production on the PRISM 4 km grid via a one-time Earth Engine export run from R (reticulate + earthengine-api), not Climate Engine</td>
+<td>Mike asked for GEE from R; route proposed</td>
+<td>Only Earth Engine has gridded 16-day RAP; direct export matches the PRISM grid exactly; Climate Engine raster exports go to a Cloud Storage bucket one period per request (920 requests) at a meters resolution that can’t match the PRISM lattice</td>
 </tr>
 </tbody>
 </table>
@@ -994,7 +1018,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-12 <span class="pp">|</span> ERA5 core set on nimbus = synoptic z/T/q/u/v at 500/700/850 hPa plus MSLP, PW, IVT, CAPE (6-hourly, GRIB, ~80 GB); ERA5-Land, regional hourly and 250 hPa deferred to an external drive <span class="pp">|</span> Proposed, pending Mike <span class="pp">|</span> nimbus has ~209 GB with no free space in the volume group; map typing comes first <span class="pp">|</span></span>
 <span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-14 <span class="pp">|</span> Data catalog: one Quarto page per dataset (catalog/), data folders set per dataset in config.yml (datasets:, read with data_path()), rendered on nimbus and published to GitHub Pages from the gh-pages branch with quarto publish; freeze results stay on nimbus <span class="pp">|</span> Mike asked for the catalog; publishing route proposed <span class="pp">|</span> Data only exist on nimbus, so CI cannot render; one script refreshes and publishes; paths change in config only <span class="pp">|</span></span>
 <span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-14 <span class="pp">|</span> Keep the larger exploratory polygon (Brown &amp; Lowe desertscrub, AZ + CA) as the primary analysis domain; the official project boundary (EPA L3 Sonoran Basin and Range, AZ, minus land above 3000 ft or 4000 ft; both versions downloaded) is used to refine analyses by subsetting or masking results <span class="pp">|</span> Mike <span class="pp">|</span> Official layers fit inside the existing download box, so no downloads need extending <span class="pp">|</span></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-14 <span class="pp">|</span> Add MTBS burned area boundaries and fire points (1984-latest) as the large-fire record, from the national bulk shapefiles clipped to the download box, linked to FPA FOD by MTBS_ID; perimeters, dates, acres and incident type only, no burn severity rasters <span class="pp">|</span> Mike asked; scope per team (climate, not remote sensing) <span class="pp">|</span> Perimeters and a pre-1992 large-fire record that FOD lacks; severity rasters can be added later if an analysis needs them <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-14 <span class="pp">|</span> Add MTBS burned area boundaries and fire points (1984-latest) as the large-fire record, from the national bulk shapefiles clipped to the download box, linked to FPA FOD by MTBS_ID; perimeters, dates, acres and incident type only, no burn severity rasters <span class="pp">|</span> Mike asked; scope per team (climate, not remote sensing) <span class="pp">|</span> Perimeters and a pre-1992 large-fire record that FOD lacks; severity rasters can be added later if an analysis needs them <span class="pp">|</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-16 <span class="pp">|</span> Add RAP v3 annual cover and annual production as published: 30 m pixels over the exploratory polygon + 5 km buffer (masked outside), read tile by tile from the public CONUS GeoTIFFs; 16-day production as area means from the RAP API for 0.25 deg cells and each whole boundary; a PRISM 4 km mean copy for convenience <span class="pp">|</span> Mike asked for RAP; masking and 16-day route proposed, pending Mike <span class="pp">|</span> ~26 GB for 1986-2025 instead of ~90 GB for the whole box; 16-day rasters exist only in Earth Engine, the API needs no account <span class="pp">|</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-16 <span class="pp">|</span> Analyze fire risk wall to wall (PRISM 4 km cell x season), including fuel-rich but fire-poor cell-seasons, with curing timing as a candidate explanation; claims limited by each dataset's uncertainty; see docs/analysis_framework.md <span class="pp">|</span> Mike <span class="pp">|</span> Fire records only show where fires happened; managers need risk where fuels are but fires haven't been <span class="pp">|</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-16 <span class="pp">|</span> RAP 16-day production on the PRISM 4 km grid via a one-time Earth Engine export run from R (reticulate + earthengine-api), not Climate Engine <span class="pp">|</span> Mike asked for GEE from R; route proposed <span class="pp">|</span> Only Earth Engine has gridded 16-day RAP; direct export matches the PRISM grid exactly; Climate Engine raster exports go to a Cloud Storage bucket one period per request (920 requests) at a meters resolution that can't match the PRISM lattice <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

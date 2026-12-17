@@ -210,6 +210,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">ERA5 and ERA5-Land</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RAP vegetation cover and production</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -288,21 +294,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Last updated 2026-12-14 15:10 MST</em></p>
+<p><em>Last updated 2026-12-17 09:09 MST</em></p>
 <p>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</p>
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Boundary files missing
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Not found in <code>&lt;raw&gt;/boundaries</code> on the machine that rendered this page: Exploratory (<code>Sonoran_Fire_Study_Area.gpkg</code>). Maps leave out these outlines and “By boundary” summaries leave out these areas; study-area summaries use the whole download box. Official layers: <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>. Exploratory polygon: copy <code>Sonoran_Fire_Study_Area.gpkg</code> into that folder.</p>
-</div>
-</div>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -324,8 +317,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;"></td>
 <td style="text-align: left;">polygons</td>
 <td style="text-align: left;">script ready</td>
-<td style="text-align: left;">4 files, 816 KB</td>
-<td style="text-align: left;">2026-12-14</td>
+<td style="text-align: left;">5 files, 2.6 MB</td>
+<td style="text-align: left;">2026-12-16</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><a href="../catalog/prism.html">PRISM daily 4 km</a></td>
@@ -396,8 +389,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.1 deg hourly</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">1,261 files, 90.8 GB</td>
-<td style="text-align: left;">2026-12-14</td>
+<td style="text-align: left;">1,518 files, 103.9 GB</td>
+<td style="text-align: left;">2026-12-17</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><a href="../catalog/era5.html">ERA5 pressure and single levels</a></td>
@@ -405,17 +398,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.25 deg; 6-hourly synoptic domain, hourly regional box</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">1,261 files, 90.8 GB</td>
-<td style="text-align: left;">2026-12-14</td>
+<td style="text-align: left;">1,518 files, 103.9 GB</td>
+<td style="text-align: left;">2026-12-17</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">RAP</td>
-<td style="text-align: left;">Herbaceous production (as published)</td>
-<td style="text-align: left;">1986-present</td>
-<td style="text-align: left;">30 m; annual and 16-day</td>
-<td style="text-align: left;">planned</td>
-<td style="text-align: left;">none found</td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><a href="../catalog/rap.html">RAP v3 annual cover</a></td>
+<td style="text-align: left;">Fractional cover of annual and perennial forbs and grasses, shrubs, trees, litter, bare ground (fuel continuity context)</td>
+<td style="text-align: left;">1986-last year</td>
+<td style="text-align: left;">30 m annual</td>
+<td style="text-align: left;">complete 2026-12-17</td>
+<td style="text-align: left;">330 files, 31.3 GB</td>
+<td style="text-align: left;">2026-12-17</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><a href="../catalog/rap.html">RAP v3 annual production</a></td>
+<td style="text-align: left;">New aboveground herbaceous biomass (lbs/acre, annual and perennial forbs and grasses): climate -&gt; fine-fuel response</td>
+<td style="text-align: left;">1986-last year</td>
+<td style="text-align: left;">30 m annual</td>
+<td style="text-align: left;">complete 2026-12-17</td>
+<td style="text-align: left;">330 files, 31.3 GB</td>
+<td style="text-align: left;">2026-12-17</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="../catalog/rap.html">RAP v3 16-day production</a></td>
+<td style="text-align: left;">Timing of herbaceous growth within the year (lbs/acre per 16-day period)</td>
+<td style="text-align: left;">1986-last year</td>
+<td style="text-align: left;">area means: 0.25 deg cells and whole boundaries; 16-day</td>
+<td style="text-align: left;">complete 2026-12-17</td>
+<td style="text-align: left;">330 files, 31.3 GB</td>
+<td style="text-align: left;">2026-12-17</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">RPMS / Fuelcast</td>
@@ -450,7 +461,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><em>“On disk” is what the rendering machine found in each dataset’s folder; “Manifest status” comes from <code>docs/data_manifest.csv</code>. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).</em></p>
 <hr>
-<p><em>Rendered 2026-12-14 15:11 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-17 09:09 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

@@ -210,6 +210,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">ERA5 and ERA5-Land</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RAP vegetation cover and production</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -374,19 +380,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/raws</code> (config key <code>datasets: raws</code>). <strong>On disk:</strong> 5,645 files, 1.9 GB; newest file 2026-12-13.</p>
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Boundary files missing
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Not found in <code>&lt;raw&gt;/boundaries</code> on the machine that rendered this page: Exploratory (<code>Sonoran_Fire_Study_Area.gpkg</code>). Maps leave out these outlines and “By boundary” summaries leave out these areas; study-area summaries use the whole download box. Official layers: <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>. Exploratory polygon: copy <code>Sonoran_Fire_Study_Area.gpkg</code> into that folder.</p>
-</div>
-</div>
 <p>Weather: one file per station per UTC year (<code>hourly/&lt;id&gt;/raws_&lt;id&gt;_&lt;year&gt;.csv.gz</code>). NFDRS: one file per station per local year, fuel models in <code>config.yml</code> (<code>nfdrs/&lt;id&gt;/raws_nfdrs_&lt;id&gt;_&lt;year&gt;.csv.gz</code>). Values as served by FEMS, no QC: °F, %, inches, mph, W/m², VPD in Pa.</p>
 <section id="stations" class="level2">
 <h2 class="anchored" data-anchor-id="stations">Stations</h2>
@@ -1668,7 +1661,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">20906 CASA GRANDE</td>
 <td style="text-align: left;">2014–2026</td>
 <td style="text-align: right;">13</td>
-<td style="text-align: right;">98</td>
+<td style="text-align: right;">97</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
 </tr>
@@ -1812,7 +1805,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">55522232 CAVE CREEK</td>
 <td style="text-align: left;">2025–2026</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">88</td>
+<td style="text-align: right;">87</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
 </tr>
@@ -1884,7 +1877,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">55522355 ROADRUNNER RAWS</td>
 <td style="text-align: left;">2025–2026</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">88</td>
+<td style="text-align: right;">87</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
 </tr>
@@ -2061,6 +2054,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: left;">Exploratory</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">349</td>
+<td style="text-align: right;">97</td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Official &lt;4000 ft</td>
 <td style="text-align: right;">19</td>
 <td style="text-align: right;">19</td>
@@ -2068,7 +2069,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">97</td>
 <td style="text-align: right;">19</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Official &lt;3000 ft</td>
 <td style="text-align: right;">18</td>
 <td style="text-align: right;">18</td>
@@ -2209,7 +2210,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-14 15:12 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-17 09:17 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

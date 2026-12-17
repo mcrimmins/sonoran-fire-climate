@@ -210,6 +210,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">ERA5 and ERA5-Land</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RAP vegetation cover and production</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -333,23 +339,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><strong>Folder:</strong> <code>&lt;raw&gt;/boundaries</code> (config key <code>datasets: study_area</code>). <strong>On disk:</strong> 2 files, 795 KB; newest file 2026-12-14.</p>
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Boundary files missing
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Not found in <code>&lt;raw&gt;/boundaries</code> on the machine that rendered this page: Exploratory (<code>Sonoran_Fire_Study_Area.gpkg</code>). Maps leave out these outlines and “By boundary” summaries leave out these areas; study-area summaries use the whole download box. Official layers: <code>source("R/download_study_boundaries.R"); get_study_boundaries()</code>. Exploratory polygon: copy <code>Sonoran_Fire_Study_Area.gpkg</code> into that folder.</p>
-</div>
-</div>
+<p><strong>Folder:</strong> <code>&lt;raw&gt;/boundaries</code> (config key <code>datasets: study_area</code>). <strong>On disk:</strong> 3 files, 2.6 MB; newest file 2026-12-16.</p>
 <p>The <strong>official project boundary</strong> (from the project manager, December 2026) is the Arizona part of EPA Level III ecoregion 81, <em>Sonoran Basin and Range</em>, minus land above an elevation cutoff, in two versions: <strong>below 3000 ft</strong> and <strong>below 4000 ft</strong>. Both are downloaded by <code>R/download_study_boundaries.R</code>.</p>
 <p>The <strong>primary analysis domain</strong> stays the larger <strong>exploratory</strong> polygon (Brown &amp; Lowe Sonoran desertscrub, Arizona and California). The official boundaries are used to refine analyses: subset or mask results to the official area (<code>study_area_sf("official", 3000)</code> or <code>study_area_sf("official", 4000)</code> in <code>R/setup.R</code>).</p>
-<p><strong>Primary domain used by the catalog and analyses:</strong> <code>none</code> (config.yml <code>study_area: boundary: exploratory</code>, <code>elevation_cutoff_ft: 4000</code>).</p>
+<p><strong>Primary domain used by the catalog and analyses:</strong> <code>Sonoran_Fire_Study_Area.gpkg</code> (config.yml <code>study_area: boundary: exploratory</code>, <code>elevation_cutoff_ft: 4000</code>).</p>
 <section id="boundaries-and-the-download-box" class="level2">
 <h2 class="anchored" data-anchor-id="boundaries-and-the-download-box">Boundaries and the download box</h2>
 <div class="cell">
@@ -374,11 +367,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <table class="caption-top table table-sm table-striped small">
 <caption>Download box (PRISM, gridMET, ERA5-Land, RAWS): -117.5 to -108.5 E, 31.0 to 36.0 N</caption>
 <colgroup>
-<col style="width: 16%">
-<col style="width: 28%">
+<col style="width: 18%">
+<col style="width: 27%">
 <col style="width: 6%">
 <col style="width: 7%">
-<col style="width: 27%">
+<col style="width: 26%">
 <col style="width: 13%">
 </colgroup>
 <thead>
@@ -406,6 +399,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">1</td>
 <td style="text-align: left;">89,791</td>
 <td style="text-align: left;">-114.82 to -109.48 E, 31.52 to 35.15 N</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Exploratory (Brown &amp; Lowe)</td>
+<td style="text-align: left;">Sonoran_Fire_Study_Area.gpkg</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: left;">113,665</td>
+<td style="text-align: left;">-116.75 to -109.48 E, 31.54 to 35.01 N</td>
 <td style="text-align: left;">yes</td>
 </tr>
 </tbody>
@@ -438,10 +439,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <table class="caption-top table table-sm table-striped small">
 <colgroup>
 <col style="width: 25%">
-<col style="width: 25%">
+<col style="width: 28%">
 <col style="width: 13%">
-<col style="width: 17%">
-<col style="width: 17%">
+<col style="width: 16%">
+<col style="width: 16%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -460,11 +461,26 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">5,455</td>
 <td style="text-align: left;">0</td>
 </tr>
+<tr class="even">
+<td style="text-align: left;">Official, below 3000 ft</td>
+<td style="text-align: left;">Exploratory (Brown &amp; Lowe)</td>
+<td style="text-align: left;">82,021</td>
+<td style="text-align: left;">2,316</td>
+<td style="text-align: left;">31,644</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Official, below 4000 ft</td>
+<td style="text-align: left;">Exploratory (Brown &amp; Lowe)</td>
+<td style="text-align: left;">85,681</td>
+<td style="text-align: left;">4,110</td>
+<td style="text-align: left;">27,984</td>
+</tr>
 </tbody>
 </table>
 </div>
 </div>
 <p><strong>3000 vs 4000 ft.</strong> The 4000 ft version contains (all but slivers of) the 3000 ft version and adds 5,455 km² (6%), upper basin floors and bajadas along the eastern and northern edge of the ecoregion. The largest pieces (December 2026 layers) are the Tucson basin, the Globe–San Carlos area, the lower San Pedro valley, the Big Sandy/Santa Maria and Hassayampa drainages in the northwest, and the Altar Valley, plus smaller patches around interior ranges. That band is the Arizona Upland’s transition to semi-desert grassland and chaparral, where fine-fuel loads and fire frequency are higher, so the choice matters most for fire counts and area burned near the upper edge. The 3000 ft version is more fragmented (28 separate polygons against 8), because ranges above 3000 ft cut the lowlands into pieces. Refinements can be run for both cutoffs.</p>
+<p><strong>Official vs exploratory.</strong> The official boundary is Arizona only and mostly (about 95%) inside the exploratory domain (see the table above); the exploratory polygon also covers the California Colorado Desert (the comparison region in the decision log). Inside Arizona the two mostly agree; differences come from the ecoregion line vs the Brown &amp; Lowe vegetation line and from the elevation cutoff.</p>
 </section>
 <section id="map" class="level2">
 <h2 class="anchored" data-anchor-id="map">Map</h2>
@@ -522,9 +538,41 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  }</span>
 <span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 65%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 13%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">COMMUNITY</th>
+<th style="text-align: right;">BLP_CODE</th>
+<th style="text-align: right;">features</th>
+<th style="text-align: right;">area (km²)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">AZ UPLAND SUBDIVISION - SONORAN DESERTSCRUB</td>
+<td style="text-align: right;">154.12</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">38,443</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LOWER COLORADO RIVER SUBDIVISION - SONORAN DESERTSCRUB</td>
+<td style="text-align: right;">154.11</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">75,223</td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-14 15:12 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-17 09:17 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
