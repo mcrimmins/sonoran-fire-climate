@@ -181,7 +181,7 @@ get_era5_month <- function(product, group, year, month, overwrite = FALSE) {
   m0 <- as.Date(sprintf("%d-%02d-01", year, month))
   recent <- m0 > seq(era5_last_month(cfg), by = "-1 month", length.out = ec$refresh_months + 1)[ec$refresh_months + 1]
   if (length(have) > 0 && !overwrite && !recent) {
-    message("exists, skipping: ", stem); return(invisible(have))
+    message("exists, skipping: ", stem); return(invisible(structure(have, skipped = TRUE)))
   }
   free <- era5_free_gb(out_dir)
   min_free <- ec$min_free_gb %||% 20
@@ -272,17 +272,31 @@ get_era5_range <- function(product, years = NULL, groups = NULL, max_consecutive
   if (is.null(years)) years <- ec$start_year:as.integer(format(last, "%Y"))
   if (is.null(groups)) groups <- names(pc$groups)
   failed <- character(0); n_row <- 0
+  # Daily summary (config notify: era5_summary_hours, default 24): months fetched since the last
+  # summary, the latest month, failures. Sent as important so a weeks-long run isn't cut off by
+  # max_per_run; one per stream per day stays far under ntfy's ~250/day.
+  every_h <- cfg$notify$era5_summary_hours %||% 24
+  last_sum <- Sys.time(); n_new <- 0; n_fail_new <- 0; latest <- NA_character_
   for (yr in years) {
     for (mo in 1:12) {
       if (as.Date(sprintf("%d-%02d-01", yr, mo)) > last) break
       for (g in groups) {
-        ok <- tryCatch({ get_era5_month(product, g, yr, mo); TRUE }, error = function(e) {
+        ok <- tryCatch({ r <- get_era5_month(product, g, yr, mo); structure(TRUE, fetched = !isTRUE(attr(r, "skipped"))) }, error = function(e) {
           if (inherits(e, "era5_fatal")) stop(e)
           era5_log("  FAILED ", era5_stem(product, g, yr, mo), ": ", conditionMessage(e))
           FALSE
         })
-        if (ok) { n_row <- 0; next }
-        failed <- c(failed, era5_stem(product, g, yr, mo)); n_row <- n_row + 1
+        if (!ok) { failed <- c(failed, era5_stem(product, g, yr, mo)); n_row <- n_row + 1; n_fail_new <- n_fail_new + 1 }
+        else { n_row <- 0; if (isTRUE(attr(ok, "fetched"))) { n_new <- n_new + 1; latest <- sprintf("%s %d-%02d", g, yr, mo) } }
+        if (every_h > 0 && as.numeric(difftime(Sys.time(), last_sum, units = "hours")) >= every_h) {
+          notify(sprintf("%s %d-%d on %s: %d requests done in the last %s h (latest %s); %d failed%s",
+                         product, years[1], years[length(years)], Sys.info()[["nodename"]], n_new, every_h,
+                         if (is.na(latest)) "none" else latest, n_fail_new,
+                         if (length(failed) > 0) sprintf(" (%d this run, rerun retries)", length(failed)) else ""),
+                 title = "ERA5 download: daily summary", priority = "low", tags = "bar_chart", important = TRUE)
+          last_sum <- Sys.time(); n_new <- 0; n_fail_new <- 0
+        }
+        if (ok) next
         if (length(failed) == 1) {
           notify(sprintf("%s: first failed month (%s %d-%02d); continuing, rerun retries it",
                          product, g, yr, mo), title = "ERA5 download: a month failed",
