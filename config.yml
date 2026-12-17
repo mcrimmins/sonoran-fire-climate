@@ -225,10 +225,10 @@ default:
     domain: "exploratory"
     buffer_km: 5
     retries: 4
-    # Speed: product-years read at once (processes), and parallel tile requests within each.
-    # Test run 2026-12-16 with neither: 1.2 GB in 15 min for one year of cover over the whole box.
-    workers: 4
-    gdal_threads: 8
+    # Speed: product-years read at once (separate R processes). Test 2026-12-16 on nimbus: one
+    # cover year ~5 min, one production year ~2.5 min (exploratory window). GDAL threads are off:
+    # they crash R workers ("C stack usage too close to the limit").
+    workers: 6
     gdal_cache_mb: 1024
     # 16-day production: API area means for grid cells of cells_deg (clipped to the exploratory
     # polygon; 0.25 deg = ~250 cells) and for each whole boundary. 1/24 = PRISM cells (~7,000

@@ -31,8 +31,7 @@
 #   The exploratory polygon must be on the machine (datasets: study_area; no script downloads
 #   it); without it the script stops rather than read the whole box.
 # Pixels are copied, never resampled (same 30 m grid as RAP).
-# Speed: rap: workers product-years are read at once (separate R processes), each fetching
-# tiles in parallel (rap: gdal_threads). A file on disk that covers a different area (e.g.
+# Speed: rap: workers product-years are read at once (separate R processes). A file on disk that covers a different area (e.g.
 # made with other settings) is read again.
 #
 # Files, in datasets: rap (raw):
@@ -101,7 +100,6 @@ rap_cfg <- function(cfg = load_config()) {
   r$api_pause_seconds <- r$api_pause_seconds %||% 1
   r$retries <- r$retries %||% 4
   r$workers <- r$workers %||% 4
-  r$gdal_threads <- r$gdal_threads %||% 8
   r$gdal_cache_mb <- r$gdal_cache_mb %||% 1024
   r
 }
@@ -141,9 +139,11 @@ rap_remote_info <- function(url) {
   list(size = as.numeric(get("Content-Length")), modified = get("Last-Modified"))
 }
 
-# GDAL settings for reading big remote GeoTIFFs over HTTP. Speed comes from fetching many tiles
-# at once: GDAL_NUM_THREADS lets the GTiff driver request and decode the tiles of each chunk in
-# parallel (GDAL >= 3.6), and a large block cache means each chunk covers many tile rows.
+# GDAL settings for reading big remote GeoTIFFs over HTTP. Speed comes from running several
+# product-years at once (rap: workers), each with a large block cache and HTTP/2.
+# GDAL stays single-threaded inside R: with GDAL_NUM_THREADS, a warning raised on a GDAL thread
+# calls back into R (sf's error handler) and R aborts with "C stack usage ... too close to the
+# limit", then the worker hangs (nimbus, 2026-12-16, on the 1986-1989 files).
 rap_gdal_options <- function(rc = rap_cfg()) {
   c(GDAL_DISABLE_READDIR_ON_OPEN = "EMPTY_DIR",
     CPL_VSIL_CURL_ALLOWED_EXTENSIONS = ".tif",
@@ -151,12 +151,14 @@ rap_gdal_options <- function(rc = rap_cfg()) {
     GDAL_HTTP_MERGE_CONSECUTIVE_RANGES = "YES",
     GDAL_HTTP_MULTIPLEX = "YES",
     GDAL_HTTP_VERSION = "2",
-    GDAL_NUM_THREADS = as.character(rc$gdal_threads),
     GDAL_CACHEMAX = as.character(rc$gdal_cache_mb),
     CPL_VSIL_CURL_CHUNK_SIZE = "1048576",
     GDAL_HTTP_MAX_RETRY = "5",
     GDAL_HTTP_RETRY_DELAY = "15",
     GDAL_HTTP_TIMEOUT = "300",
+    # abort a transfer that stalls (< 1 KB/s for 2 min) so GDAL retries instead of hanging
+    GDAL_HTTP_LOW_SPEED_TIME = "120",
+    GDAL_HTTP_LOW_SPEED_LIMIT = "1000",
     VSI_CACHE = "TRUE", VSI_CACHE_SIZE = "100000000")
 }
 rap_gdal_config <- function(rc = rap_cfg()) do.call(Sys.setenv, as.list(rap_gdal_options(rc)))
@@ -213,6 +215,7 @@ get_rap_year <- function(product, year, overwrite = FALSE, cfg = load_config()) 
   info <- rap_remote_info(url)
   if (is.na(info$size)) stop("RAP ", product, " ", year, " not found at ", url)
   rap_terra_tmp(cfg)
+  rap_log(product, " ", year, ": reading")
   w <- dom$window
   tmp <- tempfile(sprintf("rap_%s_%d_", product, year), tmpdir = dirname(out), fileext = ".tif")
   on.exit(unlink(tmp), add = TRUE)
@@ -226,7 +229,7 @@ get_rap_year <- function(product, year, overwrite = FALSE, cfg = load_config()) 
       sf::gdal_utils("translate", source = src, destination = tmp,
                      options = c("-projwin", w[["xmin"]], w[["ymax"]], w[["xmax"]], w[["ymin"]],
                                  "-co", "COMPRESS=DEFLATE", "-co", "PREDICTOR=2", "-co", "TILED=YES",
-                                 "-co", "BIGTIFF=IF_SAFER", "-co", "NUM_THREADS=ALL_CPUS"),
+                                 "-co", "BIGTIFF=IF_SAFER"),
                      config_options = rap_gdal_options(rc))
       # gdal_utils only warns on some read failures, so check for the file
       if (!file.exists(tmp) || file.size(tmp) == 0) stop("GDAL wrote no file")
@@ -292,7 +295,8 @@ get_rap_annual <- function(products = c("cover", "production"), years = NULL, up
   # thread pools don't survive forking and the workers hang).
   nw <- min(rc$workers, nrow(jobs))
   res <- if (nw > 1) {
-    cl <- parallel::makePSOCKcluster(nw)
+    # outfile = "": workers' messages (rap_log lines) show in this console as each file finishes
+    cl <- parallel::makePSOCKcluster(nw, outfile = "")
     on.exit(parallel::stopCluster(cl), add = TRUE)
     parallel::clusterCall(cl, function(root) { setwd(root); source(file.path(root, "R/download_rap.R")); NULL },
                           here::here())
