@@ -258,3 +258,4 @@ default:
     per_year: false            # a note after every element-year (gridMET/PRISM); too many for full runs
     raws_every_n_stations: 25  # RAWS progress note every N stations
     max_per_run: 40            # cap per R session; start, finish and errors always go
+    era5_summary_hours: 24     # ERA5: a summary from each running stream this often (0 = off)
