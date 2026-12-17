@@ -255,6 +255,15 @@ default:
     retries: 4
     workers: 6              # files read at once (separate R processes; GDAL threads stay off)
     gdal_cache_mb: 1024
+    # Screening for summaries and the 4 km copy (raw files stay as published). Same choices as
+    # Mike's Kaibab RPMS pilot (2026-12): drop pixels with >= tree_cover_max % RAP tree cover
+    # (Reeves et al. 2025, Land 14:140: production unreliable under more canopy), median RAP v3
+    # 30 m tree cover over tree_years; "none" switches the screen off. Negative values = missing.
+    tree_cover_max: 25
+    tree_years: [2022, 2024]
+    reference_years: [2016, 2025]   # normals for RPMS anomalies (a cell needs min_valid_years)
+    min_valid_years: 8
+    min_reference: 50               # lbs/acre; percent of average only above this
 
   # Google Earth Engine export of RAP 16-day production on the PRISM 4 km grid
   # (R/export_rap16day_gee.R). project: your Earth Engine Cloud project id, in config_local.yml.

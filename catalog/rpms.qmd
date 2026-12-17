@@ -37,7 +37,9 @@ File layout:
 - `<period>` = `annual`, `Q1`-`Q4` (calendar quarters), and `Q2C` (2026 only).
 - 30 m pixels over the exploratory polygon plus a 5 km buffer, copied on the native grid (EPSG:5070, NAD83 / CONUS Albers); pixels outside the buffered polygon are nodata.
 - `inventory.csv` (what the server had at the last run) and `remote_files.csv` (size and Last-Modified of each file read, to catch revisions).
-- Derived copy (processed): `datasets: rpms_4km`, the 30 m data averaged onto the PRISM 4 km grid, NDVI as real NDVI (÷ 10000), plus `valid_frac`.
+- `masks/rap_tree_lt25pct_2022-2024.tif`: tree-cover screen on the RPMS grid (1 = median RAP tree cover 2022-2024 below 25%, keep). Reeves et al. (2025) found remotely sensed production unreliable at 25% tree cover or more.
+- `checks/`: quarters vs annual comparison (below).
+- Derived copy (processed): `datasets: rpms_4km`, the screened 30 m data (negatives missing, ≥ 25% tree cover dropped) averaged onto the PRISM 4 km grid, NDVI as real NDVI (÷ 10000), plus `valid_frac` (share of the cell's pixels that passed the screen).
 
 **What is not documented by the provider (as of 2026-12-17):** the source files carry no units, scale factor or nodata tag; the values above were inferred from the data (NDVI up to ~9,800; -9999 fill). What `Q2C` is (it differs from `Q2`: the 2026 Q2 file was re-posted on 2026-10-02, Q2C dates from 2026-09-10), and whether a quarter means "production in that quarter" or "estimate as of the quarter's end", should be confirmed with the RPMS team before quarterly values are used in analyses. Current-year files are in-season estimates and are revised.
 
@@ -138,26 +140,35 @@ if (nrow(f4)) {
 #| results: asis
 #| fig-height: 5
 unwrap <- function(x) if (inherits(x, "PackedSpatRaster")) terra::unwrap(x) else x
+rc <- cfg$rpms
+ref_years <- unlist(rc$reference_years %||% c(2016, 2025))
+min_n <- rc$min_valid_years %||% 8
+min_ref <- rc$min_reference %||% 50
 pa <- f4[f4$product == "ppa" & f4$period == "annual", ]
 if (nrow(pa)) {
-  full_years <- pa$year[pa$year < as.integer(format(Sys.Date(), "%Y"))]
-  inn <- pa[pa$year %in% full_years, ]
-  if (nrow(inn) == 0) inn <- pa
-  st <- unwrap(catalog_cache("rpms_ppa_clim", inn$path, {
+  inn <- pa[pa$year >= ref_years[1] & pa$year <= ref_years[2], ]
+  st <- unwrap(catalog_cache("rpms_ppa_ref", inn$path, {
     s <- terra::rast(lapply(inn$path, function(f) terra::rast(f)[[1]]))
-    terra::wrap(c(terra::app(s, "mean", na.rm = TRUE), terra::app(s, "sd", na.rm = TRUE)))
+    n <- terra::app(s, function(v) sum(!is.na(v)))
+    terra::wrap(terra::mask(c(terra::app(s, "mean", na.rm = TRUE), terra::app(s, "sd", na.rm = TRUE), n),
+                            n >= min_n, maskvalues = 0))
   }))
-  yrs <- paste(range(inn$year), collapse = "-")
-  print(map_raster(st[[1]], sprintf("Mean annual peak production (PPA), %s", yrs), "lbs/acre"))
-  cv <- st[[2]] / st[[1]] * 100
-  cv[st[[1]] < 25] <- NA
-  print(map_raster(cv, sprintf("Year-to-year variability of annual PPA, %s", yrs), "CV (%)", palette = "magma") +
-          labs(subtitle = "Standard deviation / mean; blank where the mean is below 25 lbs/acre"))
-  last <- max(pa$year)
-  a <- terra::rast(pa$path[pa$year == last])[[1]] / st[[1]] * 100
-  a[st[[1]] < 25] <- NA
-  print(map_raster(terra::clamp(a, 0, 300), sprintf("Annual PPA %d, %% of the %s mean", last, yrs), "%",
-                   palette = "cividis") + labs(subtitle = "Capped at 300%"))
+  yrs <- if (nrow(inn)) paste(range(inn$year), collapse = "-") else "none"
+  note(sprintf("Reference: annual PPA %s (config `rpms: reference_years`); a cell needs at least %d valid years. ",
+               yrs, min_n),
+       "Values are screened: negatives missing and, once the tree-cover mask exists, 30 m pixels with 25% or more RAP tree cover dropped.\n")
+  if (nrow(inn)) {
+    print(map_raster(st[[1]], sprintf("Mean annual peak production (PPA), %s", yrs), "lbs/acre"))
+    cv <- st[[2]] / st[[1]] * 100
+    cv[st[[1]] < min_ref] <- NA
+    print(map_raster(cv, sprintf("Year-to-year variability of annual PPA, %s", yrs), "CV (%)", palette = "magma") +
+            labs(subtitle = sprintf("Standard deviation / mean; blank where the mean is below %s lbs/acre", min_ref)))
+    last <- max(pa$year)
+    a <- terra::rast(pa$path[pa$year == last])[[1]] / st[[1]] * 100
+    a[st[[1]] < min_ref] <- NA
+    print(map_raster(terra::clamp(a, 0, 300), sprintf("Annual PPA %d, %% of the %s mean", last, yrs), "%",
+                     palette = "cividis") + labs(subtitle = sprintf("Capped at 300%%; blank where the mean is below %s lbs/acre", min_ref)))
+  }
 }
 nq <- f4[f4$product == "ndvi" & f4$period %in% c("Q1", "Q2", "Q3", "Q4"), ]
 if (nrow(nq)) {
@@ -171,6 +182,40 @@ if (nrow(nq)) {
     })))
   }))
   for (q in names(qm)) print(map_raster(qm[[q]], sprintf("Mean NDVI, %s (all years on disk)", q), "NDVI"))
+}
+```
+
+## Do the quarters add up to the annual layer?
+
+What a quarterly file means is not documented: production within the quarter (then the quarters should add up to the annual value), the peak so far, or a year-to-date estimate (then Q4, or the largest quarter, should match the annual value, and Q1 ≤ Q2 ≤ Q3 ≤ Q4 at most pixels). `rpms_quarter_check()` compares them on the same 30 m pixels (a regular sample of screened pixels) for every year with all five files on disk.
+
+```{r}
+#| label: quarter-check
+#| results: asis
+#| fig-height: 6
+for (p in c("ppa", "ndvi")) {
+  fs <- data_path("rpms", "checks", sprintf("%s_quarters_vs_annual_summary.csv", p))
+  fp <- data_path("rpms", "checks", sprintf("%s_quarters_vs_annual_samples.csv", p))
+  if (!file.exists(fs)) { note("No ", p, " check yet: run `Rscript R/run_rpms_download.R check`.\n"); next }
+  cat("\n\n### ", toupper(p), "\n\n", sep = "")
+  sm <- utils::read.csv(fs, stringsAsFactors = FALSE)
+  w <- sm |> mutate(v = sprintf("%.2f (%.0f%%)", median_ratio, 100 * within_10pct)) |>
+    select(year, comparison, v) |> tidyr::pivot_wider(names_from = comparison, values_from = v)
+  w$`Q1<=Q2<=Q3<=Q4` <- sprintf("%.0f%%", 100 * sm$share_monotone[match(w$year, sm$year)])
+  show_tab(kable_df(w, caption = paste("Median ratio to the annual value (share of pixels within 10% of it).",
+                                       "A ratio near 1 with most pixels within 10% is the matching definition.")))
+  if (file.exists(fp)) {
+    d <- utils::read.csv(fp, stringsAsFactors = FALSE)
+    d <- d[d$year == max(d$year[d$year < as.integer(format(Sys.Date(), "%Y"))], min(d$year)), ]
+    if (nrow(d) > 5000) d <- d[sample(nrow(d), 5000), ]
+    long <- tidyr::pivot_longer(d, c(sum_q, max_q, Q1, Q2, Q3, Q4), names_to = "what") |>
+      mutate(what = factor(what, c("sum_q", "max_q", "Q1", "Q2", "Q3", "Q4"),
+                           c("Sum of quarters", "Max of quarters", "Q1", "Q2", "Q3", "Q4")))
+    print(ggplot(long, aes(annual, value)) + geom_point(size = 0.3, alpha = 0.3) +
+            geom_abline(colour = "red", linetype = "dashed") + facet_wrap(~what, scales = "free_y") +
+            labs(x = "Annual layer", y = "Quarterly value", title = sprintf("%s %d: quarters vs annual (sample of 30 m pixels)", toupper(p), d$year[1]),
+                 subtitle = "Dashed = 1:1"))
+  }
 }
 ```
 

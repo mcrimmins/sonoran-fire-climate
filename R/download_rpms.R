@@ -29,6 +29,9 @@
 # Files, in datasets: rpms (raw):
 #   <product>/rpms_<product>_<year>_<period>.tif   period = annual, Q1..Q4, Q2C, ...; Int16, nodata -9999,
 #                                                  values as published (NDVI x 10000)
+#   masks/rap_tree_lt25pct_2022-2024.tif   tree-cover screen on the RPMS grid (build_rpms_tree_mask()):
+#                       1 = RAP tree cover < 25% (keep), 0 = >= 25% (drop), NA = no RAP data
+#   checks/<product>_quarters_vs_annual_*.csv   do the quarters add up to the annual layer? (rpms_quarter_check())
 #   remote_files.csv    size and Last-Modified of each remote file read (catches later revisions)
 #   inventory.csv       what the server had at the last run
 #   download_log.txt, README.md
@@ -46,7 +49,15 @@
 #   get_rpms(years = 2024, periods = "annual")         # quick test: 2 files
 #   get_rpms()                                         # everything (resumes; skips finished files)
 #   get_rpms(update = TRUE)                            # also re-read files revised on the server
-#   build_rpms_4km()                                   # PRISM-grid copy
+#   build_rpms_tree_mask()                             # < 25% tree cover screen (needs RAP cover 2022-2024)
+#   rpms_quarter_check("ppa")                          # quarters vs annual
+#   build_rpms_4km()                                   # PRISM-grid copy (screened)
+#
+# Screening for summaries (not applied to the raw files, which stay as published): negative and
+# non-finite values are missing; pixels with >= 25% RAP tree cover are dropped (Reeves et al.
+# 2025: production estimates unreliable under more canopy). Reference period for anomalies
+# 2016-2025, a cell needs >= 8 valid years, percent of average only where the reference is
+# >= 50 lbs/acre (config rpms:; same choices as Mike's Kaibab pilot).
 # Headless: Rscript R/run_rpms_download.R (see that file).
 
 source(here::here("R/setup.R"))
@@ -72,6 +83,12 @@ rpms_cfg <- function(cfg = load_config()) {
   r$retries <- r$retries %||% 4
   r$workers <- r$workers %||% 4
   r$gdal_cache_mb <- r$gdal_cache_mb %||% 1024
+  r$tree_cover_max <- r$tree_cover_max %||% 25     # set to null in config to switch the screen off
+  if (identical(r$tree_cover_max, "none")) r$tree_cover_max <- NULL
+  r$tree_years <- unlist(r$tree_years %||% c(2022, 2024))
+  r$reference_years <- unlist(r$reference_years %||% c(2016, 2025))
+  r$min_valid_years <- r$min_valid_years %||% 8
+  r$min_reference <- r$min_reference %||% 50
   r
 }
 
@@ -312,8 +329,6 @@ get_rpms <- function(products = NULL, years = NULL, periods = NULL, update = FAL
   invisible(TRUE)
 }
 
-# ---- PRISM 4 km convenience copy -------------------------------------------------------
-
 # PRISM template grid: a PRISM file on this machine if there is one, else the PRISM 4 km
 # lattice (1/24 deg, NAD83) cropped to the download box.
 rpms_prism_template <- function(cfg = load_config()) {
@@ -325,8 +340,146 @@ rpms_prism_template <- function(cfg = load_config()) {
   terra::crop(g, terra::ext(b$xmin, b$xmax, b$ymin, b$ymax), snap = "out")
 }
 
+# ---- Screening: tree cover and invalid values ------------------------------------------
+
+# Reeves et al. (2025, Land 14:140, sec. 2.9): remotely sensed production is unreliable at or above
+# 25% tree cover. Mask on the RPMS 30 m grid: 1 = mean RAP tree cover below rpms: tree_cover_max,
+# 0 = at or above it, NA = no RAP data. Built from RAP v3 30 m annual cover (TRE band, already
+# downloaded by R/download_rap.R; median of rpms: tree_years), averaged onto the RPMS grid.
+# (Mike's Kaibab pilot used RAP 10 m tree cover 2022-2024; RAP 30 m is what we have here.)
+rpms_tree_mask_file <- function(cfg = load_config()) {
+  rc <- rpms_cfg(cfg)
+  data_path("rpms", "masks", sprintf("rap_tree_lt%gpct_%d-%d.tif", rc$tree_cover_max,
+                                     min(rc$tree_years), max(rc$tree_years)), cfg = cfg)
+}
+
+# An RPMS file on disk to use as the grid template (all files share one grid)
+rpms_template_file <- function(cfg = load_config()) {
+  f <- list.files(data_path("rpms", cfg = cfg), "^rpms_[a-z]+_[0-9]{4}_[A-Za-z0-9]+\\.tif$",
+                  recursive = TRUE, full.names = TRUE)
+  if (!length(f)) stop("No RPMS files on disk yet: run get_rpms() first")
+  f[1]
+}
+
+build_rpms_tree_mask <- function(overwrite = FALSE, cfg = load_config()) {
+  rc <- rpms_cfg(cfg)
+  if (is.null(rc$tree_cover_max)) return(invisible(NULL))
+  out <- rpms_tree_mask_file(cfg)
+  if (file.exists(out) && !overwrite) return(invisible(out))
+  yrs <- seq(min(rc$tree_years), max(rc$tree_years))
+  fs <- data_path("rap", "cover", sprintf("rap_cover_v3_%d.tif", yrs), cfg = cfg)
+  if (!all(file.exists(fs))) {
+    rpms_log("Tree-cover mask NOT built: RAP cover missing for ", paste(yrs[!file.exists(fs)], collapse = ", "),
+             " (datasets: rap). RPMS summaries run unscreened until it exists.")
+    return(invisible(NULL))
+  }
+  tmpdir <- data_path("rpms", "tmp", cfg = cfg)
+  dir.create(tmpdir, recursive = TRUE, showWarnings = FALSE)
+  terra::terraOptions(tempdir = tmpdir, progress = 0)
+  on.exit(terra::tmpFiles(current = TRUE, remove = TRUE), add = TRUE)
+  t0 <- Sys.time()
+  tre <- terra::rast(lapply(fs, function(f) terra::rast(f)[["TRE"]]))
+  med <- terra::app(tre, "median", na.rm = TRUE)
+  tmpl <- terra::rast(rpms_template_file(cfg))
+  tp <- terra::project(med, tmpl, method = "average")   # mean RAP tree cover per RPMS cell
+  m <- terra::ifel(tp < rc$tree_cover_max, 1, 0)
+  dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
+  terra::writeRaster(m, out, overwrite = TRUE,
+                     wopt = list(datatype = "INT1U", NAflag = 255, names = "eligible",
+                                 gdal = c("COMPRESS=DEFLATE", "TILED=YES", "BIGTIFF=IF_SAFER")))
+  f <- terra::freq(m)
+  rpms_log(sprintf("Tree-cover mask: %s (%.1f min); share of cells kept (< %g%% tree cover): %.3f",
+                   basename(out), as.numeric(difftime(Sys.time(), t0, units = "mins")), rc$tree_cover_max,
+                   sum(f$count[f$value == 1]) / sum(f$count)))
+  invisible(out)
+}
+
+# Screened values: negative and non-finite as missing; cells failing the tree screen as missing.
+# r = RPMS raster(s) as published (NDVI still x 10000); mask = tree mask on the same grid or NULL.
+rpms_screen <- function(r, mask = NULL) {
+  r <- terra::ifel(r < 0, NA, r)
+  if (!is.null(mask)) r <- terra::mask(r, terra::ifel(mask == 1, 1, NA))
+  r
+}
+
+rpms_tree_mask <- function(cfg = load_config()) {
+  f <- rpms_tree_mask_file(cfg)
+  if (is.null(rpms_cfg(cfg)$tree_cover_max) || !file.exists(f)) return(NULL)
+  terra::rast(f)
+}
+
+# ---- Check: do the quarters add up to the annual layer? -------------------------------
+
+# For each year with an annual file and all four quarters, sample pixels on a regular lattice
+# (exact 30 m values, same pixels in every file), screen them (negatives missing, tree cover
+# < 25%), and compare the annual value with: the sum of the quarters (quarters = production in
+# each quarter), the max of the quarters (quarters = peak so far, or annual = peak quarter), Q4
+# (quarters = year-to-date estimates), and each quarter alone. Also reports how often
+# Q1 <= Q2 <= Q3 <= Q4 (expected if quarters are year-to-date). Writes, in datasets: rpms:
+#   checks/<product>_quarters_vs_annual_summary.csv  one row per year and comparison
+#   checks/<product>_quarters_vs_annual_samples.csv  the sampled pixels (for plots)
+rpms_quarter_check <- function(product = "ppa", n = 200000, years = NULL, cfg = load_config()) {
+  per <- c("annual", "Q1", "Q2", "Q3", "Q4")
+  fs <- list.files(data_path("rpms", product, cfg = cfg), sprintf("^rpms_%s_[0-9]{4}_[A-Za-z0-9]+\\.tif$", product),
+                   full.names = TRUE)
+  info <- data.frame(path = fs, year = as.integer(sub(".*_([0-9]{4})_.*", "\\1", basename(fs))),
+                     period = sub(".*_[0-9]{4}_([A-Za-z0-9]+)\\.tif$", "\\1", basename(fs)), stringsAsFactors = FALSE)
+  info <- info[info$period %in% per, ]
+  ok <- tapply(info$period, info$year, function(p) all(per %in% p))
+  yrs <- as.integer(names(ok)[ok])
+  if (!is.null(years)) yrs <- intersect(yrs, years)
+  if (!length(yrs)) stop("No year has the annual file and all four quarters on disk for ", product)
+  mask <- rpms_tree_mask(cfg)
+  if (is.null(mask)) rpms_log("Quarter check: no tree-cover mask on disk; pixels are not screened for tree cover")
+  sc <- rpms_products[[product]]$scale %||% 1
+  samp <- do.call(rbind, lapply(yrs, function(y) {
+    p <- info$path[info$year == y][match(per, info$period[info$year == y])]
+    s <- terra::rast(p)
+    names(s) <- per
+    if (!is.null(mask)) s <- c(s, mask)
+    # sample first, screen the sampled values (screening whole 30 m rasters would be slow)
+    v <- terra::spatSample(s, n, method = "regular", xy = TRUE, na.rm = FALSE)
+    for (k in per) v[[k]][!is.finite(v[[k]]) | v[[k]] < 0] <- NA
+    if (!is.null(mask)) v <- v[!is.na(v$eligible) & v$eligible == 1, setdiff(names(v), "eligible")]
+    v <- v[stats::complete.cases(v), ]
+    v[per] <- v[per] * sc
+    cbind(year = y, v)
+  }))
+  q <- as.matrix(samp[c("Q1", "Q2", "Q3", "Q4")])
+  samp$sum_q <- rowSums(q)
+  samp$max_q <- apply(q, 1, max)
+  samp$monotone <- q[, 1] <= q[, 2] & q[, 2] <= q[, 3] & q[, 3] <= q[, 4]
+  cmp <- c(sum_q = "Sum of Q1-Q4", max_q = "Max of Q1-Q4", Q4 = "Q4", Q3 = "Q3", Q2 = "Q2", Q1 = "Q1")
+  tol <- 0.10
+  summ <- do.call(rbind, lapply(yrs, function(y) {
+    d <- samp[samp$year == y & samp$annual > 0, ]
+    do.call(rbind, lapply(names(cmp), function(k) data.frame(
+      year = y, comparison = cmp[[k]], pixels = nrow(d),
+      median_ratio = stats::median(d[[k]] / d$annual),
+      within_10pct = mean(abs(d[[k]] / d$annual - 1) <= tol),
+      exact = mean(d[[k]] == d$annual),
+      r = suppressWarnings(stats::cor(d[[k]], d$annual)),
+      share_monotone = mean(d$monotone), stringsAsFactors = FALSE)))
+  }))
+  od <- data_path("rpms", "checks", cfg = cfg)
+  dir.create(od, recursive = TRUE, showWarnings = FALSE)
+  utils::write.csv(summ, file.path(od, sprintf("%s_quarters_vs_annual_summary.csv", product)), row.names = FALSE)
+  keep <- unlist(lapply(split(seq_len(nrow(samp)), samp$year), function(i) if (length(i) > 20000) sample(i, 20000) else i))
+  utils::write.csv(samp[sort(keep), ], file.path(od, sprintf("%s_quarters_vs_annual_samples.csv", product)), row.names = FALSE)
+  best <- summ[order(summ$year, -summ$within_10pct), ]
+  best <- best[!duplicated(best$year), ]
+  rpms_log(sprintf("Quarter check (%s, %s): best match to the annual layer by year: %s; Q1<=Q2<=Q3<=Q4 in %.0f%% of pixels",
+                   product, if (is.null(mask)) "no tree screen" else "tree cover screened",
+                   paste(sprintf("%d %s (%.0f%% within 10%%)", best$year, best$comparison, 100 * best$within_10pct), collapse = "; "),
+                   100 * mean(samp$monotone)))
+  invisible(summ)
+}
+
+# ---- PRISM 4 km convenience copy -------------------------------------------------------
+
 # Mean of valid 30 m pixels per PRISM cell (NDVI scaled to real NDVI), plus valid_frac.
-# Pixels are first averaged in Albers to ~990 m blocks (33 x 33 pixels, keeping counts), then
+# Screened first: negatives missing, and (when the mask exists) cells with >= 25% RAP tree cover
+# removed. Pixels are averaged in Albers to ~990 m blocks (33 x 33 pixels, keeping counts), then
 # projected to the PRISM grid with area weighting; much faster than projecting 30 m directly.
 build_rpms_4km <- function(overwrite = FALSE, cfg = load_config()) {
   tmpdir <- data_path("rpms", "tmp", cfg = cfg)
@@ -334,40 +487,46 @@ build_rpms_4km <- function(overwrite = FALSE, cfg = load_config()) {
   terra::terraOptions(tempdir = tmpdir, progress = 0)
   on.exit(terra::tmpFiles(current = TRUE, remove = TRUE), add = TRUE)
   tmpl <- rpms_prism_template(cfg)
+  mask <- rpms_tree_mask(cfg)
+  mask_time <- if (is.null(mask)) -Inf else file.mtime(terra::sources(mask))
+  if (is.null(mask)) rpms_log("4 km: no tree-cover mask on disk (build_rpms_tree_mask()); values not screened for tree cover")
   out_dir <- data_path("rpms_4km", cfg = cfg)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   fs <- list.files(data_path("rpms", cfg = cfg), "^rpms_[a-z]+_[0-9]{4}_[A-Za-z0-9]+\\.tif$",
                    recursive = TRUE, full.names = TRUE)
   for (f in fs) {
-    nm <- sub("^rpms_([a-z]+)_([0-9]{4})_([A-Za-z0-9]+)\\.tif$", "\\1 \\2 \\3", basename(f))
-    p <- strsplit(nm, " ")[[1]]
+    p <- strsplit(sub("^rpms_([a-z]+)_([0-9]{4})_([A-Za-z0-9]+)\\.tif$", "\\1 \\2 \\3", basename(f)), " ")[[1]]
     out <- file.path(out_dir, sprintf("rpms_%s_4km_%s_%s.tif", p[1], p[2], p[3]))
-    if (file.exists(out) && !overwrite && file.mtime(out) > file.mtime(f)) next
-    r <- terra::rast(f) * (rpms_products[[p[1]]]$scale %||% 1)
+    if (file.exists(out) && !overwrite && file.mtime(out) > max(file.mtime(f), mask_time)) next
+    r0 <- terra::rast(f)
+    r <- rpms_screen(r0, mask) * (rpms_products[[p[1]]]$scale %||% 1)
     v <- !is.na(r)
     s <- terra::aggregate(terra::ifel(v, r, 0), fact = 33, fun = "sum")
     n <- terra::aggregate(v, fact = 33, fun = "sum")
     t <- terra::crop(tmpl, terra::project(terra::ext(r), terra::crs(r), terra::crs(tmpl)), snap = "out")
     s4 <- terra::project(s, t, method = "sum")
     n4 <- terra::project(n, t, method = "sum")
-    full <- terra::project(terra::aggregate(v * 0 + 1, fact = 33, fun = "sum"), t, method = "sum")
-    m <- s4 / n4
-    vf <- n4 / full
-    x <- c(m, vf)
+    full <- terra::project(terra::aggregate(!is.na(r0), fact = 33, fun = "sum"), t, method = "sum")
+    x <- c(s4 / n4, n4 / full)
     names(x) <- c(p[1], "valid_frac")
     x <- terra::mask(x, terra::classify(n4, cbind(0, NA)))
     terra::writeRaster(x, out, overwrite = TRUE,
                        wopt = list(datatype = "FLT4S", names = names(x), gdal = "COMPRESS=DEFLATE"))
     rpms_log("4 km: ", basename(out))
   }
+  rc <- rpms_cfg(cfg)
   write_data_readme(
     out_dir, dataset = "RPMS NDVI and peak production on the PRISM 4 km grid (convenience copy)",
     source_url = "derived from datasets: rpms (R/download_rpms.R)",
     version = "RPMS (Rigge-based, rpms.fuelcast.net), as published",
     call = "R/download_rpms.R :: build_rpms_4km()",
-    notes = paste0("Bands: value (mean of valid 30 m pixels in each PRISM cell; NDVI as real NDVI = stored / 10000; ",
-                   "ppa as published, assumed lbs/acre) and valid_frac (share of the cell's 30 m pixels with data).\n",
-                   "Cells with no RPMS data are NA."))
+    notes = paste0("Bands: value (mean of valid, screened 30 m pixels in each PRISM cell; NDVI as real NDVI = stored / 10000; ",
+                   "ppa as published, lbs/acre) and valid_frac (share of the cell's RPMS pixels that passed the screen).\n",
+                   "Screen: negative values missing; ",
+                   if (is.null(mask)) "NO tree-cover screen (mask not built when this was made)"
+                   else sprintf("pixels with >= %g%% RAP tree cover (median %d-%d) removed (Reeves et al. 2025)",
+                                rc$tree_cover_max, min(rc$tree_years), max(rc$tree_years)),
+                   ".\nCells with no valid pixels are NA."))
   invisible(out_dir)
 }
 
@@ -385,5 +544,7 @@ rpms_write_readme <- function(cfg = load_config()) {
       "ndvi/: NDVI x 10000, Int16, nodata -9999. ppa/: peak production (all), assumed lbs/acre, Int16, nodata -9999.\n",
       "Periods: annual, Q1-Q4 (calendar quarters), and Q2C (2026 only; meaning not documented in the provider's catalog).\n",
       "The source files have no nodata, scale or units metadata; the values above were inferred from the data (2026-12-17).\n",
-      "Current-year files are revised as the season goes on; run the update step to re-read them."))
+      "Current-year files are revised as the season goes on; run the update step to re-read them.\n",
+      "masks/: tree-cover screen (1 = RAP tree cover < ", rc$tree_cover_max %||% "-", "%, keep). checks/: quarters vs annual ",
+      "comparison (rpms_quarter_check()). Summaries treat negative values as missing and drop screened pixels."))
 }
