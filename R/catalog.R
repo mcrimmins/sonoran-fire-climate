@@ -223,15 +223,66 @@ boundaries_sf <- function() {
     sf::st_transform(4326)
 }
 
-# Boundary outlines (linetype legend), for any map. Add after the data layers.
+# Arizona as a polygon (EPSG:5070), from the maps package; NULL if maps is not installed
+arizona_5070 <- function() {
+  if (!requireNamespace("maps", quietly = TRUE)) return(NULL)
+  az <- sf::st_as_sf(maps::map("state", "arizona", plot = FALSE, fill = TRUE))
+  sf::st_union(sf::st_make_valid(sf::st_transform(az, 5070)))
+}
+
+# Line style of the boundary outlines on catalog maps (one place for every map):
+# official <4000 ft solid black, official <3000 ft thin dotted grey, and the exploratory
+# polygon dashed, drawn only outside Arizona (inside AZ the official layers cover it).
+# Time series by boundary keep boundary_style$colour above.
+boundary_map_style <- list(
+  linetype  = c(`Official <4000 ft` = "solid", `Official <3000 ft` = "dotted", Exploratory = "dashed"),
+  colour    = c(`Official <4000 ft` = "black", `Official <3000 ft` = "grey45", Exploratory = "black"),
+  linewidth = c(`Official <4000 ft` = 0.6,     `Official <3000 ft` = 0.35,     Exploratory = 0.4))
+
+# Boundary outlines as lines (lon/lat), one row per boundary, styled for maps. The exploratory
+# outline is cut to the part outside Arizona (a 3 km margin hides slivers where it follows or crosses
+# the coarse state line); if the maps package is missing it is drawn whole.
+boundary_lines_sf <- function() {
+  if (!is.null(.catalog_bnd$lines)) return(.catalog_bnd$lines)
+  b <- catalog_boundaries()
+  if (length(b) == 0) return(NULL)
+  b <- b[intersect(names(boundary_map_style$linetype), names(b))]
+  lines <- lapply(b, sf::st_boundary)
+  label <- names(b)
+  if ("Exploratory" %in% names(b)) {
+    az <- arizona_5070()
+    if (!is.null(az)) {
+      out <- sf::st_difference(lines$Exploratory, sf::st_buffer(az, 3000))
+      if (length(out) > 0 && !all(sf::st_is_empty(out))) {
+        lines$Exploratory <- out
+        label[names(b) == "Exploratory"] <- "Exploratory, outside AZ"
+      } else {
+        lines$Exploratory <- NULL
+        label <- label[names(b) != "Exploratory"]
+        b <- b[names(b) != "Exploratory"]
+      }
+    }
+  }
+  key <- names(b)
+  out <- sf::st_sf(key = key, boundary = factor(label, levels = label),
+                   geometry = do.call(c, unname(lines[key]))) |> sf::st_transform(4326)
+  .catalog_bnd$lines <- out
+  out
+}
+
+# Boundary outlines with a linetype legend, for any map. Add after the data layers.
 boundary_layers <- function() {
-  bd <- boundaries_sf()
+  bd <- boundary_lines_sf()
   if (is.null(bd)) return(list())
-  nm <- levels(bd$boundary)
-  list(geom_sf(data = bd, aes(linetype = boundary), colour = boundary_style$colour[as.character(bd$boundary)],
-               fill = NA, linewidth = ifelse(bd$boundary == "Exploratory", 0.4, 0.75), inherit.aes = FALSE),
-       scale_linetype_manual(values = boundary_style$linetype[nm], name = "Boundary",
-                             guide = guide_legend(override.aes = list(colour = unname(boundary_style$colour[nm])))))
+  key <- bd$key
+  lev <- levels(bd$boundary)
+  list(geom_sf(data = bd, aes(linetype = boundary), colour = unname(boundary_map_style$colour[key]),
+               linewidth = unname(boundary_map_style$linewidth[key]), fill = NA, inherit.aes = FALSE),
+       scale_linetype_manual(values = setNames(unname(boundary_map_style$linetype[key]), lev),
+                             name = "Boundary",
+                             guide = guide_legend(override.aes = list(
+                               colour = unname(boundary_map_style$colour[key]),
+                               linewidth = unname(boundary_map_style$linewidth[key])))))
 }
 
 # TRUE/FALSE per feature of x for each boundary (data.frame, one column per boundary)
