@@ -41,7 +41,17 @@ File layout:
 - `checks/`: quarters vs annual comparison (below).
 - Derived copy (processed): `datasets: rpms_4km`, the screened 30 m data (negatives missing, ≥ 25% tree cover dropped) averaged onto the PRISM 4 km grid, NDVI as real NDVI (÷ 10000), plus `valid_frac` (share of the cell's pixels that passed the screen).
 
-**What is not documented by the provider (as of 2026-12-17):** the source files carry no units, scale factor or nodata tag; the values above were inferred from the data (NDVI up to ~9,800; -9999 fill). What `Q2C` is (it differs from `Q2`: the 2026 Q2 file was re-posted on 2026-10-02, Q2C dates from 2026-09-10), and whether a quarter means "production in that quarter" or "estimate as of the quarter's end", should be confirmed with the RPMS team before quarterly values are used in analyses. Current-year files are in-season estimates and are revised.
+## How to use the quarterly and annual layers
+
+Tested on 2024 on nimbus (2026-12-17; `rpms_quarter_check()`, 30 m pixels with less than 25% tree cover). It will be re-checked for every year after the full download (table below):
+
+- **The annual layer is the largest of the four quarterly values (annual = max(Q1–Q4)).** In 2024 the max of the quarters equalled the annual value at 100% of sampled pixels (median ratio 1.000, r = 1.000) for both PPA and NDVI.
+- **Never add the quarters.** Their sum was about 3 times the annual value (median ratio 2.9 for PPA, 3.3 for NDVI) and within 10% of it at almost no pixels.
+- **Quarters are not cumulative (not year-to-date).** Q1 ≤ Q2 ≤ Q3 ≤ Q4 held at only 3% (PPA) and 1% (NDVI) of pixels, and Q4 was about half the annual value. Each quarterly file is the peak value within that quarter (Q1 = January–March, Q2 = April–June, Q3 = July–September, Q4 = October–December).
+- **Which quarter holds the max gives the timing of peak production.** In 2024, Q1 matched the annual value (within 10%) at 90% of PPA pixels and 94% of NDVI pixels, so 2024 production in the study area peaked in the cool season. Q3 (monsoon) was within 10% of the annual value at only 11% of PPA pixels. The peak quarter is a seasonal timing signal (cool-season vs monsoon fuels) that the annual layer alone hides.
+- **Use annual PPA** for how much fine fuel a year produced, and **quarterly PPA** for when it was produced, or for in-season tracking (e.g. a quarter compared with the same quarter's 2016–2025 mean).
+
+**Still not documented by the provider (as of 2026-12-17):** the files carry no units, scale factor or nodata tag. The values above were inferred from the data: NDVI is stored × 10000 (up to ~9,800), PPA is taken as lbs/acre, and -9999 is the fill value. What `Q2C` is remains open: it exists only for 2026 and differs from `Q2`. The 2026 Q2 file was re-posted on 2026-10-02, while Q2C dates from 2026-09-10. Leave Q2C out of analyses until the provider confirms it. Current-year files are in-season estimates and are revised.
 
 ## Coverage
 
@@ -187,7 +197,7 @@ if (nrow(nq)) {
 
 ## Do the quarters add up to the annual layer?
 
-What a quarterly file means is not documented: production within the quarter (then the quarters should add up to the annual value), the peak so far, or a year-to-date estimate (then Q4, or the largest quarter, should match the annual value, and Q1 ≤ Q2 ≤ Q3 ≤ Q4 at most pixels). `rpms_quarter_check()` compares them on the same 30 m pixels (a regular sample of screened pixels) for every year with all five files on disk.
+This check tells three readings apart. If each quarter were production within the quarter, the quarters would add up to the annual value. If they were year-to-date estimates, Q4 would match the annual value and Q1 ≤ Q2 ≤ Q3 ≤ Q4 at most pixels. If each were the peak within the quarter, the largest quarter would match the annual value. The 2024 test found the last (see "How to use" above). `rpms_quarter_check()` compares them on the same 30 m pixels (a regular sample of screened pixels) for every year with all five files on disk.
 
 ```{r}
 #| label: quarter-check
