@@ -4,7 +4,9 @@
 # Source: https://rpms.fuelcast.net/ (Cloudflare R2, public, no key; HTTP range requests work).
 # One CONUS Cloud-Optimized GeoTIFF per product and period, ~9-11 GB each, 2016 onward:
 #   rpms-<product>-<year>.tif          annual
-#   rpms-<product>-<year>-Q<n>.tif     quarterly (Q1-Q4)
+#   rpms-<product>-<year>-Q<n>.tif     quarterly (Q1-Q4): the peak value within each calendar quarter.
+#                                      Annual = max(Q1-Q4) (tested on 2024: exact at 100% of pixels);
+#                                      never sum quarters (catalog/rpms.qmd, "How to use")
 #   rpms-<product>-<year>-Q<n>C.tif    extra quarter versions; so far only 2026 Q2C (meaning not
 #                                      documented in the catalog; see the catalog page and README)
 # Products: ndvi (NDVI) and ppa ("Peak Production All").
@@ -83,6 +85,7 @@ rpms_cfg <- function(cfg = load_config()) {
   r$retries <- r$retries %||% 4
   r$workers <- r$workers %||% 4
   r$gdal_cache_mb <- r$gdal_cache_mb %||% 1024
+  r$verify_points <- r$verify_points %||% 150
   r$tree_cover_max <- r$tree_cover_max %||% 25     # set to null in config to switch the screen off
   if (identical(r$tree_cover_max, "none")) r$tree_cover_max <- NULL
   r$tree_years <- unlist(r$tree_years %||% c(2022, 2024))
@@ -224,19 +227,34 @@ get_rpms_file <- function(product, year, period, overwrite = FALSE, cfg = load_c
   on.exit(unlink(tmp), add = TRUE)
   t0 <- Sys.time()
   ok <- FALSE
+  gdal_warn <- character(0)
   for (i in seq_len(rc$retries)) {
+    # From the 2nd attempt: HTTP/1.1 and no HEAD request (workarounds for range-request trouble)
+    opts <- rpms_gdal_options(rc)
+    if (i > 1) opts[c("GDAL_HTTP_VERSION", "CPL_VSIL_CURL_USE_HEAD")] <- c("1.1", "NO")
     ok <- tryCatch({
       src <- if (grepl("^https?://", url)) paste0("/vsicurl/", url) else url   # local path: tests
       unlink(tmp)
+      gdal_warn <- character(0)
       # -projwin selects whole source pixels: a straight copy on the native 30 m grid.
       # The source has no nodata tag; -a_nodata marks -9999 as nodata.
-      sf::gdal_utils("translate", source = src, destination = tmp,
-                     options = c("-projwin", w[["xmin"]], w[["ymax"]], w[["xmax"]], w[["ymin"]],
-                                 "-a_nodata", as.character(rpms_nodata),
-                                 "-co", "COMPRESS=DEFLATE", "-co", "PREDICTOR=2", "-co", "TILED=YES",
-                                 "-co", "BIGTIFF=IF_SAFER"),
-                     config_options = rpms_gdal_options(rc))
+      # GDAL errors during the read arrive as R warnings: keep them (logged below).
+      withCallingHandlers(
+        sf::gdal_utils("translate", source = src, destination = tmp,
+                       options = c("-projwin", w[["xmin"]], w[["ymax"]], w[["xmax"]], w[["ymin"]],
+                                   "-a_nodata", as.character(rpms_nodata),
+                                   "-co", "COMPRESS=DEFLATE", "-co", "PREDICTOR=2", "-co", "TILED=YES",
+                                   "-co", "BIGTIFF=IF_SAFER"),
+                       config_options = opts),
+        warning = function(w) { gdal_warn <<- c(gdal_warn, conditionMessage(w)); invokeRestart("muffleWarning") })
       if (!file.exists(tmp) || file.size(tmp) == 0) stop("GDAL wrote no file")
+      if (length(gdal_warn)) {
+        rpms_log("  ", product, " ", year, " ", period, " attempt ", i, ": GDAL warned (",
+                 paste(unique(trimws(gdal_warn)), collapse = " | "), "); checking the file against the server")
+        v <- rpms_verify_file(tmp, url, dom, n = rc$verify_points)
+        if (!v$ok) stop(v$msg)
+        rpms_log("  ", product, " ", year, " ", period, ": ", v$msg)
+      }
       TRUE
     }, error = function(e) { rpms_log("  ", product, " ", year, " ", period, " attempt ", i, " failed: ",
                                       conditionMessage(e)); FALSE })
@@ -283,6 +301,55 @@ rpms_changed <- function(inv, cfg = load_config()) {
   m <- merge(inv, x[c("product", "year", "period", "remote_size", "remote_modified")],
              by = c("product", "year", "period"), suffixes = c("", "_read"))
   m[m$remote_size != m$remote_size_read | m$remote_modified != m$remote_modified_read, names(inv)]
+}
+
+# Compare a local copy with the server at n random points inside the buffered polygon (each point
+# reads one remote tile, ~0.4 MB). A failed range request inside gdal_translate can leave a tile
+# empty or zero, so local and remote values must match exactly (local nodata = -9999 on the server).
+rpms_verify_file <- function(local, url, dom = rpms_domain(), n = 150, rc = rpms_cfg()) {
+  r <- terra::rast(local)
+  e <- terra::ext(r)
+  set.seed(1)
+  xy <- cbind(stats::runif(n * 3, e$xmin, e$xmax), stats::runif(n * 3, e$ymin, e$ymax))
+  xy <- terra::xyFromCell(r, terra::cellFromXY(r, xy))   # pixel centres (masking is by centre)
+  if (!is.null(dom$mask)) {
+    inside <- lengths(sf::st_intersects(sf::st_as_sf(as.data.frame(xy), coords = 1:2, crs = 5070), dom$mask)) > 0
+    xy <- xy[inside, , drop = FALSE]
+  }
+  xy <- xy[seq_len(min(n, nrow(xy))), , drop = FALSE]
+  lv <- terra::extract(r, xy)[, 1]
+  lv[is.na(lv)] <- rpms_nodata
+  src <- if (grepl("^https?://", url)) paste0("/vsicurl/", url) else url
+  old <- vapply(names(rpms_gdal_options(rc)), function(k) terra::getGDALconfig(k), "")
+  on.exit(terra::setGDALconfig(paste0(names(old), "=", old)), add = TRUE)
+  terra::setGDALconfig(paste0(names(rpms_gdal_options(rc)), "=", rpms_gdal_options(rc)))
+  rv <- tryCatch(terra::extract(terra::rast(src), xy)[, 1], error = function(e) NULL)
+  if (is.null(rv) || length(rv) != length(lv)) return(list(ok = FALSE, msg = "could not read check points from the server"))
+  rv[is.na(rv)] <- rpms_nodata
+  bad <- sum(lv != rv)
+  list(ok = bad == 0, bad = bad, n = length(lv),
+       msg = sprintf("%s: %d of %d check points differ from the server", if (bad == 0) "verified" else "VERIFY FAILED",
+                     bad, length(lv)))
+}
+
+# Check files already on disk against the server (e.g. after GDAL warnings in an earlier run).
+# Files that differ are deleted, so the next download step reads them again.
+verify_rpms <- function(products = NULL, years = NULL, periods = NULL, n = 150, cfg = load_config()) {
+  rc <- rpms_cfg(cfg)
+  dom <- rpms_domain(cfg, rc)
+  fs <- list.files(data_path("rpms", cfg = cfg), "^rpms_[a-z]+_[0-9]{4}_[A-Za-z0-9]+\\.tif$", recursive = TRUE, full.names = TRUE)
+  p <- do.call(rbind, strsplit(sub("^rpms_([a-z]+)_([0-9]{4})_([A-Za-z0-9]+)\\.tif$", "\\1 \\2 \\3", basename(fs)), " "))
+  keep <- (is.null(products) | p[, 1] %in% products) & (is.null(years) | as.integer(p[, 2]) %in% years) &
+    (is.null(periods) | p[, 3] %in% periods)
+  bad <- 0
+  for (i in which(keep)) {
+    v <- rpms_verify_file(fs[i], rpms_url(p[i, 1], as.integer(p[i, 2]), p[i, 3], rc), dom, n = n, rc = rc)
+    rpms_log(basename(fs[i]), ": ", v$msg)
+    if (!v$ok) { unlink(fs[i]); bad <- bad + 1 }
+  }
+  rpms_log("Verify: ", sum(keep) - bad, " of ", sum(keep), " files match the server",
+           if (bad) "; the others were deleted (run the download step again)" else "")
+  invisible(bad == 0)
 }
 
 # One job (a row of the jobs table); errors are logged and returned, not raised.
@@ -547,6 +614,8 @@ rpms_write_readme <- function(cfg = load_config()) {
       "Area: ", dom, ". 30 m pixels copied as published on the native grid (EPSG:5070 NAD83 / CONUS Albers), not resampled.\n",
       "ndvi/: NDVI x 10000, Int16, nodata -9999. ppa/: peak production (all), assumed lbs/acre, Int16, nodata -9999.\n",
       "Periods: annual, Q1-Q4 (calendar quarters), and Q2C (2026 only; meaning not documented in the provider's catalog).\n",
+      "Quarters vs annual (tested on 2024, 2026-12-17): annual = max(Q1-Q4); each quarter is the peak within that quarter, not ",
+      "cumulative; never sum quarters. The quarter holding the max gives the timing of peak production.\n",
       "The source files have no nodata, scale or units metadata; the values above were inferred from the data (2026-12-17).\n",
       "Current-year files are revised as the season goes on; run the update step to re-read them.\n",
       "masks/: tree-cover screen (1 = RAP tree cover < ", rc$tree_cover_max %||% "-", "%, keep). checks/: quarters vs annual ",
