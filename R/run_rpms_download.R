@@ -44,8 +44,8 @@ tryCatch({
     check = {
       build_rpms_tree_mask()
       for (p in c("ppa", "ndvi")) {
-        s <- rpms_quarter_check(p, years = years)
-        print(s[order(s$year, -s$within_10pct), c("year", "comparison", "median_ratio", "within_10pct", "r", "share_monotone")],
+        qc <- rpms_quarter_check(p, years = years)
+        print(qc[order(qc$year, -qc$within_10pct), c("year", "comparison", "median_ratio", "within_10pct", "r", "share_monotone")],
               row.names = FALSE, digits = 3)
       }
     },
