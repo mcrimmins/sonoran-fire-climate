@@ -170,8 +170,12 @@ rpms_gdal_options <- function(rc = rpms_cfg()) {
 # Mask polygon and read window, in the files' CRS (EPSG:5070).
 rpms_domain <- function(cfg = load_config(), rc = rpms_cfg(cfg)) {
   b <- cfg$bbox
-  box <- sf::st_as_sfc(sf::st_bbox(c(xmin = b$xmin, ymin = b$ymin, xmax = b$xmax, ymax = b$ymax), crs = 4326))
-  box <- sf::st_transform(sf::st_segmentize(box, 0.05), 5070)
+  # Box edges densified by hand (every 0.05 deg) so they stay correct after projecting to
+  # Albers; sf::st_segmentize() on lon/lat needs the lwgeom package.
+  ex <- seq(b$xmin, b$xmax, length.out = ceiling((b$xmax - b$xmin) / 0.05) + 1)
+  ey <- seq(b$ymin, b$ymax, length.out = ceiling((b$ymax - b$ymin) / 0.05) + 1)
+  ring <- rbind(cbind(ex, b$ymin), cbind(b$xmax, ey[-1]), cbind(rev(ex)[-1], b$ymax), cbind(b$xmin, rev(ey)[-1]))
+  box <- sf::st_transform(sf::st_sfc(sf::st_polygon(list(unname(ring))), crs = 4326), 5070)
   if (identical(rc$domain, "bbox")) {
     w <- sf::st_bbox(box)
     return(list(window = c(xmin = w[["xmin"]], ymin = w[["ymin"]], xmax = w[["xmax"]], ymax = w[["ymax"]]),
