@@ -320,8 +320,9 @@ rpms_verify_file <- function(local, url, dom = rpms_domain(), n = 150, rc = rpms
   lv <- terra::extract(r, xy)[, 1]
   lv[is.na(lv)] <- rpms_nodata
   src <- if (grepl("^https?://", url)) paste0("/vsicurl/", url) else url
-  old <- vapply(names(rpms_gdal_options(rc)), function(k) terra::getGDALconfig(k), "")
-  on.exit(terra::setGDALconfig(paste0(names(old), "=", old)), add = TRUE)
+  # Set (and leave) the HTTP options for terra's GDAL. Don't try to restore earlier values:
+  # terra turns "KEY=" (an unset option) into the string "NA", which broke every later GDAL
+  # call in the process (VSI_CACHE_SIZE / GDAL_CACHEMAX = NA; nimbus, 2026-12-17).
   terra::setGDALconfig(paste0(names(rpms_gdal_options(rc)), "=", rpms_gdal_options(rc)))
   rv <- tryCatch(terra::extract(terra::rast(src), xy)[, 1], error = function(e) NULL)
   if (is.null(rv) || length(rv) != length(lv)) return(list(ok = FALSE, msg = "could not read check points from the server"))
