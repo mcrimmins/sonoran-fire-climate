@@ -89,7 +89,8 @@ Curing is a fuel property, so we only derive simple timing indices from publishe
 
 1. **From 16-day RAP production (AFG):** the period of the spring production peak, then the *curing date* = first 16-day period after the peak when AFG production falls below 10% of the peak (growth has stopped). Report days from the curing date to the fire season's high-wind and high-ERC period. Also: share of the year's AFG production made by a fixed date (e.g., April 30).
 2. **From weather (gridMET, PRISM):** after the spring production peak, *days since the last soaking rain* (≥ 0.25 in) and cumulative VPD or reference ET since then; fm100 and ERC percentiles. These run daily, so they also work in real time.
-3. **Check against observations later,** if partners have them (phenocams, field curing observations, NFDRS herbaceous fuel moisture from RAWS with fuel model V).
+3. **From MODIS 250 m NDVI (every 8 days, 2000 on; `R/download_modis_ndvi.R`):** for each season (winter-spring and monsoon) the composite of peak NDVI, then the *curing date* = first composite after the peak when relative greenness falls below a threshold (e.g. 20) or NDVI returns to within 10% of the season's base. Unlike RAP 16-day production this is wall to wall at 250 m and runs through 2026, so it also maps curing inside and outside fire perimeters. Relative greenness and NDVI anomalies (4 km) give "greener or browner than usual for the date" directly.
+4. **Check against observations later,** if partners have them (phenocams, field curing observations, NFDRS herbaceous fuel moisture from RAWS with fuel model V).
 
 The 16-day production on the PRISM grid comes from an Earth Engine export (`R/export_rap16day_gee.R`). The 0.25° API cells (`R/download_rap.R`) are enough for subregion-level testing.
 

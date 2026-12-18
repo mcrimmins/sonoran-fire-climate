@@ -1,0 +1,220 @@
+---
+title: "MODIS NDVI (250 m, 8-day)"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("modis_ndvi", pattern = "\\.(tif|csv)$")
+ds$files <- ds$files[!grepl("^tmp/", ds$files$rel), ]
+ds$available <- any(grepl("modis_ndvi_[0-9]{4}_[0-9]{3}_(terra|aqua)\\.tif$", ds$files$rel))
+show_tab <- function(x) cat("\n\n", x, "\n\n", sep = "\n")
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+unwrap <- function(x) if (inherits(x, "PackedSpatRaster")) terra::unwrap(x) else x
+parse_modis <- function(f) {
+  m <- regmatches(basename(f), regexec("^modis_ndvi_([0-9]{4})_([0-9]{3})_(terra|aqua)\\.tif$", basename(f)))
+  data.frame(year = as.integer(vapply(m, `[`, "", 2)), doy = as.integer(vapply(m, `[`, "", 3)),
+             sensor = vapply(m, `[`, "", 4), stringsAsFactors = FALSE)
+}
+mc <- cfg$modis %||% list()
+ref_years <- unlist(mc$reference_years %||% c(2003, 2022))
+min_vf <- mc$min_valid_frac %||% 0.5
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+MODIS 16-day vegetation index composites at 250 m from Terra (MOD13Q1) and Aqua (MYD13Q1), Collection 6.1, read by `R/download_modis_ndvi.R`. The two satellites' composites are offset by 8 days, so together they give an NDVI value every 8 days from February 2000 (Terra) and July 2002 (Aqua). The record shows *when* fine fuels greened up and dried out within each season, which yearly and quarterly products (RAP, RPMS) can't. It is used as published: a greenness input to climate and fire analyses, not something this project models.
+
+Source: the Microsoft Planetary Computer copy (cloud-optimized GeoTIFFs, no login). Composites missing there (23 of about 1,170 in December 2026, mostly July–November 2025) come from NASA LP DAAC, which needs a NASA Earthdata login. Terra stopped taking new data on 2026-12-01, and Aqua MODIS is near the end of its mission too. VIIRS (500 m, 2012 on) is NASA's continuation if the record must run past MODIS.
+
+File layout:
+
+- `<year>/modis_ndvi_<year>_<doy>_<sensor>.tif`: three bands, Int16, nodata -32768. `ndvi` = NDVI × 10000; `reliability` = 0 good, 1 marginal, 2 snow/ice, 3 cloudy; `doy` = the day each pixel was observed, within the 16-day window. `<doy>` is the composite's first day (Terra 001, 017, …; Aqua 009, 025, …). Native MODIS sinusoidal grid (231.66 m pixels), tiles h08v05 and h09v05 mosaicked, not resampled. Pixels outside the exploratory polygon plus a 5 km buffer are nodata. Not screened.
+- `inventory.csv` (composites on the server at the last run, with tiles, item ids and source) and `remote_files.csv` (item ids of each composite read; an id changes when NASA reprocesses a composite).
+- Derived copy (processed, `datasets: modis_ndvi_4km`): per year, `modis_ndvi_4km_<year>.tif` (one layer per composite, mean NDVI of screened 250 m pixels on the PRISM 4 km grid, real NDVI), `modis_validfrac_4km_<year>.tif` (share of the cell's pixels that passed the screen) and `modis_layers_4km_<year>.csv` (sensor, start, end and centre date of each layer). Screen: reliability good or marginal, NDVI -0.2 to 1. There is no land-cover screen yet, so irrigated fields and towns are included (`modis: exclude_mask` in `config.yml` adds one).
+- `greenness/`: relative greenness and NDVI anomalies (below).
+
+## How to read it
+
+- **Composite dates.** Each value is the best observation in a 16-day window, not a single day. The 8-day spacing comes from alternating Terra and Aqua. For timing finer than the window, the `doy` band gives each 250 m pixel's actual observation day.
+- **Sparse desert, low NDVI.** Bare soil dominates most desert pixels, so NDVI often moves only 0.05–0.15 between brown and green. Changes are real but small. Compare a cell with its own history (relative greenness, anomalies), not absolute values across cells.
+- **Two seasons.** Winter–spring and monsoon green-ups appear as separate peaks in the same year. Curing timing should be read for each season.
+- **Terra vs Aqua.** The two satellites read slightly differently (a few thousandths of NDVI over the polygon), which shows as a small sawtooth in quiet months. It doesn't matter for timing; average or difference within one satellite for fine trends.
+- **Irrigated fields and towns.** With no land-cover screen yet, farmland around Yuma, the Imperial Valley and central Arizona shows as green in every season. Mask it out (`modis: exclude_mask`) before area summaries of natural fuels.
+- **Relative greenness (RG)** follows the USFS fire-danger index (Burgan and Hartford 1993): 100 × (NDVI − low) / (high − low), where low and high are each 4 km cell's 2nd and 98th percentiles over the reference years. 0 = as brown as that cell gets, 100 = as green. **NDVI anomaly** = NDVI minus the cell's reference mean for the same composite period. Both use only composites where at least half the cell had good pixels (`min_valid_frac`). Neither is smoothed or gap-filled.
+
+## Coverage
+
+```{r}
+#| label: coverage
+#| results: asis
+inv <- ds$files[grepl("modis_ndvi_[0-9]{4}_[0-9]{3}_(terra|aqua)\\.tif$", ds$files$rel), ]
+inv <- cbind(inv, parse_modis(inv$path))
+cov <- inv |> group_by(year, sensor) |> summarise(composites = n(), size = sum(size), .groups = "drop") |>
+  tidyr::pivot_wider(names_from = sensor, values_from = c(composites, size), values_fill = 0)
+cov$size <- vapply(rowSums(cov[grep("^size_", names(cov))]), fmt_size, "")
+show_tab(kable_df(cov[c("year", grep("^composites_", names(cov), value = TRUE), "size")],
+                  caption = "Composites on disk per year (a full year has 23 per satellite)"))
+sf <- data_path("modis_ndvi", "inventory.csv")
+if (file.exists(sf)) {
+  srv <- utils::read.csv(sf, stringsAsFactors = FALSE)
+  notyet <- setdiff(paste(srv$sensor, srv$year, sprintf("%03d", srv$doy)),
+                    paste(inv$sensor, inv$year, sprintf("%03d", inv$doy)))
+  note(if (length(notyet)) paste0("On the server but not on disk yet: ", paste(notyet, collapse = ", "),
+                                  " (those from LP DAAC need an Earthdata login on this machine).\n")
+       else sprintf("All %d composites on the server (at the last run) are on disk.\n", nrow(srv)))
+  if ("source" %in% names(srv) && any(srv$source == "lpdaac"))
+    note("Read from NASA LP DAAC (missing from the Planetary Computer): ",
+         paste(with(srv[srv$source == "lpdaac", ], paste(sensor, year, sprintf("%03d", doy))), collapse = ", "), ".\n")
+}
+```
+
+## File checks
+
+```{r}
+#| label: file-checks
+#| results: asis
+hdr <- catalog_cache("modis_250m_headers", inv$path, {
+  do.call(rbind, lapply(seq_len(nrow(inv)), function(i) {
+    r <- terra::rast(inv$path[i])
+    data.frame(sensor = inv$sensor[i], nlyr = terra::nlyr(r), names = paste(names(r), collapse = ","),
+               res = signif(terra::res(r)[1], 7), datatype = terra::datatype(r)[1],
+               grid = paste(signif(as.vector(terra::ext(r)), 10), collapse = " "), stringsAsFactors = FALSE)
+  }))
+})
+chk <- hdr |> group_by(sensor) |>
+  summarise(files = n(), `bands != ndvi,reliability,doy` = sum(names != "ndvi,reliability,doy"),
+            `pixel (m)` = paste(unique(res), collapse = ", "), `data type` = paste(unique(datatype), collapse = ", "),
+            `distinct grids` = length(unique(grid)), .groups = "drop")
+show_tab(kable_df(chk))
+```
+
+`distinct grids` should be 1 and the band check 0.
+
+```{r}
+#| label: value-checks
+#| results: asis
+#| fig-height: 4
+f4 <- ds_files("modis_ndvi_4km", pattern = "^modis_ndvi_4km_[0-9]{4}\\.tif$", recursive = FALSE)
+if (nrow(f4)) {
+  d4 <- dirname(f4$path[1])
+  vals <- catalog_cache("modis_4km_values", f4$path, {
+    do.call(rbind, lapply(f4$path, function(f) {
+      y <- sub(".*_([0-9]{4})\\.tif$", "\\1", f)
+      lay <- utils::read.csv(file.path(d4, sprintf("modis_layers_4km_%s.csv", y)), stringsAsFactors = FALSE)
+      r <- terra::rast(f); v <- terra::rast(file.path(d4, sprintf("modis_validfrac_4km_%s.tif", y)))
+      m <- terra::global(r, c("min", "max", "mean"), na.rm = TRUE)
+      cbind(lay, min = m$min, max = m$max, mean = m$mean, valid_frac = terra::global(v, "mean", na.rm = TRUE)[[1]])
+    }))
+  })
+  vals$mid <- as.Date(vals$mid)
+  show_tab(kable_df(data.frame(
+    check = c("4 km layers", "Cell means outside -0.2 to 1", "Layers with mean valid_frac < 0.5",
+              "Mean valid_frac, range over layers"),
+    value = c(nrow(vals), sum(vals$min < -0.2 | vals$max > 1), sum(vals$valid_frac < 0.5),
+              paste(sprintf("%.2f", range(vals$valid_frac)), collapse = " to ")))))
+  print(ggplot(vals, aes(mid, mean, colour = sensor)) + geom_line(linewidth = 0.3) +
+          labs(x = NULL, y = "NDVI", colour = NULL,
+               title = "Mean NDVI over all 4 km cells, every composite (a spike in one layer = check it)"))
+  print(ggplot(vals, aes(mid, valid_frac, colour = sensor)) + geom_line(linewidth = 0.3) +
+          labs(x = NULL, y = "Share of pixels kept", colour = NULL,
+               title = "Share of 250 m pixels passing the screen (dips = cloudy composites)"))
+} else {
+  note("No 4 km stacks on this machine: run `Rscript R/run_modis_download.R 4km` for value checks and maps.\n")
+}
+```
+
+## Seasonal cycle
+
+```{r}
+#| label: seasonal
+#| results: asis
+#| fig-height: 4.5
+if (nrow(f4) && length(catalog_boundaries())) {
+  bb <- catalog_cache("modis_by_boundary", c(f4$path, boundary_files()), {
+    b <- catalog_boundaries()
+    r0 <- terra::rast(f4$path[1])
+    vs <- lapply(b, function(a) terra::vect(sf::st_transform(sf::st_sf(geometry = a), terra::crs(r0))))
+    do.call(rbind, lapply(f4$path, function(f) {
+      y <- sub(".*_([0-9]{4})\\.tif$", "\\1", f)
+      lay <- utils::read.csv(file.path(d4, sprintf("modis_layers_4km_%s.csv", y)), stringsAsFactors = FALSE)
+      r <- terra::rast(f)
+      do.call(rbind, lapply(names(vs), function(k) cbind(lay[c("layer", "sensor", "year", "doy", "mid")], boundary = k,
+        ndvi = unlist(terra::extract(r, vs[[k]], fun = mean, na.rm = TRUE, ID = FALSE)[1, ]))))
+    }))
+  })
+  bb$mid <- as.Date(bb$mid)
+  bb$boundary <- factor(bb$boundary, levels = names(boundary_style$colour))
+  ex <- filter(bb, boundary == "Exploratory")
+  ex$day <- as.integer(format(ex$mid, "%j"))
+  rng <- ex |> filter(year >= ref_years[1], year <= ref_years[2]) |> group_by(day = 8 * round(day / 8)) |>
+    summarise(lo = quantile(ndvi, 0.1, na.rm = TRUE), med = median(ndvi, na.rm = TRUE),
+              hi = quantile(ndvi, 0.9, na.rm = TRUE), .groups = "drop")
+  recent <- ex |> filter(year >= max(year) - 2)
+  print(ggplot() + geom_ribbon(data = rng, aes(day, ymin = lo, ymax = hi), fill = "grey85") +
+          geom_line(data = rng, aes(day, med), colour = "grey40") +
+          geom_line(data = recent, aes(day, ndvi, colour = factor(year))) +
+          scale_x_continuous(breaks = c(1, 60, 121, 182, 244, 305), labels = c("Jan", "Mar", "May", "Jul", "Sep", "Nov")) +
+          labs(x = NULL, y = "NDVI (mean of 4 km cells)", colour = NULL,
+               title = "Exploratory polygon: seasonal NDVI cycle",
+               subtitle = sprintf("Grey: %d-%d median and 10th-90th percentile; lines: recent years", ref_years[1], ref_years[2])))
+  print(ggplot(bb, aes(mid, ndvi, colour = boundary)) + geom_line(linewidth = 0.3) +
+          scale_colour_manual(values = boundary_style$colour, name = NULL) +
+          labs(x = NULL, y = "NDVI", title = "NDVI within each boundary, every composite") +
+          theme(legend.position = "bottom"))
+} else note("Needs the 4 km stacks and the boundary files.\n")
+```
+
+## Maps
+
+```{r}
+#| label: maps
+#| results: asis
+#| fig-height: 5
+if (nrow(f4)) {
+  seas <- unwrap(catalog_cache("modis_season_means", f4$path, {
+    d <- do.call(rbind, lapply(f4$path, function(f) {
+      y <- sub(".*_([0-9]{4})\\.tif$", "\\1", f)
+      cbind(utils::read.csv(file.path(d4, sprintf("modis_layers_4km_%s.csv", y)), stringsAsFactors = FALSE), path = f)
+    }))
+    d$q <- c("Jan-Mar", "Apr-Jun", "Jul-Sep", "Oct-Dec")[(as.integer(format(as.Date(d$mid), "%m")) - 1) %/% 3 + 1]
+    out <- lapply(c("Jan-Mar", "Apr-Jun", "Jul-Sep", "Oct-Dec"), function(q) {
+      s <- d[d$q == q, ]
+      x <- terra::app(terra::rast(lapply(seq_len(nrow(s)), function(i) terra::rast(s$path[i], lyrs = s$layer[i]))),
+                      "mean", na.rm = TRUE)
+      names(x) <- q
+      x
+    })
+    terra::wrap(terra::rast(out))
+  }))
+  for (q in names(seas)) print(map_raster(seas[[q]], sprintf("Mean NDVI, %s (all years on disk)", q), "NDVI"))
+}
+gd <- data_path("modis_ndvi_4km", "greenness")
+rgf <- sort(list.files(gd, "^modis_rg_4km_[0-9]{4}\\.tif$", full.names = TRUE))
+if (length(rgf)) {
+  last <- rgf[length(rgf)]
+  r <- terra::rast(last)
+  k <- terra::nlyr(r)
+  note(sprintf("Relative greenness reference: %d-%d (config `modis: reference_years`).\n", ref_years[1], ref_years[2]))
+  print(map_raster(r[[k]], paste0("Relative greenness, composite starting ", sub("_", " (", names(r)[k]), ")"),
+                   "RG (0-100)", palette = "cividis"))
+  an <- terra::rast(file.path(gd, sub("modis_rg", "modis_ndvianom", basename(last))))
+  print(map_raster(terra::clamp(an[[k]], -0.15, 0.15), paste0("NDVI anomaly, composite starting ",
+                   sub("_", " (", names(an)[k]), ")"), "NDVI minus normal", palette = "cividis") +
+          labs(subtitle = "Capped at +/- 0.15"))
+} else note("No relative greenness yet: run `Rscript R/run_modis_download.R greenness` (needs the reference years at 4 km).\n")
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

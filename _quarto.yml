@@ -27,6 +27,7 @@ website:
           - catalog/era5.qmd
           - catalog/rap.qmd
           - catalog/rpms.qmd
+          - catalog/modis_ndvi.qmd
       - section: "Analyses"
         contents: analyses/*.qmd
       - section: "Project docs"
