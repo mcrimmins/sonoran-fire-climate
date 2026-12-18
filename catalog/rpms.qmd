@@ -43,7 +43,7 @@ File layout:
 
 ## How to use the quarterly and annual layers
 
-Tested on 2024 on nimbus (2026-12-17; `rpms_quarter_check()`, 30 m pixels with less than 25% tree cover). It will be re-checked for every year after the full download (table below):
+Confirmed for every complete year, 2016–2025, on nimbus (2026-12-18; `rpms_quarter_check()`, 30 m pixels with less than 25% tree cover). Each year the max of the quarters matched the annual value at 100% of sampled pixels, for both PPA and NDVI, and Q1 ≤ Q2 ≤ Q3 ≤ Q4 held at only 7% (PPA) and 3% (NDVI) of pixels over all years. 2026 has no Q4 yet. The 2024 numbers below come from the first test. The full table is in the next section:
 
 - **The annual layer is the largest of the four quarterly values (annual = max(Q1–Q4)).** In 2024 the max of the quarters equalled the annual value at 100% of sampled pixels (median ratio 1.000, r = 1.000) for both PPA and NDVI.
 - **Never add the quarters.** Their sum was about 3 times the annual value (median ratio 2.9 for PPA, 3.3 for NDVI) and within 10% of it at almost no pixels.
@@ -197,7 +197,7 @@ if (nrow(nq)) {
 
 ## Do the quarters add up to the annual layer?
 
-This check tells three readings apart. If each quarter were production within the quarter, the quarters would add up to the annual value. If they were year-to-date estimates, Q4 would match the annual value and Q1 ≤ Q2 ≤ Q3 ≤ Q4 at most pixels. If each were the peak within the quarter, the largest quarter would match the annual value. The 2024 test found the last (see "How to use" above). `rpms_quarter_check()` compares them on the same 30 m pixels (a regular sample of screened pixels) for every year with all five files on disk.
+This check tells three readings apart. If each quarter were production within the quarter, the quarters would add up to the annual value. If they were year-to-date estimates, Q4 would match the annual value and Q1 ≤ Q2 ≤ Q3 ≤ Q4 at most pixels. If each were the peak within the quarter, the largest quarter would match the annual value. Every year from 2016 to 2025 fits the last reading (see "How to use" above). `rpms_quarter_check()` compares them on the same 30 m pixels (a regular sample of screened pixels) for every year with all five files on disk.
 
 ```{r}
 #| label: quarter-check
