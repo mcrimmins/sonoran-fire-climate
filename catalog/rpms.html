@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>RPMS NDVI and peak production – Sonoran fire–climate lab book</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-a6551b9d62d4e92612e12f9cd4ce8777.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../catalog/index.html">Data catalog</a></li><li class="breadcrumb-item"><a href="../catalog/rpms.html">RPMS NDVI and peak production</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Sonoran fire–climate lab book</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Sonoran Desert fire–climate study: lab book</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../catalog/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Data catalog</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="Toggle section: Data catalog">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study area boundary</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/fpa_fod.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FPA FOD fire occurrence</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/mtbs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MTBS large-fire perimeters</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/gridmet.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">gridMET daily</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/raws.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RAWS hourly weather and NFDRS (FEMS)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/urma.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">URMA / RTMA hourly 2.5 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/era5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">ERA5 and ERA5-Land</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RAP vegetation cover and production</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rpms.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">RPMS NDVI and peak production</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Analyses</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/01_season_definitions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">01. Defining seasons and the fire year from data</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Project docs</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/analysis_framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Analysis framework</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/data_catalog.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data catalog: how it works</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/decision_log.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Decision log</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/conventions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Conventions</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#how-to-use-the-quarterly-and-annual-layers" id="toc-how-to-use-the-quarterly-and-annual-layers" class="nav-link active" data-scroll-target="#how-to-use-the-quarterly-and-annual-layers">How to use the quarterly and annual layers</a></li>
+  <li><a href="#coverage" id="toc-coverage" class="nav-link" data-scroll-target="#coverage">Coverage</a></li>
+  <li><a href="#file-checks" id="toc-file-checks" class="nav-link" data-scroll-target="#file-checks">File checks</a></li>
+  <li><a href="#maps" id="toc-maps" class="nav-link" data-scroll-target="#maps">Maps</a></li>
+  <li><a href="#do-the-quarters-add-up-to-the-annual-layer" id="toc-do-the-quarters-add-up-to-the-annual-layer" class="nav-link" data-scroll-target="#do-the-quarters-add-up-to-the-annual-layer">Do the quarters add up to the annual layer?</a>
+  <ul class="collapse">
+  <li><a href="#ppa" id="toc-ppa" class="nav-link" data-scroll-target="#ppa">PPA</a></li>
+  <li><a href="#ndvi" id="toc-ndvi" class="nav-link" data-scroll-target="#ndvi">NDVI</a></li>
+  </ul></li>
+  <li><a href="#by-boundary" id="toc-by-boundary" class="nav-link" data-scroll-target="#by-boundary">By boundary</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../catalog/index.html">Data catalog</a></li><li class="breadcrumb-item"><a href="../catalog/rpms.html">RPMS NDVI and peak production</a></li></ol></nav>
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">RPMS NDVI and peak production</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>RPMS / Fuelcast</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><strong>Role</strong></td>
+<td>Herbaceous production lbs/ac (as published)</td>
+</tr>
+<tr class="even">
+<td><strong>Source</strong></td>
+<td>https://research.fs.usda.gov/rmrs/products/dataandtools/rangeland-production-monitoring-service-season-forage-and-fuel</td>
+</tr>
+<tr class="odd">
+<td><strong>Version</strong></td>
+<td>–</td>
+</tr>
+<tr class="even">
+<td><strong>Period</strong></td>
+<td>1984-present</td>
+</tr>
+<tr class="odd">
+<td><strong>Resolution</strong></td>
+<td>250 m annual</td>
+</tr>
+<tr class="even">
+<td><strong>Status</strong></td>
+<td>planned</td>
+</tr>
+<tr class="odd">
+<td><strong>Known limitations</strong></td>
+<td>Use as published</td>
+</tr>
+</tbody>
+</table>
+<p><strong>RPMS NDVI (Rigge-based)</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><strong>Role</strong></td>
+<td>Greenness by calendar quarter and year (curing and green-up timing context for fine fuels)</td>
+</tr>
+<tr class="even">
+<td><strong>Source</strong></td>
+<td>https://rpms.fuelcast.net/</td>
+</tr>
+<tr class="odd">
+<td><strong>Version</strong></td>
+<td>COGs read over HTTP (tiles over the study area only); 2026 files revised in season</td>
+</tr>
+<tr class="even">
+<td><strong>Period</strong></td>
+<td>2016-present</td>
+</tr>
+<tr class="odd">
+<td><strong>Resolution</strong></td>
+<td>30 m quarterly + annual</td>
+</tr>
+<tr class="even">
+<td><strong>Status</strong></td>
+<td>script ready</td>
+</tr>
+<tr class="odd">
+<td><strong>Known limitations</strong></td>
+<td>NDVI stored x 10000; no nodata/scale/units metadata in the files (nodata -9999 inferred); Q2C (2026 only) not documented; annual = max of the quarters (each quarter = peak within it; never sum), tested 2024</td>
+</tr>
+</tbody>
+</table>
+<p><strong>RPMS peak production all (PPA)</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><strong>Role</strong></td>
+<td>Peak herbaceous/total production by quarter and year: fine-fuel amount, independent of RAP</td>
+</tr>
+<tr class="even">
+<td><strong>Source</strong></td>
+<td>https://rpms.fuelcast.net/</td>
+</tr>
+<tr class="odd">
+<td><strong>Version</strong></td>
+<td>COGs read over HTTP (tiles over the study area only); 2026 files revised in season</td>
+</tr>
+<tr class="even">
+<td><strong>Period</strong></td>
+<td>2016-present</td>
+</tr>
+<tr class="odd">
+<td><strong>Resolution</strong></td>
+<td>30 m quarterly + annual</td>
+</tr>
+<tr class="even">
+<td><strong>Status</strong></td>
+<td>script ready</td>
+</tr>
+<tr class="odd">
+<td><strong>Known limitations</strong></td>
+<td>Units assumed lbs/acre (not in metadata); annual = max(Q1-Q4), never sum quarters (tested 2024); drop &gt;= 25% tree cover; model output, least certain in sparse low desert; current-year values are in-season estimates that change</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: rpms</code>). <strong>On disk:</strong> 117 files, 19.4 GB; newest file 2026-12-18.</p>
+<p>The Rangeland Production Monitoring Service (RPMS) rasters posted at <a href="https://rpms.fuelcast.net/" class="uri">https://rpms.fuelcast.net/</a> (the “Rigge-based” 30 m series), read by <code>R/download_rpms.R</code>. It is a second, independent estimate of fine-fuel amount next to RAP, used as published: an input to climate-fuel analyses, not something this project models.</p>
+<p>File layout:</p>
+<ul>
+<li><code>ndvi/rpms_ndvi_&lt;year&gt;_&lt;period&gt;.tif</code>: NDVI x 10000 (Int16, nodata -9999).</li>
+<li><code>ppa/rpms_ppa_&lt;year&gt;_&lt;period&gt;.tif</code>: peak production, all vegetation (“PPA”), assumed lbs/acre (Int16, nodata -9999).</li>
+<li><code>&lt;period&gt;</code> = <code>annual</code>, <code>Q1</code>-<code>Q4</code> (calendar quarters), and <code>Q2C</code> (2026 only).</li>
+<li>30 m pixels over the exploratory polygon plus a 5 km buffer, copied on the native grid (EPSG:5070, NAD83 / CONUS Albers); pixels outside the buffered polygon are nodata.</li>
+<li><code>inventory.csv</code> (what the server had at the last run) and <code>remote_files.csv</code> (size and Last-Modified of each file read, to catch revisions).</li>
+<li><code>masks/rap_tree_lt25pct_2022-2024.tif</code>: tree-cover screen on the RPMS grid (1 = median RAP tree cover 2022-2024 below 25%, keep). Reeves et al.&nbsp;(2025) found remotely sensed production unreliable at 25% tree cover or more.</li>
+<li><code>checks/</code>: quarters vs annual comparison (below).</li>
+<li>Derived copy (processed): <code>datasets: rpms_4km</code>, the screened 30 m data (negatives missing, ≥ 25% tree cover dropped) averaged onto the PRISM 4 km grid, NDVI as real NDVI (÷ 10000), plus <code>valid_frac</code> (share of the cell’s pixels that passed the screen).</li>
+</ul>
+<section id="how-to-use-the-quarterly-and-annual-layers" class="level2">
+<h2 class="anchored" data-anchor-id="how-to-use-the-quarterly-and-annual-layers">How to use the quarterly and annual layers</h2>
+<p>Tested on 2024 on nimbus (2026-12-17; <code>rpms_quarter_check()</code>, 30 m pixels with less than 25% tree cover). It will be re-checked for every year after the full download (table below):</p>
+<ul>
+<li><strong>The annual layer is the largest of the four quarterly values (annual = max(Q1–Q4)).</strong> In 2024 the max of the quarters equalled the annual value at 100% of sampled pixels (median ratio 1.000, r = 1.000) for both PPA and NDVI.</li>
+<li><strong>Never add the quarters.</strong> Their sum was about 3 times the annual value (median ratio 2.9 for PPA, 3.3 for NDVI) and within 10% of it at almost no pixels.</li>
+<li><strong>Quarters are not cumulative (not year-to-date).</strong> Q1 ≤ Q2 ≤ Q3 ≤ Q4 held at only 3% (PPA) and 1% (NDVI) of pixels, and Q4 was about half the annual value. Each quarterly file is the peak value within that quarter (Q1 = January–March, Q2 = April–June, Q3 = July–September, Q4 = October–December).</li>
+<li><strong>Which quarter holds the max gives the timing of peak production.</strong> In 2024, Q1 matched the annual value (within 10%) at 90% of PPA pixels and 94% of NDVI pixels, so 2024 production in the study area peaked in the cool season. Q3 (monsoon) was within 10% of the annual value at only 11% of PPA pixels. The peak quarter is a seasonal timing signal (cool-season vs monsoon fuels) that the annual layer alone hides.</li>
+<li><strong>Use annual PPA</strong> for how much fine fuel a year produced, and <strong>quarterly PPA</strong> for when it was produced, or for in-season tracking (e.g.&nbsp;a quarter compared with the same quarter’s 2016–2025 mean).</li>
+</ul>
+<p><strong>Still not documented by the provider (as of 2026-12-17):</strong> the files carry no units, scale factor or nodata tag. The values above were inferred from the data: NDVI is stored × 10000 (up to ~9,800), PPA is taken as lbs/acre, and -9999 is the fill value. What <code>Q2C</code> is remains open: it exists only for 2026 and differs from <code>Q2</code>. The 2026 Q2 file was re-posted on 2026-10-02, while Q2C dates from 2026-09-10. Leave Q2C out of analyses until the provider confirms it. Current-year files are in-season estimates and are revised.</p>
+</section>
+<section id="coverage" class="level2">
+<h2 class="anchored" data-anchor-id="coverage">Coverage</h2>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>inv <span class="ot">&lt;-</span> ds<span class="sc">$</span>files[<span class="fu">grepl</span>(<span class="st">"^(ndvi|ppa)/rpms_.*</span><span class="sc">\\</span><span class="st">.tif$"</span>, ds<span class="sc">$</span>files<span class="sc">$</span>rel), ]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>inv <span class="ot">&lt;-</span> <span class="fu">cbind</span>(inv, <span class="fu">parse_rpms</span>(inv<span class="sc">$</span>path))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>inv<span class="sc">$</span>period <span class="ot">&lt;-</span> <span class="fu">factor</span>(inv<span class="sc">$</span>period, <span class="at">levels =</span> <span class="fu">union</span>(period_levels, <span class="fu">unique</span>(inv<span class="sc">$</span>period)))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>cov <span class="ot">&lt;-</span> inv <span class="sc">|&gt;</span> <span class="fu">group_by</span>(product, period) <span class="sc">|&gt;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">years =</span> <span class="fu">paste</span>(<span class="fu">min</span>(year), <span class="fu">max</span>(year), <span class="at">sep =</span> <span class="st">"-"</span>), <span class="at">files =</span> <span class="fu">n</span>(),</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>            <span class="at">missing =</span> <span class="fu">paste</span>(<span class="fu">setdiff</span>(<span class="fu">seq</span>(<span class="fu">min</span>(year), <span class="fu">max</span>(year)), year), <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>            <span class="at">size =</span> <span class="fu">fmt_size</span>(<span class="fu">sum</span>(size)), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(product, period)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">show_tab</span>(<span class="fu">kable_df</span>(cov))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">product</th>
+<th style="text-align: left;">period</th>
+<th style="text-align: left;">years</th>
+<th style="text-align: right;">files</th>
+<th style="text-align: left;">missing</th>
+<th style="text-align: left;">size</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ndvi</td>
+<td style="text-align: left;">Q1</td>
+<td style="text-align: left;">2016-2026</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">1.9 GB</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ndvi</td>
+<td style="text-align: left;">Q2</td>
+<td style="text-align: left;">2016-2026</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">1.7 GB</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ndvi</td>
+<td style="text-align: left;">Q2C</td>
+<td style="text-align: left;">2026-2026</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">182.2 MB</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ndvi</td>
+<td style="text-align: left;">Q3</td>
+<td style="text-align: left;">2016-2026</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">1.7 GB</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ndvi</td>
+<td style="text-align: left;">Q4</td>
+<td style="text-align: left;">2016-2025</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">1.7 GB</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ndvi</td>
+<td style="text-align: left;">annual</td>
+<td style="text-align: left;">2016-2026</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">1.9 GB</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ppa</td>
+<td style="text-align: left;">Q1</td>
+<td style="text-align: left;">2016-2026</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">2.1 GB</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ppa</td>
+<td style="text-align: left;">Q2</td>
+<td style="text-align: left;">2016-2026</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">2.0 GB</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ppa</td>
+<td style="text-align: left;">Q2C</td>
+<td style="text-align: left;">2026-2026</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">205.2 MB</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ppa</td>
+<td style="text-align: left;">Q3</td>
+<td style="text-align: left;">2016-2026</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">2.0 GB</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ppa</td>
+<td style="text-align: left;">Q4</td>
+<td style="text-align: left;">2016-2025</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">1.9 GB</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ppa</td>
+<td style="text-align: left;">annual</td>
+<td style="text-align: left;">2016-2026</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">2.2 GB</td>
+</tr>
+</tbody>
+</table>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>sf <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"rpms"</span>, <span class="st">"inventory.csv"</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">file.exists</span>(sf)) {</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  srv <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(sf, <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  notyet <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">paste</span>(srv<span class="sc">$</span>product, srv<span class="sc">$</span>year, srv<span class="sc">$</span>period), <span class="fu">paste</span>(inv<span class="sc">$</span>product, inv<span class="sc">$</span>year, inv<span class="sc">$</span>period))</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="cf">if</span> (<span class="fu">length</span>(notyet)) <span class="fu">paste0</span>(<span class="st">"On the server but not on disk yet: "</span>, <span class="fu">paste</span>(notyet, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>       <span class="cf">else</span> <span class="fu">sprintf</span>(<span class="st">"All %d files on the server (at the last run) are on disk.</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">nrow</span>(srv)))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<p>All 110 files on the server (at the last run) are on disk.</p>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>f4 <span class="ot">&lt;-</span> <span class="fu">ds_files</span>(<span class="st">"rpms_4km"</span>, <span class="at">pattern =</span> <span class="st">"^rpms_[a-z]+_4km_.*</span><span class="sc">\\</span><span class="st">.tif$"</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>f4 <span class="ot">&lt;-</span> <span class="fu">cbind</span>(f4, <span class="fu">parse_rpms</span>(f4<span class="sc">$</span>path))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</section>
+<section id="file-checks" class="level2">
+<h2 class="anchored" data-anchor-id="file-checks">File checks</h2>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>hdr <span class="ot">&lt;-</span> <span class="fu">catalog_cache</span>(<span class="st">"rpms_30m_headers"</span>, inv<span class="sc">$</span>path, {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(inv)), <span class="cf">function</span>(i) {</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    r <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(inv<span class="sc">$</span>path[i])</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">product =</span> inv<span class="sc">$</span>product[i], <span class="at">nlyr =</span> terra<span class="sc">::</span><span class="fu">nlyr</span>(r),</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>               <span class="at">epsg =</span> terra<span class="sc">::</span><span class="fu">crs</span>(r, <span class="at">describe =</span> <span class="cn">TRUE</span>)<span class="sc">$</span>code <span class="sc">%||%</span> <span class="cn">NA</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>               <span class="at">res =</span> <span class="fu">signif</span>(terra<span class="sc">::</span><span class="fu">res</span>(r)[<span class="dv">1</span>], <span class="dv">4</span>), <span class="at">datatype =</span> terra<span class="sc">::</span><span class="fu">datatype</span>(r)[<span class="dv">1</span>],</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>               <span class="at">grid =</span> <span class="fu">paste</span>(<span class="fu">signif</span>(<span class="fu">as.vector</span>(terra<span class="sc">::</span><span class="fu">ext</span>(r)), <span class="dv">9</span>), <span class="at">collapse =</span> <span class="st">" "</span>), <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>chk <span class="ot">&lt;-</span> hdr <span class="sc">|&gt;</span> <span class="fu">group_by</span>(product) <span class="sc">|&gt;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">files =</span> <span class="fu">n</span>(), <span class="st">`</span><span class="at">bands != 1</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sum</span>(nlyr <span class="sc">!=</span> <span class="dv">1</span>),</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>            <span class="at">CRS =</span> <span class="fu">paste</span>(<span class="fu">unique</span>(<span class="fu">paste0</span>(<span class="st">"EPSG:"</span>, epsg)), <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">pixel (m)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">unique</span>(res), <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">data type</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">unique</span>(datatype), <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">distinct grids</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">length</span>(<span class="fu">unique</span>(grid)), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="fu">show_tab</span>(<span class="fu">kable_df</span>(chk))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 8%">
+<col style="width: 15%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">product</th>
+<th style="text-align: right;">files</th>
+<th style="text-align: right;">bands != 1</th>
+<th style="text-align: left;">CRS</th>
+<th style="text-align: left;">pixel (m)</th>
+<th style="text-align: left;">data type</th>
+<th style="text-align: right;">distinct grids</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ndvi</td>
+<td style="text-align: right;">55</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">EPSG:5070</td>
+<td style="text-align: left;">30</td>
+<td style="text-align: left;">INT2S</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ppa</td>
+<td style="text-align: right;">55</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">EPSG:5070</td>
+<td style="text-align: left;">30</td>
+<td style="text-align: left;">INT2S</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>rf <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"rpms"</span>, <span class="st">"remote_files.csv"</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">file.exists</span>(rf) <span class="sc">&amp;&amp;</span> <span class="fu">file.exists</span>(sf)) {</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  rem <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(rf, <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">merge</span>(srv, rem, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"product"</span>, <span class="st">"year"</span>, <span class="st">"period"</span>), <span class="at">suffixes =</span> <span class="fu">c</span>(<span class="st">""</span>, <span class="st">"_read"</span>))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  ch <span class="ot">&lt;-</span> m[m<span class="sc">$</span>remote_size <span class="sc">!=</span> m<span class="sc">$</span>remote_size_read <span class="sc">|</span> m<span class="sc">$</span>remote_modified <span class="sc">!=</span> m<span class="sc">$</span>remote_modified_read, ]</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="cf">if</span> (<span class="fu">nrow</span>(ch) <span class="sc">==</span> <span class="dv">0</span>) <span class="st">"No file was revised on the server after we read it (as of the last run).</span><span class="sc">\n</span><span class="st">"</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>       <span class="cf">else</span> <span class="fu">paste0</span>(<span class="st">"Revised on the server after we read them; run `Rscript R/run_rpms_download.R update`: "</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>                   <span class="fu">paste</span>(ch<span class="sc">$</span>product, ch<span class="sc">$</span>year, ch<span class="sc">$</span>period, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<p>No file was revised on the server after we read it (as of the last run).</p>
+<p><code>distinct grids</code> should be 1 for each product and <code>bands != 1</code> should be 0.</p>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(f4)) {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  vals <span class="ot">&lt;-</span> <span class="fu">catalog_cache</span>(<span class="st">"rpms_4km_values"</span>, f4<span class="sc">$</span>path, {</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(f4)), <span class="cf">function</span>(i) {</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>      r <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(f4<span class="sc">$</span>path[i])</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>      m <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">global</span>(r[[<span class="dv">1</span>]], <span class="fu">c</span>(<span class="st">"min"</span>, <span class="st">"max"</span>, <span class="st">"mean"</span>), <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>      vf <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">global</span>(r[[<span class="st">"valid_frac"</span>]], <span class="st">"mean"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)[[<span class="dv">1</span>]]</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(<span class="at">product =</span> f4<span class="sc">$</span>product[i], <span class="at">year =</span> f4<span class="sc">$</span>year[i], <span class="at">period =</span> f4<span class="sc">$</span>period[i],</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                 <span class="at">min =</span> m<span class="sc">$</span>min, <span class="at">max =</span> m<span class="sc">$</span>max, <span class="at">mean =</span> m<span class="sc">$</span>mean, <span class="at">valid_frac =</span> vf)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    }))</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  vals<span class="sc">$</span>period <span class="ot">&lt;-</span> <span class="fu">factor</span>(vals<span class="sc">$</span>period, <span class="at">levels =</span> <span class="fu">union</span>(period_levels, <span class="fu">unique</span>(vals<span class="sc">$</span>period)))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_tab</span>(<span class="fu">kable_df</span>(<span class="fu">data.frame</span>(</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">check =</span> <span class="fu">c</span>(<span class="st">"NDVI cells outside -1 to 1"</span>, <span class="st">"PPA cells below 0"</span>, <span class="st">"Highest PPA cell mean (lbs/acre)"</span>,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>              <span class="st">"Mean share of each 4 km cell with data (valid_frac), range over files"</span>),</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">value =</span> <span class="fu">c</span>(<span class="fu">sum</span>(vals<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ndvi"</span> <span class="sc">&amp;</span> (vals<span class="sc">$</span>min <span class="sc">&lt;</span> <span class="sc">-</span><span class="dv">1</span> <span class="sc">|</span> vals<span class="sc">$</span>max <span class="sc">&gt;</span> <span class="dv">1</span>)),</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>              <span class="fu">sum</span>(vals<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ppa"</span> <span class="sc">&amp;</span> vals<span class="sc">$</span>min <span class="sc">&lt;</span> <span class="dv">0</span>),</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>              <span class="fu">round</span>(<span class="fu">max</span>(vals<span class="sc">$</span>max[vals<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ppa"</span>], <span class="sc">-</span><span class="cn">Inf</span>)),</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>              <span class="fu">paste</span>(<span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, <span class="fu">range</span>(vals<span class="sc">$</span>valid_frac)), <span class="at">collapse =</span> <span class="st">" to "</span>)))))</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">ggplot</span>(vals, <span class="fu">aes</span>(year, mean, <span class="at">colour =</span> period)) <span class="sc">+</span> <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>          <span class="fu">facet_wrap</span>(<span class="sc">~</span>product, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> year_breaks) <span class="sc">+</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>          <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"NDVI / lbs/acre"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>,</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>               <span class="at">title =</span> <span class="st">"Mean over all 4 km cells with data (a jump in one file = check that file)"</span>))</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="st">"No 4 km copy on this machine: run `Rscript R/run_rpms_download.R 4km` for value checks and maps.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 84%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">check</th>
+<th style="text-align: left;">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">NDVI cells outside -1 to 1</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PPA cells below 0</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Highest PPA cell mean (lbs/acre)</td>
+<td style="text-align: left;">7068</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Mean share of each 4 km cell with data (valid_frac), range over files</td>
+<td style="text-align: left;">0.98 to 0.98</td>
+</tr>
+</tbody>
+</table>
+<p><img src="rpms_files/figure-html/value-checks-1.png" class="img-fluid" width="672"></p>
+</section>
+<section id="maps" class="level2">
+<h2 class="anchored" data-anchor-id="maps">Maps</h2>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>unwrap <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="cf">if</span> (<span class="fu">inherits</span>(x, <span class="st">"PackedSpatRaster"</span>)) terra<span class="sc">::</span><span class="fu">unwrap</span>(x) <span class="cf">else</span> x</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>rc <span class="ot">&lt;-</span> cfg<span class="sc">$</span>rpms</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>ref_years <span class="ot">&lt;-</span> <span class="fu">unlist</span>(rc<span class="sc">$</span>reference_years <span class="sc">%||%</span> <span class="fu">c</span>(<span class="dv">2016</span>, <span class="dv">2025</span>))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>min_n <span class="ot">&lt;-</span> rc<span class="sc">$</span>min_valid_years <span class="sc">%||%</span> <span class="dv">8</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>min_ref <span class="ot">&lt;-</span> rc<span class="sc">$</span>min_reference <span class="sc">%||%</span> <span class="dv">50</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>pa <span class="ot">&lt;-</span> f4[f4<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ppa"</span> <span class="sc">&amp;</span> f4<span class="sc">$</span>period <span class="sc">==</span> <span class="st">"annual"</span>, ]</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(pa)) {</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  inn <span class="ot">&lt;-</span> pa[pa<span class="sc">$</span>year <span class="sc">&gt;=</span> ref_years[<span class="dv">1</span>] <span class="sc">&amp;</span> pa<span class="sc">$</span>year <span class="sc">&lt;=</span> ref_years[<span class="dv">2</span>], ]</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  st <span class="ot">&lt;-</span> <span class="fu">unwrap</span>(<span class="fu">catalog_cache</span>(<span class="st">"rpms_ppa_ref"</span>, inn<span class="sc">$</span>path, {</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    s <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(<span class="fu">lapply</span>(inn<span class="sc">$</span>path, <span class="cf">function</span>(f) terra<span class="sc">::</span><span class="fu">rast</span>(f)[[<span class="dv">1</span>]]))</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">app</span>(s, <span class="cf">function</span>(v) <span class="fu">sum</span>(<span class="sc">!</span><span class="fu">is.na</span>(v)))</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">wrap</span>(terra<span class="sc">::</span><span class="fu">mask</span>(<span class="fu">c</span>(terra<span class="sc">::</span><span class="fu">app</span>(s, <span class="st">"mean"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), terra<span class="sc">::</span><span class="fu">app</span>(s, <span class="st">"sd"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), n),</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>                            n <span class="sc">&gt;=</span> min_n, <span class="at">maskvalues =</span> <span class="dv">0</span>))</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  yrs <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">nrow</span>(inn)) <span class="fu">paste</span>(<span class="fu">range</span>(inn<span class="sc">$</span>year), <span class="at">collapse =</span> <span class="st">"-"</span>) <span class="cf">else</span> <span class="st">"none"</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="fu">sprintf</span>(<span class="st">"Reference: annual PPA %s (config `rpms: reference_years`); a cell needs at least %d valid years. "</span>,</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>               yrs, min_n),</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>       <span class="st">"Values are screened: negatives missing and, once the tree-cover mask exists, 30 m pixels with 25% or more RAP tree cover dropped.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(inn)) {</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">map_raster</span>(st[[<span class="dv">1</span>]], <span class="fu">sprintf</span>(<span class="st">"Mean annual peak production (PPA), %s"</span>, yrs), <span class="st">"lbs/acre"</span>))</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    cv <span class="ot">&lt;-</span> st[[<span class="dv">2</span>]] <span class="sc">/</span> st[[<span class="dv">1</span>]] <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    cv[st[[<span class="dv">1</span>]] <span class="sc">&lt;</span> min_ref] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">map_raster</span>(cv, <span class="fu">sprintf</span>(<span class="st">"Year-to-year variability of annual PPA, %s"</span>, yrs), <span class="st">"CV (%)"</span>, <span class="at">palette =</span> <span class="st">"magma"</span>) <span class="sc">+</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>            <span class="fu">labs</span>(<span class="at">subtitle =</span> <span class="fu">sprintf</span>(<span class="st">"Standard deviation / mean; blank where the mean is below %s lbs/acre"</span>, min_ref)))</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    last <span class="ot">&lt;-</span> <span class="fu">max</span>(pa<span class="sc">$</span>year)</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    a <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(pa<span class="sc">$</span>path[pa<span class="sc">$</span>year <span class="sc">==</span> last])[[<span class="dv">1</span>]] <span class="sc">/</span> st[[<span class="dv">1</span>]] <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>    a[st[[<span class="dv">1</span>]] <span class="sc">&lt;</span> min_ref] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">map_raster</span>(terra<span class="sc">::</span><span class="fu">clamp</span>(a, <span class="dv">0</span>, <span class="dv">300</span>), <span class="fu">sprintf</span>(<span class="st">"Annual PPA %d, %% of the %s mean"</span>, last, yrs), <span class="st">"%"</span>,</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>                     <span class="at">palette =</span> <span class="st">"cividis"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">subtitle =</span> <span class="fu">sprintf</span>(<span class="st">"Capped at 300%%; blank where the mean is below %s lbs/acre"</span>, min_ref)))</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<p>Reference: annual PPA 2016-2025 (config <code>rpms: reference_years</code>); a cell needs at least 8 valid years. Values are screened: negatives missing and, once the tree-cover mask exists, 30 m pixels with 25% or more RAP tree cover dropped.</p>
+<p><img src="rpms_files/figure-html/maps-1.png" class="img-fluid" width="672"><img src="rpms_files/figure-html/maps-2.png" class="img-fluid" width="672"><img src="rpms_files/figure-html/maps-3.png" class="img-fluid" width="672"></p>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>nq <span class="ot">&lt;-</span> f4[f4<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ndvi"</span> <span class="sc">&amp;</span> f4<span class="sc">$</span>period <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>), ]</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(nq)) {</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  qm <span class="ot">&lt;-</span> <span class="fu">unwrap</span>(<span class="fu">catalog_cache</span>(<span class="st">"rpms_ndvi_quarter_clim"</span>, nq<span class="sc">$</span>path, {</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">wrap</span>(terra<span class="sc">::</span><span class="fu">rast</span>(<span class="fu">lapply</span>(<span class="fu">c</span>(<span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>), <span class="cf">function</span>(q) {</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>      p <span class="ot">&lt;-</span> nq<span class="sc">$</span>path[nq<span class="sc">$</span>period <span class="sc">==</span> q]</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> (<span class="sc">!</span><span class="fu">length</span>(p)) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>      x <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">app</span>(terra<span class="sc">::</span><span class="fu">rast</span>(<span class="fu">lapply</span>(p, <span class="cf">function</span>(f) terra<span class="sc">::</span><span class="fu">rast</span>(f)[[<span class="dv">1</span>]])), <span class="st">"mean"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>      <span class="fu">names</span>(x) <span class="ot">&lt;-</span> q</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>      x</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    })))</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (q <span class="cf">in</span> <span class="fu">names</span>(qm)) <span class="fu">print</span>(<span class="fu">map_raster</span>(qm[[q]], <span class="fu">sprintf</span>(<span class="st">"Mean NDVI, %s (all years on disk)"</span>, q), <span class="st">"NDVI"</span>))</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<p><img src="rpms_files/figure-html/maps-4.png" class="img-fluid" width="672"><img src="rpms_files/figure-html/maps-5.png" class="img-fluid" width="672"><img src="rpms_files/figure-html/maps-6.png" class="img-fluid" width="672"><img src="rpms_files/figure-html/maps-7.png" class="img-fluid" width="672"></p>
+</section>
+<section id="do-the-quarters-add-up-to-the-annual-layer" class="level2">
+<h2 class="anchored" data-anchor-id="do-the-quarters-add-up-to-the-annual-layer">Do the quarters add up to the annual layer?</h2>
+<p>This check tells three readings apart. If each quarter were production within the quarter, the quarters would add up to the annual value. If they were year-to-date estimates, Q4 would match the annual value and Q1 ≤ Q2 ≤ Q3 ≤ Q4 at most pixels. If each were the peak within the quarter, the largest quarter would match the annual value. The 2024 test found the last (see “How to use” above). <code>rpms_quarter_check()</code> compares them on the same 30 m pixels (a regular sample of screened pixels) for every year with all five files on disk.</p>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (p <span class="cf">in</span> <span class="fu">c</span>(<span class="st">"ppa"</span>, <span class="st">"ndvi"</span>)) {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  fs <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"rpms"</span>, <span class="st">"checks"</span>, <span class="fu">sprintf</span>(<span class="st">"%s_quarters_vs_annual_summary.csv"</span>, p))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  fp <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"rpms"</span>, <span class="st">"checks"</span>, <span class="fu">sprintf</span>(<span class="st">"%s_quarters_vs_annual_samples.csv"</span>, p))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(fs)) { <span class="fu">note</span>(<span class="st">"No "</span>, p, <span class="st">" check yet: run `Rscript R/run_rpms_download.R check`.</span><span class="sc">\n</span><span class="st">"</span>); <span class="cf">next</span> }</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n\n</span><span class="st">### "</span>, <span class="fu">toupper</span>(p), <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>, <span class="at">sep =</span> <span class="st">""</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  sm <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(fs, <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  w <span class="ot">&lt;-</span> sm <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">v =</span> <span class="fu">sprintf</span>(<span class="st">"%.2f (%.0f%%)"</span>, median_ratio, <span class="dv">100</span> <span class="sc">*</span> within_10pct)) <span class="sc">|&gt;</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(year, comparison, v) <span class="sc">|&gt;</span> tidyr<span class="sc">::</span><span class="fu">pivot_wider</span>(<span class="at">names_from =</span> comparison, <span class="at">values_from =</span> v)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  w<span class="sc">$</span><span class="st">`</span><span class="at">Q1&lt;=Q2&lt;=Q3&lt;=Q4</span><span class="st">`</span> <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">"%.0f%%"</span>, <span class="dv">100</span> <span class="sc">*</span> sm<span class="sc">$</span>share_monotone[<span class="fu">match</span>(w<span class="sc">$</span>year, sm<span class="sc">$</span>year)])</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_tab</span>(<span class="fu">kable_df</span>(w, <span class="at">caption =</span> <span class="fu">paste</span>(<span class="st">"Median ratio to the annual value (share of pixels within 10% of it)."</span>,</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"A ratio near 1 with most pixels within 10% is the matching definition."</span>)))</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(fp)) {</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(fp, <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> d[d<span class="sc">$</span>year <span class="sc">==</span> <span class="fu">max</span>(d<span class="sc">$</span>year[d<span class="sc">$</span>year <span class="sc">&lt;</span> <span class="fu">as.integer</span>(<span class="fu">format</span>(<span class="fu">Sys.Date</span>(), <span class="st">"%Y"</span>))], <span class="fu">min</span>(d<span class="sc">$</span>year)), ]</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nrow</span>(d) <span class="sc">&gt;</span> <span class="dv">5000</span>) d <span class="ot">&lt;-</span> d[<span class="fu">sample</span>(<span class="fu">nrow</span>(d), <span class="dv">5000</span>), ]</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    long <span class="ot">&lt;-</span> tidyr<span class="sc">::</span><span class="fu">pivot_longer</span>(d, <span class="fu">c</span>(sum_q, max_q, Q1, Q2, Q3, Q4), <span class="at">names_to =</span> <span class="st">"what"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mutate</span>(<span class="at">what =</span> <span class="fu">factor</span>(what, <span class="fu">c</span>(<span class="st">"sum_q"</span>, <span class="st">"max_q"</span>, <span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>),</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>                           <span class="fu">c</span>(<span class="st">"Sum of quarters"</span>, <span class="st">"Max of quarters"</span>, <span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>)))</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">ggplot</span>(long, <span class="fu">aes</span>(annual, value)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.3</span>, <span class="at">alpha =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>            <span class="fu">geom_abline</span>(<span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>what, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>            <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Annual layer"</span>, <span class="at">y =</span> <span class="st">"Quarterly value"</span>, <span class="at">title =</span> <span class="fu">sprintf</span>(<span class="st">"%s %d: quarters vs annual (sample of 30 m pixels)"</span>, <span class="fu">toupper</span>(p), d<span class="sc">$</span>year[<span class="dv">1</span>]),</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>                 <span class="at">subtitle =</span> <span class="st">"Dashed = 1:1"</span>))</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<section id="ppa" class="level3">
+<h3 class="anchored" data-anchor-id="ppa">PPA</h3>
+<table class="caption-top table">
+<caption>Median ratio to the annual value (share of pixels within 10% of it). A ratio near 1 with most pixels within 10% is the matching definition.</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">year</th>
+<th style="text-align: left;">Sum of Q1-Q4</th>
+<th style="text-align: left;">Max of Q1-Q4</th>
+<th style="text-align: left;">Q4</th>
+<th style="text-align: left;">Q3</th>
+<th style="text-align: left;">Q2</th>
+<th style="text-align: left;">Q1</th>
+<th style="text-align: left;">Q1&lt;=Q2&lt;=Q3&lt;=Q4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">2,016</td>
+<td style="text-align: left;">3.31 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.85 (40%)</td>
+<td style="text-align: left;">0.79 (33%)</td>
+<td style="text-align: left;">0.75 (20%)</td>
+<td style="text-align: left;">1.00 (79%)</td>
+<td style="text-align: left;">9%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,017</td>
+<td style="text-align: left;">3.02 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.61 (12%)</td>
+<td style="text-align: left;">0.66 (23%)</td>
+<td style="text-align: left;">0.78 (30%)</td>
+<td style="text-align: left;">1.00 (84%)</td>
+<td style="text-align: left;">3%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2,018</td>
+<td style="text-align: left;">2.82 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">1.00 (88%)</td>
+<td style="text-align: left;">0.65 (21%)</td>
+<td style="text-align: left;">0.52 (8%)</td>
+<td style="text-align: left;">0.67 (23%)</td>
+<td style="text-align: left;">12%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,019</td>
+<td style="text-align: left;">3.03 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.76 (31%)</td>
+<td style="text-align: left;">0.53 (8%)</td>
+<td style="text-align: left;">0.78 (27%)</td>
+<td style="text-align: left;">1.00 (86%)</td>
+<td style="text-align: left;">3%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2,020</td>
+<td style="text-align: left;">3.05 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.59 (8%)</td>
+<td style="text-align: left;">0.60 (7%)</td>
+<td style="text-align: left;">0.92 (55%)</td>
+<td style="text-align: left;">1.00 (85%)</td>
+<td style="text-align: left;">2%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,021</td>
+<td style="text-align: left;">3.21 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.83 (36%)</td>
+<td style="text-align: left;">1.00 (64%)</td>
+<td style="text-align: left;">0.67 (13%)</td>
+<td style="text-align: left;">0.91 (51%)</td>
+<td style="text-align: left;">5%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2,022</td>
+<td style="text-align: left;">3.14 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.96 (61%)</td>
+<td style="text-align: left;">0.97 (61%)</td>
+<td style="text-align: left;">0.57 (11%)</td>
+<td style="text-align: left;">0.80 (36%)</td>
+<td style="text-align: left;">10%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,023</td>
+<td style="text-align: left;">3.17 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.73 (28%)</td>
+<td style="text-align: left;">0.68 (23%)</td>
+<td style="text-align: left;">0.89 (47%)</td>
+<td style="text-align: left;">1.00 (78%)</td>
+<td style="text-align: left;">8%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2,024</td>
+<td style="text-align: left;">2.94 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.54 (9%)</td>
+<td style="text-align: left;">0.57 (11%)</td>
+<td style="text-align: left;">0.88 (45%)</td>
+<td style="text-align: left;">1.00 (90%)</td>
+<td style="text-align: left;">3%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,025</td>
+<td style="text-align: left;">2.86 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">1.00 (91%)</td>
+<td style="text-align: left;">0.62 (17%)</td>
+<td style="text-align: left;">0.57 (10%)</td>
+<td style="text-align: left;">0.68 (21%)</td>
+<td style="text-align: left;">13%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="rpms_files/figure-html/quarter-check-1.png" class="img-fluid" width="672"></p>
+</section>
+<section id="ndvi" class="level3">
+<h3 class="anchored" data-anchor-id="ndvi">NDVI</h3>
+<table class="caption-top table">
+<caption>Median ratio to the annual value (share of pixels within 10% of it). A ratio near 1 with most pixels within 10% is the matching definition.</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">year</th>
+<th style="text-align: left;">Sum of Q1-Q4</th>
+<th style="text-align: left;">Max of Q1-Q4</th>
+<th style="text-align: left;">Q4</th>
+<th style="text-align: left;">Q3</th>
+<th style="text-align: left;">Q2</th>
+<th style="text-align: left;">Q1</th>
+<th style="text-align: left;">Q1&lt;=Q2&lt;=Q3&lt;=Q4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">2,016</td>
+<td style="text-align: left;">3.59 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.91 (53%)</td>
+<td style="text-align: left;">0.89 (46%)</td>
+<td style="text-align: left;">0.86 (36%)</td>
+<td style="text-align: left;">1.00 (85%)</td>
+<td style="text-align: left;">3%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,017</td>
+<td style="text-align: left;">3.36 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.75 (17%)</td>
+<td style="text-align: left;">0.79 (28%)</td>
+<td style="text-align: left;">0.86 (40%)</td>
+<td style="text-align: left;">1.00 (87%)</td>
+<td style="text-align: left;">1%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2,018</td>
+<td style="text-align: left;">3.26 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">1.00 (92%)</td>
+<td style="text-align: left;">0.79 (28%)</td>
+<td style="text-align: left;">0.70 (13%)</td>
+<td style="text-align: left;">0.78 (30%)</td>
+<td style="text-align: left;">5%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,019</td>
+<td style="text-align: left;">3.29 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.83 (36%)</td>
+<td style="text-align: left;">0.66 (10%)</td>
+<td style="text-align: left;">0.84 (34%)</td>
+<td style="text-align: left;">1.00 (89%)</td>
+<td style="text-align: left;">2%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2,020</td>
+<td style="text-align: left;">3.32 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.71 (12%)</td>
+<td style="text-align: left;">0.71 (12%)</td>
+<td style="text-align: left;">0.95 (62%)</td>
+<td style="text-align: left;">1.00 (91%)</td>
+<td style="text-align: left;">1%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,021</td>
+<td style="text-align: left;">3.57 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.90 (51%)</td>
+<td style="text-align: left;">0.99 (78%)</td>
+<td style="text-align: left;">0.82 (28%)</td>
+<td style="text-align: left;">0.95 (58%)</td>
+<td style="text-align: left;">2%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2,022</td>
+<td style="text-align: left;">3.48 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.97 (71%)</td>
+<td style="text-align: left;">0.98 (71%)</td>
+<td style="text-align: left;">0.75 (17%)</td>
+<td style="text-align: left;">0.88 (45%)</td>
+<td style="text-align: left;">3%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,023</td>
+<td style="text-align: left;">3.46 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.83 (37%)</td>
+<td style="text-align: left;">0.80 (31%)</td>
+<td style="text-align: left;">0.92 (56%)</td>
+<td style="text-align: left;">1.00 (84%)</td>
+<td style="text-align: left;">2%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2,024</td>
+<td style="text-align: left;">3.28 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">0.68 (11%)</td>
+<td style="text-align: left;">0.71 (14%)</td>
+<td style="text-align: left;">0.92 (55%)</td>
+<td style="text-align: left;">1.00 (93%)</td>
+<td style="text-align: left;">1%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2,025</td>
+<td style="text-align: left;">3.29 (0%)</td>
+<td style="text-align: left;">1.00 (100%)</td>
+<td style="text-align: left;">1.00 (95%)</td>
+<td style="text-align: left;">0.78 (24%)</td>
+<td style="text-align: left;">0.73 (16%)</td>
+<td style="text-align: left;">0.80 (29%)</td>
+<td style="text-align: left;">6%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="rpms_files/figure-html/quarter-check-2.png" class="img-fluid" width="672"></p>
+</section>
+</section>
+<section id="by-boundary" class="level2">
+<h2 class="anchored" data-anchor-id="by-boundary">By boundary</h2>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(f4) <span class="sc">==</span> <span class="dv">0</span> <span class="sc">||</span> <span class="fu">length</span>(<span class="fu">catalog_boundaries</span>()) <span class="sc">==</span> <span class="dv">0</span>) {</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="st">"Needs the 4 km copy and the boundary files.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  bb <span class="ot">&lt;-</span> <span class="fu">catalog_cache</span>(<span class="st">"rpms_by_boundary"</span>, <span class="fu">c</span>(f4<span class="sc">$</span>path, <span class="fu">boundary_files</span>()), {</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    b <span class="ot">&lt;-</span> <span class="fu">catalog_boundaries</span>()</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    r0 <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(f4<span class="sc">$</span>path[<span class="dv">1</span>])</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    vs <span class="ot">&lt;-</span> <span class="fu">lapply</span>(b, <span class="cf">function</span>(a) terra<span class="sc">::</span><span class="fu">vect</span>(sf<span class="sc">::</span><span class="fu">st_transform</span>(sf<span class="sc">::</span><span class="fu">st_sf</span>(<span class="at">geometry =</span> a), terra<span class="sc">::</span><span class="fu">crs</span>(r0))))</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(f4)), <span class="cf">function</span>(i) {</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>      r <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(f4<span class="sc">$</span>path[i])[[<span class="dv">1</span>]]</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>      <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(vs), <span class="cf">function</span>(k) <span class="fu">data.frame</span>(</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">product =</span> f4<span class="sc">$</span>product[i], <span class="at">year =</span> f4<span class="sc">$</span>year[i], <span class="at">period =</span> f4<span class="sc">$</span>period[i], <span class="at">boundary =</span> k,</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">value =</span> terra<span class="sc">::</span><span class="fu">extract</span>(r, vs[[k]], <span class="at">fun =</span> mean, <span class="at">na.rm =</span> <span class="cn">TRUE</span>, <span class="at">ID =</span> <span class="cn">FALSE</span>)[<span class="dv">1</span>, <span class="dv">1</span>])))</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    }))</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  bb<span class="sc">$</span>boundary <span class="ot">&lt;-</span> <span class="fu">factor</span>(bb<span class="sc">$</span>boundary, <span class="at">levels =</span> <span class="fu">names</span>(boundary_style<span class="sc">$</span>colour))</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  bb<span class="sc">$</span>period <span class="ot">&lt;-</span> <span class="fu">factor</span>(bb<span class="sc">$</span>period, <span class="at">levels =</span> <span class="fu">union</span>(period_levels, <span class="fu">unique</span>(bb<span class="sc">$</span>period)))</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">ggplot</span>(<span class="fu">filter</span>(bb, period <span class="sc">==</span> <span class="st">"annual"</span>), <span class="fu">aes</span>(year, value, <span class="at">colour =</span> boundary)) <span class="sc">+</span> <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>          <span class="fu">facet_wrap</span>(<span class="sc">~</span>product, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span> <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> boundary_style<span class="sc">$</span>colour, <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>          <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> year_breaks) <span class="sc">+</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>          <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"NDVI / lbs/acre (mean of 4 km cells)"</span>, <span class="at">title =</span> <span class="st">"Annual values within each boundary"</span>) <span class="sc">+</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>          <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>))</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">ggplot</span>(<span class="fu">filter</span>(bb, period <span class="sc">!=</span> <span class="st">"annual"</span>, boundary <span class="sc">==</span> <span class="st">"Exploratory"</span>), <span class="fu">aes</span>(year, value, <span class="at">colour =</span> period)) <span class="sc">+</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>          <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>product, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>          <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> year_breaks) <span class="sc">+</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>          <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"NDVI / lbs/acre"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>, <span class="at">title =</span> <span class="st">"Quarterly values, exploratory polygon"</span>))</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<p><img src="rpms_files/figure-html/by-boundary-1.png" class="img-fluid" width="672"><img src="rpms_files/figure-html/by-boundary-2.png" class="img-fluid" width="672"></p>
+<hr>
+<p><em>Rendered 2026-12-18 12:49 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+
+
+<!-- -->
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "RPMS NDVI and peak production"</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: setup</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="co">#| include: false</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"R/catalog.R"</span>))</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>ds <span class="ot">&lt;-</span> <span class="fu">catalog_dataset</span>(<span class="st">"rpms"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.(tif|csv)$"</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>ds<span class="sc">$</span>files <span class="ot">&lt;-</span> ds<span class="sc">$</span>files[<span class="sc">!</span><span class="fu">grepl</span>(<span class="st">"^tmp/"</span>, ds<span class="sc">$</span>files<span class="sc">$</span>rel), ]</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>ds<span class="sc">$</span>available <span class="ot">&lt;-</span> <span class="fu">any</span>(<span class="fu">grepl</span>(<span class="st">"^(ndvi|ppa)/rpms_.*</span><span class="sc">\\</span><span class="st">.tif$"</span>, ds<span class="sc">$</span>files<span class="sc">$</span>rel))</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>clim_years <span class="ot">&lt;-</span> <span class="fu">unlist</span>(cfg<span class="sc">$</span>catalog<span class="sc">$</span>climatology_years)</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>show_tab <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>, x, <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>, <span class="at">sep =</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>note <span class="ot">&lt;-</span> <span class="cf">function</span>(...) <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>, ..., <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>, <span class="at">sep =</span> <span class="st">""</span>)</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>parse_rpms <span class="ot">&lt;-</span> <span class="cf">function</span>(f) {</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">regmatches</span>(<span class="fu">basename</span>(f), <span class="fu">regexec</span>(<span class="st">"^rpms_([a-z]+)_(?:4km_)?([0-9]{4})_([A-Za-z0-9]+)</span><span class="sc">\\</span><span class="st">.tif$"</span>, <span class="fu">basename</span>(f), <span class="at">perl =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">product =</span> <span class="fu">vapply</span>(m, <span class="st">`</span><span class="at">[</span><span class="st">`</span>, <span class="st">""</span>, <span class="dv">2</span>), <span class="at">year =</span> <span class="fu">as.integer</span>(<span class="fu">vapply</span>(m, <span class="st">`</span><span class="at">[</span><span class="st">`</span>, <span class="st">""</span>, <span class="dv">3</span>)),</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>             <span class="at">period =</span> <span class="fu">vapply</span>(m, <span class="st">`</span><span class="at">[</span><span class="st">`</span>, <span class="st">""</span>, <span class="dv">4</span>), <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>period_levels <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q2C"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>, <span class="st">"annual"</span>)</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: header</span></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_header</span>(ds)</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_exit_if_missing</span>(ds)</span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>The Rangeland Production Monitoring Service (RPMS) rasters posted at <span class="ot">&lt;https://rpms.fuelcast.net/&gt;</span> (the "Rigge-based" 30 m series), read by <span class="in">`R/download_rpms.R`</span>. It is a second, independent estimate of fine-fuel amount next to RAP, used as published: an input to climate-fuel analyses, not something this project models.</span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>File layout:</span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`ndvi/rpms_ndvi_&lt;year&gt;_&lt;period&gt;.tif`</span>: NDVI x 10000 (Int16, nodata -9999).</span>
+<span id="cb11-40"><a href="#cb11-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`ppa/rpms_ppa_&lt;year&gt;_&lt;period&gt;.tif`</span>: peak production, all vegetation ("PPA"), assumed lbs/acre (Int16, nodata -9999).</span>
+<span id="cb11-41"><a href="#cb11-41" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`&lt;period&gt;`</span> = <span class="in">`annual`</span>, <span class="in">`Q1`</span>-<span class="in">`Q4`</span> (calendar quarters), and <span class="in">`Q2C`</span> (2026 only).</span>
+<span id="cb11-42"><a href="#cb11-42" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>30 m pixels over the exploratory polygon plus a 5 km buffer, copied on the native grid (EPSG:5070, NAD83 / CONUS Albers); pixels outside the buffered polygon are nodata.</span>
+<span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`inventory.csv`</span> (what the server had at the last run) and <span class="in">`remote_files.csv`</span> (size and Last-Modified of each file read, to catch revisions).</span>
+<span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`masks/rap_tree_lt25pct_2022-2024.tif`</span>: tree-cover screen on the RPMS grid (1 = median RAP tree cover 2022-2024 below 25%, keep). Reeves et al. (2025) found remotely sensed production unreliable at 25% tree cover or more.</span>
+<span id="cb11-45"><a href="#cb11-45" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`checks/`</span>: quarters vs annual comparison (below).</span>
+<span id="cb11-46"><a href="#cb11-46" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Derived copy (processed): <span class="in">`datasets: rpms_4km`</span>, the screened 30 m data (negatives missing, ≥ 25% tree cover dropped) averaged onto the PRISM 4 km grid, NDVI as real NDVI (÷ 10000), plus <span class="in">`valid_frac`</span> (share of the cell's pixels that passed the screen).</span>
+<span id="cb11-47"><a href="#cb11-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-48"><a href="#cb11-48" aria-hidden="true" tabindex="-1"></a><span class="fu">## How to use the quarterly and annual layers</span></span>
+<span id="cb11-49"><a href="#cb11-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-50"><a href="#cb11-50" aria-hidden="true" tabindex="-1"></a>Tested on 2024 on nimbus (2026-12-17; <span class="in">`rpms_quarter_check()`</span>, 30 m pixels with less than 25% tree cover). It will be re-checked for every year after the full download (table below):</span>
+<span id="cb11-51"><a href="#cb11-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-52"><a href="#cb11-52" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The annual layer is the largest of the four quarterly values (annual = max(Q1–Q4)).** In 2024 the max of the quarters equalled the annual value at 100% of sampled pixels (median ratio 1.000, r = 1.000) for both PPA and NDVI.</span>
+<span id="cb11-53"><a href="#cb11-53" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Never add the quarters.** Their sum was about 3 times the annual value (median ratio 2.9 for PPA, 3.3 for NDVI) and within 10% of it at almost no pixels.</span>
+<span id="cb11-54"><a href="#cb11-54" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Quarters are not cumulative (not year-to-date).** Q1 ≤ Q2 ≤ Q3 ≤ Q4 held at only 3% (PPA) and 1% (NDVI) of pixels, and Q4 was about half the annual value. Each quarterly file is the peak value within that quarter (Q1 = January–March, Q2 = April–June, Q3 = July–September, Q4 = October–December).</span>
+<span id="cb11-55"><a href="#cb11-55" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Which quarter holds the max gives the timing of peak production.** In 2024, Q1 matched the annual value (within 10%) at 90% of PPA pixels and 94% of NDVI pixels, so 2024 production in the study area peaked in the cool season. Q3 (monsoon) was within 10% of the annual value at only 11% of PPA pixels. The peak quarter is a seasonal timing signal (cool-season vs monsoon fuels) that the annual layer alone hides.</span>
+<span id="cb11-56"><a href="#cb11-56" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use annual PPA** for how much fine fuel a year produced, and **quarterly PPA** for when it was produced, or for in-season tracking (e.g. a quarter compared with the same quarter's 2016–2025 mean).</span>
+<span id="cb11-57"><a href="#cb11-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-58"><a href="#cb11-58" aria-hidden="true" tabindex="-1"></a>**Still not documented by the provider (as of 2026-12-17):** the files carry no units, scale factor or nodata tag. The values above were inferred from the data: NDVI is stored × 10000 (up to ~9,800), PPA is taken as lbs/acre, and -9999 is the fill value. What <span class="in">`Q2C`</span> is remains open: it exists only for 2026 and differs from <span class="in">`Q2`</span>. The 2026 Q2 file was re-posted on 2026-10-02, while Q2C dates from 2026-09-10. Leave Q2C out of analyses until the provider confirms it. Current-year files are in-season estimates and are revised.</span>
+<span id="cb11-59"><a href="#cb11-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-60"><a href="#cb11-60" aria-hidden="true" tabindex="-1"></a><span class="fu">## Coverage</span></span>
+<span id="cb11-61"><a href="#cb11-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-64"><a href="#cb11-64" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-65"><a href="#cb11-65" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: coverage</span></span>
+<span id="cb11-66"><a href="#cb11-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb11-67"><a href="#cb11-67" aria-hidden="true" tabindex="-1"></a>inv <span class="ot">&lt;-</span> ds<span class="sc">$</span>files[<span class="fu">grepl</span>(<span class="st">"^(ndvi|ppa)/rpms_.*</span><span class="sc">\\</span><span class="st">.tif$"</span>, ds<span class="sc">$</span>files<span class="sc">$</span>rel), ]</span>
+<span id="cb11-68"><a href="#cb11-68" aria-hidden="true" tabindex="-1"></a>inv <span class="ot">&lt;-</span> <span class="fu">cbind</span>(inv, <span class="fu">parse_rpms</span>(inv<span class="sc">$</span>path))</span>
+<span id="cb11-69"><a href="#cb11-69" aria-hidden="true" tabindex="-1"></a>inv<span class="sc">$</span>period <span class="ot">&lt;-</span> <span class="fu">factor</span>(inv<span class="sc">$</span>period, <span class="at">levels =</span> <span class="fu">union</span>(period_levels, <span class="fu">unique</span>(inv<span class="sc">$</span>period)))</span>
+<span id="cb11-70"><a href="#cb11-70" aria-hidden="true" tabindex="-1"></a>cov <span class="ot">&lt;-</span> inv <span class="sc">|&gt;</span> <span class="fu">group_by</span>(product, period) <span class="sc">|&gt;</span></span>
+<span id="cb11-71"><a href="#cb11-71" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">years =</span> <span class="fu">paste</span>(<span class="fu">min</span>(year), <span class="fu">max</span>(year), <span class="at">sep =</span> <span class="st">"-"</span>), <span class="at">files =</span> <span class="fu">n</span>(),</span>
+<span id="cb11-72"><a href="#cb11-72" aria-hidden="true" tabindex="-1"></a>            <span class="at">missing =</span> <span class="fu">paste</span>(<span class="fu">setdiff</span>(<span class="fu">seq</span>(<span class="fu">min</span>(year), <span class="fu">max</span>(year)), year), <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb11-73"><a href="#cb11-73" aria-hidden="true" tabindex="-1"></a>            <span class="at">size =</span> <span class="fu">fmt_size</span>(<span class="fu">sum</span>(size)), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(product, period)</span>
+<span id="cb11-74"><a href="#cb11-74" aria-hidden="true" tabindex="-1"></a><span class="fu">show_tab</span>(<span class="fu">kable_df</span>(cov))</span>
+<span id="cb11-75"><a href="#cb11-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-76"><a href="#cb11-76" aria-hidden="true" tabindex="-1"></a>sf <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"rpms"</span>, <span class="st">"inventory.csv"</span>)</span>
+<span id="cb11-77"><a href="#cb11-77" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">file.exists</span>(sf)) {</span>
+<span id="cb11-78"><a href="#cb11-78" aria-hidden="true" tabindex="-1"></a>  srv <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(sf, <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb11-79"><a href="#cb11-79" aria-hidden="true" tabindex="-1"></a>  notyet <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">paste</span>(srv<span class="sc">$</span>product, srv<span class="sc">$</span>year, srv<span class="sc">$</span>period), <span class="fu">paste</span>(inv<span class="sc">$</span>product, inv<span class="sc">$</span>year, inv<span class="sc">$</span>period))</span>
+<span id="cb11-80"><a href="#cb11-80" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="cf">if</span> (<span class="fu">length</span>(notyet)) <span class="fu">paste0</span>(<span class="st">"On the server but not on disk yet: "</span>, <span class="fu">paste</span>(notyet, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb11-81"><a href="#cb11-81" aria-hidden="true" tabindex="-1"></a>       <span class="cf">else</span> <span class="fu">sprintf</span>(<span class="st">"All %d files on the server (at the last run) are on disk.</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">nrow</span>(srv)))</span>
+<span id="cb11-82"><a href="#cb11-82" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-83"><a href="#cb11-83" aria-hidden="true" tabindex="-1"></a>f4 <span class="ot">&lt;-</span> <span class="fu">ds_files</span>(<span class="st">"rpms_4km"</span>, <span class="at">pattern =</span> <span class="st">"^rpms_[a-z]+_4km_.*</span><span class="sc">\\</span><span class="st">.tif$"</span>)</span>
+<span id="cb11-84"><a href="#cb11-84" aria-hidden="true" tabindex="-1"></a>f4 <span class="ot">&lt;-</span> <span class="fu">cbind</span>(f4, <span class="fu">parse_rpms</span>(f4<span class="sc">$</span>path))</span>
+<span id="cb11-85"><a href="#cb11-85" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb11-86"><a href="#cb11-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-87"><a href="#cb11-87" aria-hidden="true" tabindex="-1"></a><span class="fu">## File checks</span></span>
+<span id="cb11-88"><a href="#cb11-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-91"><a href="#cb11-91" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-92"><a href="#cb11-92" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: file-checks</span></span>
+<span id="cb11-93"><a href="#cb11-93" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb11-94"><a href="#cb11-94" aria-hidden="true" tabindex="-1"></a>hdr <span class="ot">&lt;-</span> <span class="fu">catalog_cache</span>(<span class="st">"rpms_30m_headers"</span>, inv<span class="sc">$</span>path, {</span>
+<span id="cb11-95"><a href="#cb11-95" aria-hidden="true" tabindex="-1"></a>  <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(inv)), <span class="cf">function</span>(i) {</span>
+<span id="cb11-96"><a href="#cb11-96" aria-hidden="true" tabindex="-1"></a>    r <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(inv<span class="sc">$</span>path[i])</span>
+<span id="cb11-97"><a href="#cb11-97" aria-hidden="true" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">product =</span> inv<span class="sc">$</span>product[i], <span class="at">nlyr =</span> terra<span class="sc">::</span><span class="fu">nlyr</span>(r),</span>
+<span id="cb11-98"><a href="#cb11-98" aria-hidden="true" tabindex="-1"></a>               <span class="at">epsg =</span> terra<span class="sc">::</span><span class="fu">crs</span>(r, <span class="at">describe =</span> <span class="cn">TRUE</span>)<span class="sc">$</span>code <span class="sc">%||%</span> <span class="cn">NA</span>,</span>
+<span id="cb11-99"><a href="#cb11-99" aria-hidden="true" tabindex="-1"></a>               <span class="at">res =</span> <span class="fu">signif</span>(terra<span class="sc">::</span><span class="fu">res</span>(r)[<span class="dv">1</span>], <span class="dv">4</span>), <span class="at">datatype =</span> terra<span class="sc">::</span><span class="fu">datatype</span>(r)[<span class="dv">1</span>],</span>
+<span id="cb11-100"><a href="#cb11-100" aria-hidden="true" tabindex="-1"></a>               <span class="at">grid =</span> <span class="fu">paste</span>(<span class="fu">signif</span>(<span class="fu">as.vector</span>(terra<span class="sc">::</span><span class="fu">ext</span>(r)), <span class="dv">9</span>), <span class="at">collapse =</span> <span class="st">" "</span>), <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb11-101"><a href="#cb11-101" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb11-102"><a href="#cb11-102" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb11-103"><a href="#cb11-103" aria-hidden="true" tabindex="-1"></a>chk <span class="ot">&lt;-</span> hdr <span class="sc">|&gt;</span> <span class="fu">group_by</span>(product) <span class="sc">|&gt;</span></span>
+<span id="cb11-104"><a href="#cb11-104" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">files =</span> <span class="fu">n</span>(), <span class="st">`</span><span class="at">bands != 1</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sum</span>(nlyr <span class="sc">!=</span> <span class="dv">1</span>),</span>
+<span id="cb11-105"><a href="#cb11-105" aria-hidden="true" tabindex="-1"></a>            <span class="at">CRS =</span> <span class="fu">paste</span>(<span class="fu">unique</span>(<span class="fu">paste0</span>(<span class="st">"EPSG:"</span>, epsg)), <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb11-106"><a href="#cb11-106" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">pixel (m)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">unique</span>(res), <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb11-107"><a href="#cb11-107" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">data type</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">unique</span>(datatype), <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb11-108"><a href="#cb11-108" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">distinct grids</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">length</span>(<span class="fu">unique</span>(grid)), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb11-109"><a href="#cb11-109" aria-hidden="true" tabindex="-1"></a><span class="fu">show_tab</span>(<span class="fu">kable_df</span>(chk))</span>
+<span id="cb11-110"><a href="#cb11-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-111"><a href="#cb11-111" aria-hidden="true" tabindex="-1"></a>rf <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"rpms"</span>, <span class="st">"remote_files.csv"</span>)</span>
+<span id="cb11-112"><a href="#cb11-112" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">file.exists</span>(rf) <span class="sc">&amp;&amp;</span> <span class="fu">file.exists</span>(sf)) {</span>
+<span id="cb11-113"><a href="#cb11-113" aria-hidden="true" tabindex="-1"></a>  rem <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(rf, <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb11-114"><a href="#cb11-114" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">merge</span>(srv, rem, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"product"</span>, <span class="st">"year"</span>, <span class="st">"period"</span>), <span class="at">suffixes =</span> <span class="fu">c</span>(<span class="st">""</span>, <span class="st">"_read"</span>))</span>
+<span id="cb11-115"><a href="#cb11-115" aria-hidden="true" tabindex="-1"></a>  ch <span class="ot">&lt;-</span> m[m<span class="sc">$</span>remote_size <span class="sc">!=</span> m<span class="sc">$</span>remote_size_read <span class="sc">|</span> m<span class="sc">$</span>remote_modified <span class="sc">!=</span> m<span class="sc">$</span>remote_modified_read, ]</span>
+<span id="cb11-116"><a href="#cb11-116" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="cf">if</span> (<span class="fu">nrow</span>(ch) <span class="sc">==</span> <span class="dv">0</span>) <span class="st">"No file was revised on the server after we read it (as of the last run).</span><span class="sc">\n</span><span class="st">"</span></span>
+<span id="cb11-117"><a href="#cb11-117" aria-hidden="true" tabindex="-1"></a>       <span class="cf">else</span> <span class="fu">paste0</span>(<span class="st">"Revised on the server after we read them; run `Rscript R/run_rpms_download.R update`: "</span>,</span>
+<span id="cb11-118"><a href="#cb11-118" aria-hidden="true" tabindex="-1"></a>                   <span class="fu">paste</span>(ch<span class="sc">$</span>product, ch<span class="sc">$</span>year, ch<span class="sc">$</span>period, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>))</span>
+<span id="cb11-119"><a href="#cb11-119" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-120"><a href="#cb11-120" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb11-121"><a href="#cb11-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-122"><a href="#cb11-122" aria-hidden="true" tabindex="-1"></a><span class="in">`distinct grids`</span> should be 1 for each product and <span class="in">`bands != 1`</span> should be 0.</span>
+<span id="cb11-123"><a href="#cb11-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-126"><a href="#cb11-126" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-127"><a href="#cb11-127" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: value-checks</span></span>
+<span id="cb11-128"><a href="#cb11-128" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb11-129"><a href="#cb11-129" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(f4)) {</span>
+<span id="cb11-130"><a href="#cb11-130" aria-hidden="true" tabindex="-1"></a>  vals <span class="ot">&lt;-</span> <span class="fu">catalog_cache</span>(<span class="st">"rpms_4km_values"</span>, f4<span class="sc">$</span>path, {</span>
+<span id="cb11-131"><a href="#cb11-131" aria-hidden="true" tabindex="-1"></a>    <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(f4)), <span class="cf">function</span>(i) {</span>
+<span id="cb11-132"><a href="#cb11-132" aria-hidden="true" tabindex="-1"></a>      r <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(f4<span class="sc">$</span>path[i])</span>
+<span id="cb11-133"><a href="#cb11-133" aria-hidden="true" tabindex="-1"></a>      m <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">global</span>(r[[<span class="dv">1</span>]], <span class="fu">c</span>(<span class="st">"min"</span>, <span class="st">"max"</span>, <span class="st">"mean"</span>), <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb11-134"><a href="#cb11-134" aria-hidden="true" tabindex="-1"></a>      vf <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">global</span>(r[[<span class="st">"valid_frac"</span>]], <span class="st">"mean"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)[[<span class="dv">1</span>]]</span>
+<span id="cb11-135"><a href="#cb11-135" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(<span class="at">product =</span> f4<span class="sc">$</span>product[i], <span class="at">year =</span> f4<span class="sc">$</span>year[i], <span class="at">period =</span> f4<span class="sc">$</span>period[i],</span>
+<span id="cb11-136"><a href="#cb11-136" aria-hidden="true" tabindex="-1"></a>                 <span class="at">min =</span> m<span class="sc">$</span>min, <span class="at">max =</span> m<span class="sc">$</span>max, <span class="at">mean =</span> m<span class="sc">$</span>mean, <span class="at">valid_frac =</span> vf)</span>
+<span id="cb11-137"><a href="#cb11-137" aria-hidden="true" tabindex="-1"></a>    }))</span>
+<span id="cb11-138"><a href="#cb11-138" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb11-139"><a href="#cb11-139" aria-hidden="true" tabindex="-1"></a>  vals<span class="sc">$</span>period <span class="ot">&lt;-</span> <span class="fu">factor</span>(vals<span class="sc">$</span>period, <span class="at">levels =</span> <span class="fu">union</span>(period_levels, <span class="fu">unique</span>(vals<span class="sc">$</span>period)))</span>
+<span id="cb11-140"><a href="#cb11-140" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_tab</span>(<span class="fu">kable_df</span>(<span class="fu">data.frame</span>(</span>
+<span id="cb11-141"><a href="#cb11-141" aria-hidden="true" tabindex="-1"></a>    <span class="at">check =</span> <span class="fu">c</span>(<span class="st">"NDVI cells outside -1 to 1"</span>, <span class="st">"PPA cells below 0"</span>, <span class="st">"Highest PPA cell mean (lbs/acre)"</span>,</span>
+<span id="cb11-142"><a href="#cb11-142" aria-hidden="true" tabindex="-1"></a>              <span class="st">"Mean share of each 4 km cell with data (valid_frac), range over files"</span>),</span>
+<span id="cb11-143"><a href="#cb11-143" aria-hidden="true" tabindex="-1"></a>    <span class="at">value =</span> <span class="fu">c</span>(<span class="fu">sum</span>(vals<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ndvi"</span> <span class="sc">&amp;</span> (vals<span class="sc">$</span>min <span class="sc">&lt;</span> <span class="sc">-</span><span class="dv">1</span> <span class="sc">|</span> vals<span class="sc">$</span>max <span class="sc">&gt;</span> <span class="dv">1</span>)),</span>
+<span id="cb11-144"><a href="#cb11-144" aria-hidden="true" tabindex="-1"></a>              <span class="fu">sum</span>(vals<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ppa"</span> <span class="sc">&amp;</span> vals<span class="sc">$</span>min <span class="sc">&lt;</span> <span class="dv">0</span>),</span>
+<span id="cb11-145"><a href="#cb11-145" aria-hidden="true" tabindex="-1"></a>              <span class="fu">round</span>(<span class="fu">max</span>(vals<span class="sc">$</span>max[vals<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ppa"</span>], <span class="sc">-</span><span class="cn">Inf</span>)),</span>
+<span id="cb11-146"><a href="#cb11-146" aria-hidden="true" tabindex="-1"></a>              <span class="fu">paste</span>(<span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, <span class="fu">range</span>(vals<span class="sc">$</span>valid_frac)), <span class="at">collapse =</span> <span class="st">" to "</span>)))))</span>
+<span id="cb11-147"><a href="#cb11-147" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">ggplot</span>(vals, <span class="fu">aes</span>(year, mean, <span class="at">colour =</span> period)) <span class="sc">+</span> <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb11-148"><a href="#cb11-148" aria-hidden="true" tabindex="-1"></a>          <span class="fu">facet_wrap</span>(<span class="sc">~</span>product, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> year_breaks) <span class="sc">+</span></span>
+<span id="cb11-149"><a href="#cb11-149" aria-hidden="true" tabindex="-1"></a>          <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"NDVI / lbs/acre"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>,</span>
+<span id="cb11-150"><a href="#cb11-150" aria-hidden="true" tabindex="-1"></a>               <span class="at">title =</span> <span class="st">"Mean over all 4 km cells with data (a jump in one file = check that file)"</span>))</span>
+<span id="cb11-151"><a href="#cb11-151" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb11-152"><a href="#cb11-152" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="st">"No 4 km copy on this machine: run `Rscript R/run_rpms_download.R 4km` for value checks and maps.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb11-153"><a href="#cb11-153" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-154"><a href="#cb11-154" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb11-155"><a href="#cb11-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-156"><a href="#cb11-156" aria-hidden="true" tabindex="-1"></a><span class="fu">## Maps</span></span>
+<span id="cb11-157"><a href="#cb11-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-160"><a href="#cb11-160" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-161"><a href="#cb11-161" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: maps</span></span>
+<span id="cb11-162"><a href="#cb11-162" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb11-163"><a href="#cb11-163" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 5</span></span>
+<span id="cb11-164"><a href="#cb11-164" aria-hidden="true" tabindex="-1"></a>unwrap <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="cf">if</span> (<span class="fu">inherits</span>(x, <span class="st">"PackedSpatRaster"</span>)) terra<span class="sc">::</span><span class="fu">unwrap</span>(x) <span class="cf">else</span> x</span>
+<span id="cb11-165"><a href="#cb11-165" aria-hidden="true" tabindex="-1"></a>rc <span class="ot">&lt;-</span> cfg<span class="sc">$</span>rpms</span>
+<span id="cb11-166"><a href="#cb11-166" aria-hidden="true" tabindex="-1"></a>ref_years <span class="ot">&lt;-</span> <span class="fu">unlist</span>(rc<span class="sc">$</span>reference_years <span class="sc">%||%</span> <span class="fu">c</span>(<span class="dv">2016</span>, <span class="dv">2025</span>))</span>
+<span id="cb11-167"><a href="#cb11-167" aria-hidden="true" tabindex="-1"></a>min_n <span class="ot">&lt;-</span> rc<span class="sc">$</span>min_valid_years <span class="sc">%||%</span> <span class="dv">8</span></span>
+<span id="cb11-168"><a href="#cb11-168" aria-hidden="true" tabindex="-1"></a>min_ref <span class="ot">&lt;-</span> rc<span class="sc">$</span>min_reference <span class="sc">%||%</span> <span class="dv">50</span></span>
+<span id="cb11-169"><a href="#cb11-169" aria-hidden="true" tabindex="-1"></a>pa <span class="ot">&lt;-</span> f4[f4<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ppa"</span> <span class="sc">&amp;</span> f4<span class="sc">$</span>period <span class="sc">==</span> <span class="st">"annual"</span>, ]</span>
+<span id="cb11-170"><a href="#cb11-170" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(pa)) {</span>
+<span id="cb11-171"><a href="#cb11-171" aria-hidden="true" tabindex="-1"></a>  inn <span class="ot">&lt;-</span> pa[pa<span class="sc">$</span>year <span class="sc">&gt;=</span> ref_years[<span class="dv">1</span>] <span class="sc">&amp;</span> pa<span class="sc">$</span>year <span class="sc">&lt;=</span> ref_years[<span class="dv">2</span>], ]</span>
+<span id="cb11-172"><a href="#cb11-172" aria-hidden="true" tabindex="-1"></a>  st <span class="ot">&lt;-</span> <span class="fu">unwrap</span>(<span class="fu">catalog_cache</span>(<span class="st">"rpms_ppa_ref"</span>, inn<span class="sc">$</span>path, {</span>
+<span id="cb11-173"><a href="#cb11-173" aria-hidden="true" tabindex="-1"></a>    s <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(<span class="fu">lapply</span>(inn<span class="sc">$</span>path, <span class="cf">function</span>(f) terra<span class="sc">::</span><span class="fu">rast</span>(f)[[<span class="dv">1</span>]]))</span>
+<span id="cb11-174"><a href="#cb11-174" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">app</span>(s, <span class="cf">function</span>(v) <span class="fu">sum</span>(<span class="sc">!</span><span class="fu">is.na</span>(v)))</span>
+<span id="cb11-175"><a href="#cb11-175" aria-hidden="true" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">wrap</span>(terra<span class="sc">::</span><span class="fu">mask</span>(<span class="fu">c</span>(terra<span class="sc">::</span><span class="fu">app</span>(s, <span class="st">"mean"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), terra<span class="sc">::</span><span class="fu">app</span>(s, <span class="st">"sd"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), n),</span>
+<span id="cb11-176"><a href="#cb11-176" aria-hidden="true" tabindex="-1"></a>                            n <span class="sc">&gt;=</span> min_n, <span class="at">maskvalues =</span> <span class="dv">0</span>))</span>
+<span id="cb11-177"><a href="#cb11-177" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb11-178"><a href="#cb11-178" aria-hidden="true" tabindex="-1"></a>  yrs <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">nrow</span>(inn)) <span class="fu">paste</span>(<span class="fu">range</span>(inn<span class="sc">$</span>year), <span class="at">collapse =</span> <span class="st">"-"</span>) <span class="cf">else</span> <span class="st">"none"</span></span>
+<span id="cb11-179"><a href="#cb11-179" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="fu">sprintf</span>(<span class="st">"Reference: annual PPA %s (config `rpms: reference_years`); a cell needs at least %d valid years. "</span>,</span>
+<span id="cb11-180"><a href="#cb11-180" aria-hidden="true" tabindex="-1"></a>               yrs, min_n),</span>
+<span id="cb11-181"><a href="#cb11-181" aria-hidden="true" tabindex="-1"></a>       <span class="st">"Values are screened: negatives missing and, once the tree-cover mask exists, 30 m pixels with 25% or more RAP tree cover dropped.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb11-182"><a href="#cb11-182" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(inn)) {</span>
+<span id="cb11-183"><a href="#cb11-183" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">map_raster</span>(st[[<span class="dv">1</span>]], <span class="fu">sprintf</span>(<span class="st">"Mean annual peak production (PPA), %s"</span>, yrs), <span class="st">"lbs/acre"</span>))</span>
+<span id="cb11-184"><a href="#cb11-184" aria-hidden="true" tabindex="-1"></a>    cv <span class="ot">&lt;-</span> st[[<span class="dv">2</span>]] <span class="sc">/</span> st[[<span class="dv">1</span>]] <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb11-185"><a href="#cb11-185" aria-hidden="true" tabindex="-1"></a>    cv[st[[<span class="dv">1</span>]] <span class="sc">&lt;</span> min_ref] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb11-186"><a href="#cb11-186" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">map_raster</span>(cv, <span class="fu">sprintf</span>(<span class="st">"Year-to-year variability of annual PPA, %s"</span>, yrs), <span class="st">"CV (%)"</span>, <span class="at">palette =</span> <span class="st">"magma"</span>) <span class="sc">+</span></span>
+<span id="cb11-187"><a href="#cb11-187" aria-hidden="true" tabindex="-1"></a>            <span class="fu">labs</span>(<span class="at">subtitle =</span> <span class="fu">sprintf</span>(<span class="st">"Standard deviation / mean; blank where the mean is below %s lbs/acre"</span>, min_ref)))</span>
+<span id="cb11-188"><a href="#cb11-188" aria-hidden="true" tabindex="-1"></a>    last <span class="ot">&lt;-</span> <span class="fu">max</span>(pa<span class="sc">$</span>year)</span>
+<span id="cb11-189"><a href="#cb11-189" aria-hidden="true" tabindex="-1"></a>    a <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(pa<span class="sc">$</span>path[pa<span class="sc">$</span>year <span class="sc">==</span> last])[[<span class="dv">1</span>]] <span class="sc">/</span> st[[<span class="dv">1</span>]] <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb11-190"><a href="#cb11-190" aria-hidden="true" tabindex="-1"></a>    a[st[[<span class="dv">1</span>]] <span class="sc">&lt;</span> min_ref] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb11-191"><a href="#cb11-191" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">map_raster</span>(terra<span class="sc">::</span><span class="fu">clamp</span>(a, <span class="dv">0</span>, <span class="dv">300</span>), <span class="fu">sprintf</span>(<span class="st">"Annual PPA %d, %% of the %s mean"</span>, last, yrs), <span class="st">"%"</span>,</span>
+<span id="cb11-192"><a href="#cb11-192" aria-hidden="true" tabindex="-1"></a>                     <span class="at">palette =</span> <span class="st">"cividis"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">subtitle =</span> <span class="fu">sprintf</span>(<span class="st">"Capped at 300%%; blank where the mean is below %s lbs/acre"</span>, min_ref)))</span>
+<span id="cb11-193"><a href="#cb11-193" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb11-194"><a href="#cb11-194" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-195"><a href="#cb11-195" aria-hidden="true" tabindex="-1"></a>nq <span class="ot">&lt;-</span> f4[f4<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"ndvi"</span> <span class="sc">&amp;</span> f4<span class="sc">$</span>period <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>), ]</span>
+<span id="cb11-196"><a href="#cb11-196" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(nq)) {</span>
+<span id="cb11-197"><a href="#cb11-197" aria-hidden="true" tabindex="-1"></a>  qm <span class="ot">&lt;-</span> <span class="fu">unwrap</span>(<span class="fu">catalog_cache</span>(<span class="st">"rpms_ndvi_quarter_clim"</span>, nq<span class="sc">$</span>path, {</span>
+<span id="cb11-198"><a href="#cb11-198" aria-hidden="true" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">wrap</span>(terra<span class="sc">::</span><span class="fu">rast</span>(<span class="fu">lapply</span>(<span class="fu">c</span>(<span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>), <span class="cf">function</span>(q) {</span>
+<span id="cb11-199"><a href="#cb11-199" aria-hidden="true" tabindex="-1"></a>      p <span class="ot">&lt;-</span> nq<span class="sc">$</span>path[nq<span class="sc">$</span>period <span class="sc">==</span> q]</span>
+<span id="cb11-200"><a href="#cb11-200" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> (<span class="sc">!</span><span class="fu">length</span>(p)) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
+<span id="cb11-201"><a href="#cb11-201" aria-hidden="true" tabindex="-1"></a>      x <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">app</span>(terra<span class="sc">::</span><span class="fu">rast</span>(<span class="fu">lapply</span>(p, <span class="cf">function</span>(f) terra<span class="sc">::</span><span class="fu">rast</span>(f)[[<span class="dv">1</span>]])), <span class="st">"mean"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb11-202"><a href="#cb11-202" aria-hidden="true" tabindex="-1"></a>      <span class="fu">names</span>(x) <span class="ot">&lt;-</span> q</span>
+<span id="cb11-203"><a href="#cb11-203" aria-hidden="true" tabindex="-1"></a>      x</span>
+<span id="cb11-204"><a href="#cb11-204" aria-hidden="true" tabindex="-1"></a>    })))</span>
+<span id="cb11-205"><a href="#cb11-205" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb11-206"><a href="#cb11-206" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (q <span class="cf">in</span> <span class="fu">names</span>(qm)) <span class="fu">print</span>(<span class="fu">map_raster</span>(qm[[q]], <span class="fu">sprintf</span>(<span class="st">"Mean NDVI, %s (all years on disk)"</span>, q), <span class="st">"NDVI"</span>))</span>
+<span id="cb11-207"><a href="#cb11-207" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-208"><a href="#cb11-208" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb11-209"><a href="#cb11-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-210"><a href="#cb11-210" aria-hidden="true" tabindex="-1"></a><span class="fu">## Do the quarters add up to the annual layer?</span></span>
+<span id="cb11-211"><a href="#cb11-211" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-212"><a href="#cb11-212" aria-hidden="true" tabindex="-1"></a>This check tells three readings apart. If each quarter were production within the quarter, the quarters would add up to the annual value. If they were year-to-date estimates, Q4 would match the annual value and Q1 ≤ Q2 ≤ Q3 ≤ Q4 at most pixels. If each were the peak within the quarter, the largest quarter would match the annual value. The 2024 test found the last (see "How to use" above). <span class="in">`rpms_quarter_check()`</span> compares them on the same 30 m pixels (a regular sample of screened pixels) for every year with all five files on disk.</span>
+<span id="cb11-213"><a href="#cb11-213" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-216"><a href="#cb11-216" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-217"><a href="#cb11-217" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: quarter-check</span></span>
+<span id="cb11-218"><a href="#cb11-218" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb11-219"><a href="#cb11-219" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 6</span></span>
+<span id="cb11-220"><a href="#cb11-220" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (p <span class="cf">in</span> <span class="fu">c</span>(<span class="st">"ppa"</span>, <span class="st">"ndvi"</span>)) {</span>
+<span id="cb11-221"><a href="#cb11-221" aria-hidden="true" tabindex="-1"></a>  fs <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"rpms"</span>, <span class="st">"checks"</span>, <span class="fu">sprintf</span>(<span class="st">"%s_quarters_vs_annual_summary.csv"</span>, p))</span>
+<span id="cb11-222"><a href="#cb11-222" aria-hidden="true" tabindex="-1"></a>  fp <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"rpms"</span>, <span class="st">"checks"</span>, <span class="fu">sprintf</span>(<span class="st">"%s_quarters_vs_annual_samples.csv"</span>, p))</span>
+<span id="cb11-223"><a href="#cb11-223" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(fs)) { <span class="fu">note</span>(<span class="st">"No "</span>, p, <span class="st">" check yet: run `Rscript R/run_rpms_download.R check`.</span><span class="sc">\n</span><span class="st">"</span>); <span class="cf">next</span> }</span>
+<span id="cb11-224"><a href="#cb11-224" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n\n</span><span class="st">### "</span>, <span class="fu">toupper</span>(p), <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>, <span class="at">sep =</span> <span class="st">""</span>)</span>
+<span id="cb11-225"><a href="#cb11-225" aria-hidden="true" tabindex="-1"></a>  sm <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(fs, <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb11-226"><a href="#cb11-226" aria-hidden="true" tabindex="-1"></a>  w <span class="ot">&lt;-</span> sm <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">v =</span> <span class="fu">sprintf</span>(<span class="st">"%.2f (%.0f%%)"</span>, median_ratio, <span class="dv">100</span> <span class="sc">*</span> within_10pct)) <span class="sc">|&gt;</span></span>
+<span id="cb11-227"><a href="#cb11-227" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(year, comparison, v) <span class="sc">|&gt;</span> tidyr<span class="sc">::</span><span class="fu">pivot_wider</span>(<span class="at">names_from =</span> comparison, <span class="at">values_from =</span> v)</span>
+<span id="cb11-228"><a href="#cb11-228" aria-hidden="true" tabindex="-1"></a>  w<span class="sc">$</span><span class="st">`</span><span class="at">Q1&lt;=Q2&lt;=Q3&lt;=Q4</span><span class="st">`</span> <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">"%.0f%%"</span>, <span class="dv">100</span> <span class="sc">*</span> sm<span class="sc">$</span>share_monotone[<span class="fu">match</span>(w<span class="sc">$</span>year, sm<span class="sc">$</span>year)])</span>
+<span id="cb11-229"><a href="#cb11-229" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_tab</span>(<span class="fu">kable_df</span>(w, <span class="at">caption =</span> <span class="fu">paste</span>(<span class="st">"Median ratio to the annual value (share of pixels within 10% of it)."</span>,</span>
+<span id="cb11-230"><a href="#cb11-230" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"A ratio near 1 with most pixels within 10% is the matching definition."</span>)))</span>
+<span id="cb11-231"><a href="#cb11-231" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(fp)) {</span>
+<span id="cb11-232"><a href="#cb11-232" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(fp, <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb11-233"><a href="#cb11-233" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> d[d<span class="sc">$</span>year <span class="sc">==</span> <span class="fu">max</span>(d<span class="sc">$</span>year[d<span class="sc">$</span>year <span class="sc">&lt;</span> <span class="fu">as.integer</span>(<span class="fu">format</span>(<span class="fu">Sys.Date</span>(), <span class="st">"%Y"</span>))], <span class="fu">min</span>(d<span class="sc">$</span>year)), ]</span>
+<span id="cb11-234"><a href="#cb11-234" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nrow</span>(d) <span class="sc">&gt;</span> <span class="dv">5000</span>) d <span class="ot">&lt;-</span> d[<span class="fu">sample</span>(<span class="fu">nrow</span>(d), <span class="dv">5000</span>), ]</span>
+<span id="cb11-235"><a href="#cb11-235" aria-hidden="true" tabindex="-1"></a>    long <span class="ot">&lt;-</span> tidyr<span class="sc">::</span><span class="fu">pivot_longer</span>(d, <span class="fu">c</span>(sum_q, max_q, Q1, Q2, Q3, Q4), <span class="at">names_to =</span> <span class="st">"what"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-236"><a href="#cb11-236" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mutate</span>(<span class="at">what =</span> <span class="fu">factor</span>(what, <span class="fu">c</span>(<span class="st">"sum_q"</span>, <span class="st">"max_q"</span>, <span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>),</span>
+<span id="cb11-237"><a href="#cb11-237" aria-hidden="true" tabindex="-1"></a>                           <span class="fu">c</span>(<span class="st">"Sum of quarters"</span>, <span class="st">"Max of quarters"</span>, <span class="st">"Q1"</span>, <span class="st">"Q2"</span>, <span class="st">"Q3"</span>, <span class="st">"Q4"</span>)))</span>
+<span id="cb11-238"><a href="#cb11-238" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">ggplot</span>(long, <span class="fu">aes</span>(annual, value)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.3</span>, <span class="at">alpha =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb11-239"><a href="#cb11-239" aria-hidden="true" tabindex="-1"></a>            <span class="fu">geom_abline</span>(<span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>what, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb11-240"><a href="#cb11-240" aria-hidden="true" tabindex="-1"></a>            <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Annual layer"</span>, <span class="at">y =</span> <span class="st">"Quarterly value"</span>, <span class="at">title =</span> <span class="fu">sprintf</span>(<span class="st">"%s %d: quarters vs annual (sample of 30 m pixels)"</span>, <span class="fu">toupper</span>(p), d<span class="sc">$</span>year[<span class="dv">1</span>]),</span>
+<span id="cb11-241"><a href="#cb11-241" aria-hidden="true" tabindex="-1"></a>                 <span class="at">subtitle =</span> <span class="st">"Dashed = 1:1"</span>))</span>
+<span id="cb11-242"><a href="#cb11-242" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb11-243"><a href="#cb11-243" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-244"><a href="#cb11-244" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb11-245"><a href="#cb11-245" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-246"><a href="#cb11-246" aria-hidden="true" tabindex="-1"></a><span class="fu">## By boundary</span></span>
+<span id="cb11-247"><a href="#cb11-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-250"><a href="#cb11-250" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-251"><a href="#cb11-251" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: by-boundary</span></span>
+<span id="cb11-252"><a href="#cb11-252" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb11-253"><a href="#cb11-253" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(f4) <span class="sc">==</span> <span class="dv">0</span> <span class="sc">||</span> <span class="fu">length</span>(<span class="fu">catalog_boundaries</span>()) <span class="sc">==</span> <span class="dv">0</span>) {</span>
+<span id="cb11-254"><a href="#cb11-254" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="st">"Needs the 4 km copy and the boundary files.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb11-255"><a href="#cb11-255" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb11-256"><a href="#cb11-256" aria-hidden="true" tabindex="-1"></a>  bb <span class="ot">&lt;-</span> <span class="fu">catalog_cache</span>(<span class="st">"rpms_by_boundary"</span>, <span class="fu">c</span>(f4<span class="sc">$</span>path, <span class="fu">boundary_files</span>()), {</span>
+<span id="cb11-257"><a href="#cb11-257" aria-hidden="true" tabindex="-1"></a>    b <span class="ot">&lt;-</span> <span class="fu">catalog_boundaries</span>()</span>
+<span id="cb11-258"><a href="#cb11-258" aria-hidden="true" tabindex="-1"></a>    r0 <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(f4<span class="sc">$</span>path[<span class="dv">1</span>])</span>
+<span id="cb11-259"><a href="#cb11-259" aria-hidden="true" tabindex="-1"></a>    vs <span class="ot">&lt;-</span> <span class="fu">lapply</span>(b, <span class="cf">function</span>(a) terra<span class="sc">::</span><span class="fu">vect</span>(sf<span class="sc">::</span><span class="fu">st_transform</span>(sf<span class="sc">::</span><span class="fu">st_sf</span>(<span class="at">geometry =</span> a), terra<span class="sc">::</span><span class="fu">crs</span>(r0))))</span>
+<span id="cb11-260"><a href="#cb11-260" aria-hidden="true" tabindex="-1"></a>    <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(f4)), <span class="cf">function</span>(i) {</span>
+<span id="cb11-261"><a href="#cb11-261" aria-hidden="true" tabindex="-1"></a>      r <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(f4<span class="sc">$</span>path[i])[[<span class="dv">1</span>]]</span>
+<span id="cb11-262"><a href="#cb11-262" aria-hidden="true" tabindex="-1"></a>      <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(vs), <span class="cf">function</span>(k) <span class="fu">data.frame</span>(</span>
+<span id="cb11-263"><a href="#cb11-263" aria-hidden="true" tabindex="-1"></a>        <span class="at">product =</span> f4<span class="sc">$</span>product[i], <span class="at">year =</span> f4<span class="sc">$</span>year[i], <span class="at">period =</span> f4<span class="sc">$</span>period[i], <span class="at">boundary =</span> k,</span>
+<span id="cb11-264"><a href="#cb11-264" aria-hidden="true" tabindex="-1"></a>        <span class="at">value =</span> terra<span class="sc">::</span><span class="fu">extract</span>(r, vs[[k]], <span class="at">fun =</span> mean, <span class="at">na.rm =</span> <span class="cn">TRUE</span>, <span class="at">ID =</span> <span class="cn">FALSE</span>)[<span class="dv">1</span>, <span class="dv">1</span>])))</span>
+<span id="cb11-265"><a href="#cb11-265" aria-hidden="true" tabindex="-1"></a>    }))</span>
+<span id="cb11-266"><a href="#cb11-266" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb11-267"><a href="#cb11-267" aria-hidden="true" tabindex="-1"></a>  bb<span class="sc">$</span>boundary <span class="ot">&lt;-</span> <span class="fu">factor</span>(bb<span class="sc">$</span>boundary, <span class="at">levels =</span> <span class="fu">names</span>(boundary_style<span class="sc">$</span>colour))</span>
+<span id="cb11-268"><a href="#cb11-268" aria-hidden="true" tabindex="-1"></a>  bb<span class="sc">$</span>period <span class="ot">&lt;-</span> <span class="fu">factor</span>(bb<span class="sc">$</span>period, <span class="at">levels =</span> <span class="fu">union</span>(period_levels, <span class="fu">unique</span>(bb<span class="sc">$</span>period)))</span>
+<span id="cb11-269"><a href="#cb11-269" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">ggplot</span>(<span class="fu">filter</span>(bb, period <span class="sc">==</span> <span class="st">"annual"</span>), <span class="fu">aes</span>(year, value, <span class="at">colour =</span> boundary)) <span class="sc">+</span> <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb11-270"><a href="#cb11-270" aria-hidden="true" tabindex="-1"></a>          <span class="fu">facet_wrap</span>(<span class="sc">~</span>product, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span> <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> boundary_style<span class="sc">$</span>colour, <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb11-271"><a href="#cb11-271" aria-hidden="true" tabindex="-1"></a>          <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> year_breaks) <span class="sc">+</span></span>
+<span id="cb11-272"><a href="#cb11-272" aria-hidden="true" tabindex="-1"></a>          <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"NDVI / lbs/acre (mean of 4 km cells)"</span>, <span class="at">title =</span> <span class="st">"Annual values within each boundary"</span>) <span class="sc">+</span></span>
+<span id="cb11-273"><a href="#cb11-273" aria-hidden="true" tabindex="-1"></a>          <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>))</span>
+<span id="cb11-274"><a href="#cb11-274" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">ggplot</span>(<span class="fu">filter</span>(bb, period <span class="sc">!=</span> <span class="st">"annual"</span>, boundary <span class="sc">==</span> <span class="st">"Exploratory"</span>), <span class="fu">aes</span>(year, value, <span class="at">colour =</span> period)) <span class="sc">+</span></span>
+<span id="cb11-275"><a href="#cb11-275" aria-hidden="true" tabindex="-1"></a>          <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>product, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb11-276"><a href="#cb11-276" aria-hidden="true" tabindex="-1"></a>          <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> year_breaks) <span class="sc">+</span></span>
+<span id="cb11-277"><a href="#cb11-277" aria-hidden="true" tabindex="-1"></a>          <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"NDVI / lbs/acre"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>, <span class="at">title =</span> <span class="st">"Quarterly values, exploratory polygon"</span>))</span>
+<span id="cb11-278"><a href="#cb11-278" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-279"><a href="#cb11-279" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb11-280"><a href="#cb11-280" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-283"><a href="#cb11-283" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb11-284"><a href="#cb11-284" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
+<span id="cb11-285"><a href="#cb11-285" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb11-286"><a href="#cb11-286" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb11-287"><a href="#cb11-287" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
+<span id="cb11-288"><a href="#cb11-288" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

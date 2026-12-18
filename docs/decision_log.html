@@ -216,6 +216,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">RAP vegetation cover and production</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rpms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RPMS NDVI and peak production</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -454,6 +460,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>RAP 16-day production on the PRISM 4 km grid via a one-time Earth Engine export run from R (reticulate + earthengine-api), not Climate Engine</td>
 <td>Mike asked for GEE from R; route proposed</td>
 <td>Only Earth Engine has gridded 16-day RAP; direct export matches the PRISM grid exactly; Climate Engine raster exports go to a Cloud Storage bucket one period per request (920 requests) at a meters resolution that can’t match the PRISM lattice</td>
+</tr>
+<tr class="odd">
+<td>2026-12-17</td>
+<td>RPMS (Rigge-based, rpms.fuelcast.net) quarterly and annual layers: annual = max(Q1-Q4); never sum quarters; quarters are within-quarter peaks, not cumulative; the quarter holding the max = timing of peak production. Annual PPA for amount, quarterly PPA for timing and in-season tracking; leave Q2C out until the provider explains it. Summaries drop pixels with &gt;= 25% RAP tree cover, treat negatives as missing, and use 2016-2025 as reference (&gt;= 8 valid years)</td>
+<td>Mike asked for the test; finding from the 2024 test on nimbus</td>
+<td>2024 test: max of quarters = annual at 100% of pixels (PPA and NDVI); sum of quarters ~3x annual; Q1&lt;=Q2&lt;=Q3&lt;=Q4 at only 1-3% of pixels. Re-check all years after the full download (catalog/rpms.qmd)</td>
 </tr>
 </tbody>
 </table>
@@ -1021,7 +1033,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-14 <span class="pp">|</span> Add MTBS burned area boundaries and fire points (1984-latest) as the large-fire record, from the national bulk shapefiles clipped to the download box, linked to FPA FOD by MTBS_ID; perimeters, dates, acres and incident type only, no burn severity rasters <span class="pp">|</span> Mike asked; scope per team (climate, not remote sensing) <span class="pp">|</span> Perimeters and a pre-1992 large-fire record that FOD lacks; severity rasters can be added later if an analysis needs them <span class="pp">|</span></span>
 <span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-16 <span class="pp">|</span> Add RAP v3 annual cover and annual production as published: 30 m pixels over the exploratory polygon + 5 km buffer (masked outside), read tile by tile from the public CONUS GeoTIFFs; 16-day production as area means from the RAP API for 0.25 deg cells and each whole boundary; a PRISM 4 km mean copy for convenience <span class="pp">|</span> Mike asked for RAP; masking and 16-day route proposed, pending Mike <span class="pp">|</span> ~26 GB for 1986-2025 instead of ~90 GB for the whole box; 16-day rasters exist only in Earth Engine, the API needs no account <span class="pp">|</span></span>
 <span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-16 <span class="pp">|</span> Analyze fire risk wall to wall (PRISM 4 km cell x season), including fuel-rich but fire-poor cell-seasons, with curing timing as a candidate explanation; claims limited by each dataset's uncertainty; see docs/analysis_framework.md <span class="pp">|</span> Mike <span class="pp">|</span> Fire records only show where fires happened; managers need risk where fuels are but fires haven't been <span class="pp">|</span></span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-16 <span class="pp">|</span> RAP 16-day production on the PRISM 4 km grid via a one-time Earth Engine export run from R (reticulate + earthengine-api), not Climate Engine <span class="pp">|</span> Mike asked for GEE from R; route proposed <span class="pp">|</span> Only Earth Engine has gridded 16-day RAP; direct export matches the PRISM grid exactly; Climate Engine raster exports go to a Cloud Storage bucket one period per request (920 requests) at a meters resolution that can't match the PRISM lattice <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-16 <span class="pp">|</span> RAP 16-day production on the PRISM 4 km grid via a one-time Earth Engine export run from R (reticulate + earthengine-api), not Climate Engine <span class="pp">|</span> Mike asked for GEE from R; route proposed <span class="pp">|</span> Only Earth Engine has gridded 16-day RAP; direct export matches the PRISM grid exactly; Climate Engine raster exports go to a Cloud Storage bucket one period per request (920 requests) at a meters resolution that can't match the PRISM lattice <span class="pp">|</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-17 <span class="pp">|</span> RPMS (Rigge-based, rpms.fuelcast.net) quarterly and annual layers: annual = max(Q1-Q4); never sum quarters; quarters are within-quarter peaks, not cumulative; the quarter holding the max = timing of peak production. Annual PPA for amount, quarterly PPA for timing and in-season tracking; leave Q2C out until the provider explains it. Summaries drop pixels with &gt;= 25% RAP tree cover, treat negatives as missing, and use 2016-2025 as reference (&gt;= 8 valid years) <span class="pp">|</span> Mike asked for the test; finding from the 2024 test on nimbus <span class="pp">|</span> 2024 test: max of quarters = annual at 100% of pixels (PPA and NDVI); sum of quarters ~3x annual; Q1&lt;=Q2&lt;=Q3&lt;=Q4 at only 1-3% of pixels. Re-check all years after the full download (catalog/rpms.qmd) <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

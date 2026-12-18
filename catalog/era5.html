@@ -216,6 +216,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">RAP vegetation cover and production</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/rpms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RPMS NDVI and peak production</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -376,7 +382,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 1,518 files, 103.9 GB; newest file 2026-12-17.</p>
+<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 1,637 files, 109.1 GB; newest file 2026-12-18.</p>
 <p>One file per product, variable group and month (<code>&lt;product&gt;/&lt;year&gt;/era5_&lt;product&gt;_&lt;group&gt;_&lt;YYYY&gt;-&lt;MM&gt;.grib</code>; months split to get under the CDS request limit are saved as <code>_pNN</code> pieces). Products, domains and variables are set in <code>config.yml</code> (<code>era5: products</code>). The download is still running, so gaps below are expected until it finishes.</p>
 <section id="download-progress" class="level2">
 <h2 class="anchored" data-anchor-id="download-progress">Download progress</h2>
@@ -417,7 +423,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <col style="width: 8%">
 <col style="width: 8%">
 <col style="width: 6%">
-<col style="width: 8%">
+<col style="width: 9%">
 <col style="width: 16%">
 <col style="width: 4%">
 <col style="width: 12%">
@@ -440,25 +446,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">instant</td>
-<td style="text-align: right;">184</td>
+<td style="text-align: right;">232</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1994-05</td>
-<td style="text-align: right;">184</td>
-<td style="text-align: left;">11.8 GB</td>
+<td style="text-align: left;">2019-11</td>
+<td style="text-align: right;">232</td>
+<td style="text-align: left;">14.9 GB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">32</td>
+<td style="text-align: right;">40</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">accum</td>
-<td style="text-align: right;">184</td>
+<td style="text-align: right;">232</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1994-05</td>
-<td style="text-align: right;">184</td>
-<td style="text-align: left;">6.9 GB</td>
+<td style="text-align: left;">2019-11</td>
+<td style="text-align: right;">232</td>
+<td style="text-align: left;">8.7 GB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">32</td>
+<td style="text-align: right;">40</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="odd">
@@ -500,37 +506,37 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">regional_sl</td>
 <td style="text-align: left;">instant</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: left;">Inf</td>
-<td style="text-align: left;">-Inf</td>
-<td style="text-align: right;">NA</td>
-<td style="text-align: left;">NA</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">1979-01</td>
+<td style="text-align: left;">1979-08</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">175.8 MB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">regional_sl</td>
 <td style="text-align: left;">max</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: left;">Inf</td>
-<td style="text-align: left;">-Inf</td>
-<td style="text-align: right;">NA</td>
-<td style="text-align: left;">NA</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">1979-01</td>
+<td style="text-align: left;">1979-08</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">28.4 MB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">regional_sl</td>
 <td style="text-align: left;">accum</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: left;">Inf</td>
-<td style="text-align: left;">-Inf</td>
-<td style="text-align: right;">NA</td>
-<td style="text-align: left;">NA</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">1979-01</td>
+<td style="text-align: left;">1979-07</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">49.6 MB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 </tbody>
@@ -629,7 +635,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-17 09:08 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-18 12:46 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
