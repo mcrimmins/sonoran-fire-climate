@@ -5,7 +5,7 @@
 # One CONUS Cloud-Optimized GeoTIFF per product and period, ~9-11 GB each, 2016 onward:
 #   rpms-<product>-<year>.tif          annual
 #   rpms-<product>-<year>-Q<n>.tif     quarterly (Q1-Q4): the peak value within each calendar quarter.
-#                                      Annual = max(Q1-Q4) (tested on 2024: exact at 100% of pixels);
+#                                      Annual = max(Q1-Q4) (exact at 100% of pixels, every year 2016-2025);
 #                                      never sum quarters (catalog/rpms.qmd, "How to use")
 #   rpms-<product>-<year>-Q<n>C.tif    extra quarter versions; so far only 2026 Q2C (meaning not
 #                                      documented in the catalog; see the catalog page and README)
@@ -624,7 +624,7 @@ rpms_write_readme <- function(cfg = load_config()) {
       "Area: ", dom, ". 30 m pixels copied as published on the native grid (EPSG:5070 NAD83 / CONUS Albers), not resampled.\n",
       "ndvi/: NDVI x 10000, Int16, nodata -9999. ppa/: peak production (all), assumed lbs/acre, Int16, nodata -9999.\n",
       "Periods: annual, Q1-Q4 (calendar quarters), and Q2C (2026 only; meaning not documented in the provider's catalog).\n",
-      "Quarters vs annual (tested on 2024, 2026-12-17): annual = max(Q1-Q4); each quarter is the peak within that quarter, not ",
+      "Quarters vs annual (confirmed for 2016-2025, 2026-12-18): annual = max(Q1-Q4); each quarter is the peak within that quarter, not ",
       "cumulative; never sum quarters. The quarter holding the max gives the timing of peak production.\n",
       "The source files have no nodata, scale or units metadata; the values above were inferred from the data (2026-12-17).\n",
       "Current-year files are revised as the season goes on; run the update step to re-read them.\n",
