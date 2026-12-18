@@ -252,7 +252,7 @@ get_rpms_file <- function(product, year, period, overwrite = FALSE, cfg = load_c
         rpms_log("  ", product, " ", year, " ", period, " attempt ", i, ": GDAL warned (",
                  paste(unique(trimws(gdal_warn)), collapse = " | "), "); checking the file against the server")
         v <- rpms_verify_file(tmp, url, dom, n = rc$verify_points)
-        if (!v$ok) stop(v$msg)
+        if (!isTRUE(v$ok)) stop(v$msg)
         rpms_log("  ", product, " ", year, " ", period, ": ", v$msg)
       }
       TRUE
@@ -324,8 +324,15 @@ rpms_verify_file <- function(local, url, dom = rpms_domain(), n = 150, rc = rpms
   # terra turns "KEY=" (an unset option) into the string "NA", which broke every later GDAL
   # call in the process (VSI_CACHE_SIZE / GDAL_CACHEMAX = NA; nimbus, 2026-12-17).
   terra::setGDALconfig(paste0(names(rpms_gdal_options(rc)), "=", rpms_gdal_options(rc)))
-  rv <- tryCatch(terra::extract(terra::rast(src), xy)[, 1], error = function(e) NULL)
-  if (is.null(rv) || length(rv) != length(lv)) return(list(ok = FALSE, msg = "could not read check points from the server"))
+  rv <- NULL
+  for (k in 1:3) {   # the server read itself can fail now and then: try again before giving up
+    rv <- tryCatch(suppressWarnings(terra::extract(terra::rast(src), xy)[, 1]), error = function(e) NULL)
+    if (!is.null(rv) && length(rv) == length(lv) && !anyNA(rv)) break
+    rv <- NULL
+    Sys.sleep(30 * k)
+  }
+  # ok = NA: not checked (server unreadable); the file is kept, not judged bad
+  if (is.null(rv)) return(list(ok = NA, msg = "NOT CHECKED: could not read check points from the server (file kept)"))
   rv[is.na(rv)] <- rpms_nodata
   bad <- sum(lv != rv)
   list(ok = bad == 0, bad = bad, n = length(lv),
@@ -342,15 +349,17 @@ verify_rpms <- function(products = NULL, years = NULL, periods = NULL, n = 150, 
   p <- do.call(rbind, strsplit(sub("^rpms_([a-z]+)_([0-9]{4})_([A-Za-z0-9]+)\\.tif$", "\\1 \\2 \\3", basename(fs)), " "))
   keep <- (is.null(products) | p[, 1] %in% products) & (is.null(years) | as.integer(p[, 2]) %in% years) &
     (is.null(periods) | p[, 3] %in% periods)
-  bad <- 0
+  bad <- character(0); unchecked <- character(0)
   for (i in which(keep)) {
     v <- rpms_verify_file(fs[i], rpms_url(p[i, 1], as.integer(p[i, 2]), p[i, 3], rc), dom, n = n, rc = rc)
     rpms_log(basename(fs[i]), ": ", v$msg)
-    if (!v$ok) { unlink(fs[i]); bad <- bad + 1 }
+    if (is.na(v$ok)) unchecked <- c(unchecked, basename(fs[i]))
+    else if (!v$ok) { unlink(fs[i]); bad <- c(bad, basename(fs[i])) }
   }
-  rpms_log("Verify: ", sum(keep) - bad, " of ", sum(keep), " files match the server",
-           if (bad) "; the others were deleted (run the download step again)" else "")
-  invisible(bad == 0)
+  rpms_log("Verify: ", sum(keep) - length(bad) - length(unchecked), " of ", sum(keep), " files match the server",
+           if (length(bad)) paste0("; DELETED (differ from the server, run the download step again): ", paste(bad, collapse = ", ")) else "",
+           if (length(unchecked)) paste0("; NOT CHECKED (server unreadable, run verify again): ", paste(unchecked, collapse = ", ")) else "")
+  invisible(length(bad) == 0 && length(unchecked) == 0)
 }
 
 # One job (a row of the jobs table); errors are logged and returned, not raised.
