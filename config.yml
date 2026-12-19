@@ -32,6 +32,8 @@ default:
     rap_16day_grid: { dir: "rap_16day_grid", in: processed }   # 16-day production map stacks (0.25 deg API, 4 km GEE)
     rpms:       { dir: "rpms" }          # RPMS 30 m NDVI + peak production; nimbus: Seagate in config_local.yml
     rpms_4km:   { dir: "rpms_4km", in: processed }   # RPMS on the PRISM 4 km grid (convenience copy)
+    modis_ndvi: { dir: "modis_ndvi" }    # MODIS 250 m 16-day NDVI, Terra + Aqua (~15 GB); nimbus: Seagate in config_local.yml
+    modis_ndvi_4km: { dir: "modis_ndvi_4km", in: processed }   # PRISM 4 km stacks + relative greenness
 
   # Study area polygons (study_area_sf() in R/setup.R).
   # Primary analysis domain (Mike, 2026-12-14): the larger exploratory polygon,
@@ -264,6 +266,41 @@ default:
     reference_years: [2016, 2025]   # normals for RPMS anomalies (a cell needs min_valid_years)
     min_valid_years: 8
     min_reference: 50               # lbs/acre; percent of average only above this
+
+  # MODIS 250 m NDVI, Terra MOD13Q1 + Aqua MYD13Q1 Collection 6.1 (R/download_modis_ndvi.R): 16-day
+  # composites 8 days apart, 2000 on, for green-up and curing timing. From Microsoft Planetary Computer
+  # (public, no login); only the 250 m tiles over our area are read. Used as published.
+  # Terra stopped taking data 2026-12-01; Aqua is near its end too (VIIRS is the continuation).
+  modis:
+    stac_url: "https://planetarycomputer.microsoft.com/api/stac/v1"
+    sas_url: "https://planetarycomputer.microsoft.com/api/sas/v1"
+    collection: "modis-13Q1-061"
+    # Composites the Planetary Computer lacks (17 of ~1,170 on 2026-12-18, mostly Jul-Nov 2025) are
+    # taken from NASA LP DAAC (same granules as HDF files). That needs a NASA Earthdata login in a netrc
+    # file (machine urs.earthdata.nasa.gov login <user> password <password>; never in git): netrc: path,
+    # or null for ~/.netrc / ~/_netrc. fallback: none = Planetary Computer only (gaps stay gaps).
+    fallback: "lpdaac"
+    cmr_url: "https://cmr.earthdata.nasa.gov/search"
+    netrc: null
+    sensors: ["terra", "aqua"]
+    start_year: 2000
+    domain: "exploratory"   # or bbox (whole download box, no mask)
+    buffer_km: 5
+    retries: 4
+    workers: 6              # composites read at once (separate R processes)
+    gdal_cache_mb: 512
+    # 4 km step: which 250 m pixels count. Pixel reliability 0 = good, 1 = marginal (usable),
+    # 2 = snow/ice, 3 = cloudy.
+    good_reliability: [0, 1]
+    # Optional land-cover screen: path (absolute, or relative to raw_dir) of a raster where 1 marks
+    # pixels to drop, e.g. irrigated cropland, developed land and water. null = no screen.
+    exclude_mask: null
+    # Relative greenness and NDVI anomalies (build_modis_greenness()): reference period, the
+    # percentiles used as each cell's "brown" and "green" ends, and the least share of a 4 km cell
+    # that must have good pixels for a composite to count.
+    reference_years: [2003, 2022]   # first full Terra + Aqua year to 20 years on
+    rg_percentiles: [0.02, 0.98]
+    min_valid_frac: 0.5
 
   # Google Earth Engine export of RAP 16-day production on the PRISM 4 km grid
   # (R/export_rap16day_gee.R). project: your Earth Engine Cloud project id, in config_local.yml.
