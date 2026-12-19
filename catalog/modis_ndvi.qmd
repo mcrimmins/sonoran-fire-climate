@@ -121,11 +121,11 @@ if (nrow(f4)) {
     value = c(nrow(vals), sum(vals$min < -0.2 | vals$max > 1), sum(vals$valid_frac < 0.5),
               paste(sprintf("%.2f", range(vals$valid_frac)), collapse = " to ")))))
   print(ggplot(vals, aes(mid, mean, colour = sensor)) + geom_line(linewidth = 0.3) +
-          labs(x = NULL, y = "NDVI", colour = NULL,
-               title = "Mean NDVI over all 4 km cells, every composite (a spike in one layer = check it)"))
+          labs(x = NULL, y = "NDVI", colour = NULL, title = "Mean NDVI, every composite",
+               subtitle = "Mean over all 4 km cells; a spike in one layer only = check that layer"))
   print(ggplot(vals, aes(mid, valid_frac, colour = sensor)) + geom_line(linewidth = 0.3) +
-          labs(x = NULL, y = "Share of pixels kept", colour = NULL,
-               title = "Share of 250 m pixels passing the screen (dips = cloudy composites)"))
+          labs(x = NULL, y = "Share of pixels kept", colour = NULL, title = "Share of 250 m pixels kept",
+               subtitle = "Pixels passing the reliability screen; dips = cloudy composites"))
 } else {
   note("No 4 km stacks on this machine: run `Rscript R/run_modis_download.R 4km` for value checks and maps.\n")
 }
@@ -167,7 +167,7 @@ if (nrow(f4) && length(catalog_boundaries())) {
                subtitle = sprintf("Grey: %d-%d median and 10th-90th percentile; lines: recent years", ref_years[1], ref_years[2])))
   print(ggplot(bb, aes(mid, ndvi, colour = boundary)) + geom_line(linewidth = 0.3) +
           scale_colour_manual(values = boundary_style$colour, name = NULL) +
-          labs(x = NULL, y = "NDVI", title = "NDVI within each boundary, every composite") +
+          labs(x = NULL, y = "NDVI", title = "NDVI within each boundary") +
           theme(legend.position = "bottom"))
 } else note("Needs the 4 km stacks and the boundary files.\n")
 ```

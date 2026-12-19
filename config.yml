@@ -287,7 +287,8 @@ default:
     domain: "exploratory"   # or bbox (whole download box, no mask)
     buffer_km: 5
     retries: 4
-    workers: 6              # composites read at once (separate R processes)
+    workers: 6              # composites read at once (separate R processes; mostly network wait)
+    workers_4km: 2          # years built at once in the 4 km step (CPU and memory; capped at cores - 1)
     gdal_cache_mb: 512
     # 4 km step: which 250 m pixels count. Pixel reliability 0 = good, 1 = marginal (usable),
     # 2 = snow/ice, 3 = cloudy.
