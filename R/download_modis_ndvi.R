@@ -87,6 +87,9 @@ modis_cfg <- function(cfg = load_config()) {
   m$buffer_km <- m$buffer_km %||% 5
   m$retries <- m$retries %||% 4
   m$workers <- m$workers %||% 6
+  # The 4 km step is CPU-bound (downloads mostly wait on the network): its own, smaller worker count,
+  # never more than the machine's cores minus one.
+  m$workers_4km <- min(m$workers_4km %||% 2, max(1, parallel::detectCores(logical = FALSE) - 1, na.rm = TRUE))
   m$gdal_cache_mb <- m$gdal_cache_mb %||% 512
   m$good_reliability <- unlist(m$good_reliability %||% c(0, 1))
   m$exclude_mask <- m$exclude_mask %||% NULL
@@ -548,7 +551,7 @@ build_modis_4km <- function(years = NULL, overwrite = FALSE, cfg = load_config()
       nrow(utils::read.csv(sub("ndvi_4km_(\\d+)\\.tif$", "layers_4km_\\1.csv", o))) != sum(info$year == y)
   }, TRUE)]
   if (!length(todo)) { modis_log("4 km: all years up to date"); return(invisible(out_dir)) }
-  nw <- min(mc$workers, length(todo))
+  nw <- min(mc$workers_4km, length(todo))
   modis_log("4 km: ", length(todo), " year(s) to build, ", nw, " at a time")
   run <- function(y) tryCatch(build_modis_4km_year(y, info[info$year == y, ], cfg), error = function(e) {
     modis_log("4 km FAILED ", y, ": ", conditionMessage(e)); list(error = conditionMessage(e)) })
@@ -570,7 +573,9 @@ build_modis_4km_year <- function(y, info, cfg = load_config()) {
   mc <- modis_cfg(cfg)
   tmpdir <- data_path("modis_ndvi", "tmp", cfg = cfg)
   dir.create(tmpdir, recursive = TRUE, showWarnings = FALSE)
-  terra::terraOptions(tempdir = tmpdir, progress = 0)
+  # terra otherwise uses up to 60% of RAM per process (4.2 GB peak for one year in a test, 2026-12-19),
+  # so several workers can exhaust memory (the first nimbus run died at the start of this step).
+  terra::terraOptions(tempdir = tmpdir, progress = 0, memmax = mc$memmax_gb_4km %||% 1)
   on.exit(terra::tmpFiles(current = TRUE, remove = TRUE), add = TRUE)
   t0 <- Sys.time()
   info$start <- as.Date(sprintf("%d-01-01", info$year)) + info$doy - 1
@@ -600,6 +605,9 @@ build_modis_4km_year <- function(y, info, cfg = load_config()) {
     n4[n4 < 1e-6] <- NA
     nd[[i]] <- terra::mask(s4 / n4, full)
     vf[[i]] <- terra::clamp(terra::ifel(is.na(n4), 0, n4) / full, 0, 1)
+    inmem <- function(x) terra::setValues(terra::rast(x), terra::values(x))   # small 4 km grids, held in RAM
+    nd[[i]] <- inmem(nd[[i]]); vf[[i]] <- inmem(vf[[i]])
+    rm(r, ok, v, valid, s, n, s4, n4); gc(verbose = FALSE)                     # free the 250 m temporaries
   }
   lyr <- sprintf("%s_%s", format(info$start), info$sensor)
   nd <- terra::rast(nd); names(nd) <- lyr
