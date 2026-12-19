@@ -222,6 +222,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">RPMS NDVI and peak production</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/modis_ndvi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MODIS NDVI (250 m, 8-day)</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -300,7 +306,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Last updated 2026-12-18 12:46 MST</em></p>
+<p><em>Last updated 2026-12-19 12:06 MST</em></p>
 <p>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -395,8 +401,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.1 deg hourly</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">1,637 files, 109.1 GB</td>
-<td style="text-align: left;">2026-12-18</td>
+<td style="text-align: left;">1,794 files, 115.7 GB</td>
+<td style="text-align: left;">2026-12-19</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><a href="../catalog/era5.html">ERA5 pressure and single levels</a></td>
@@ -404,8 +410,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.25 deg; 6-hourly synoptic domain, hourly regional box</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">1,637 files, 109.1 GB</td>
-<td style="text-align: left;">2026-12-18</td>
+<td style="text-align: left;">1,794 files, 115.7 GB</td>
+<td style="text-align: left;">2026-12-19</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><a href="../catalog/rap.html">RAP v3 annual cover</a></td>
@@ -466,7 +472,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Greenness by calendar quarter and year (curing and green-up timing context for fine fuels)</td>
 <td style="text-align: left;">2016-present</td>
 <td style="text-align: left;">30 m quarterly + annual</td>
-<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">complete 2026-12-18</td>
 <td style="text-align: left;">119 files, 19.4 GB</td>
 <td style="text-align: left;">2026-12-18</td>
 </tr>
@@ -475,9 +481,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Peak herbaceous/total production by quarter and year: fine-fuel amount, independent of RAP</td>
 <td style="text-align: left;">2016-present</td>
 <td style="text-align: left;">30 m quarterly + annual</td>
-<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">complete 2026-12-18</td>
 <td style="text-align: left;">119 files, 19.4 GB</td>
 <td style="text-align: left;">2026-12-18</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="../catalog/modis_ndvi.html">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</a></td>
+<td style="text-align: left;">Greenness every 8 days: timing of green-up and curing for each season (winter-spring and monsoon), relative greenness and NDVI anomalies at 4 km</td>
+<td style="text-align: left;">2000-02-18 to present (Terra ends 2026-12; Aqua near end of mission)</td>
+<td style="text-align: left;">250 m 16-day composites (8-day combined)</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">1,180 files, 5.8 GB</td>
+<td style="text-align: left;">2026-12-19</td>
 </tr>
 </tbody>
 </table>
@@ -485,7 +500,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><em>“On disk” is what the rendering machine found in each dataset’s folder; “Manifest status” comes from <code>docs/data_manifest.csv</code>. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).</em></p>
 <hr>
-<p><em>Rendered 2026-12-18 12:47 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-19 12:06 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
