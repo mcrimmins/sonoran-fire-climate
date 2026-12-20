@@ -96,8 +96,33 @@ era5_stem <- function(product, group, year, month) sprintf("era5_%s_%s_%d-%02d",
 # Time steps in a GRIB file: layers / (variables x levels). GRIB keeps ERA5's native 16-bit
 # packing, about half the size of float32 NetCDF; terra reads it (and Python's cfgrib/xarray).
 era5_grib_n_times <- function(path, n_fields) {
-  suppressPackageStartupMessages(library(terra))
-  as.integer(terra::nlyr(terra::rast(path)) / n_fields)
+  as.integer(era5_grib_n_messages(path) / n_fields)
+}
+
+# Count GRIB messages by walking the file's message headers (GRIB1 and GRIB2 both). CDS files
+# can mix editions: ERA5 K index and Total Totals come as GRIB2 inside an otherwise GRIB1 file,
+# and terra/GDAL skips them ("different geometry"), so counting terra layers undercounts.
+era5_grib_n_messages <- function(path) {
+  con <- file(path, "rb"); on.exit(close(con))
+  size <- file.size(path); pos <- 0; n <- 0L
+  num <- function(b) sum(as.numeric(b) * 256^((length(b) - 1):0))
+  while (pos + 16 <= size) {
+    seek(con, pos)
+    h <- readBin(con, "raw", 16)
+    if (!identical(rawToChar(h[1:4]), "GRIB")) {
+      # tolerate padding between messages: scan ahead for the next "GRIB"
+      seek(con, pos)
+      buf <- readBin(con, "raw", min(65536, size - pos))
+      hit <- grepRaw("GRIB", buf, fixed = TRUE)
+      if (length(hit) == 0) break
+      pos <- pos + hit - 1; next
+    }
+    ed <- as.integer(h[8])
+    len <- if (ed == 2) num(h[9:16]) else if (ed == 1) num(h[5:7]) else NA
+    if (is.na(len) || len <= 0) stop("unreadable GRIB header at byte ", pos)
+    n <- n + 1L; pos <- pos + len
+  }
+  n
 }
 
 era5_n_times <- function(path) {
