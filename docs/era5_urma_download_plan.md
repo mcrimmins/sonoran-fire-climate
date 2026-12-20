@@ -96,6 +96,10 @@ planning around it. ntfy alerts: start, finish, each product done, errors and sh
 
 ## Gotchas for analyses
 
+- `regional_sl` instant files mix GRIB editions: K index and Total Totals are GRIB2 messages
+  inside a GRIB1 file. `terra::rast()` skips them ("different geometry"); read them with
+  Python cfgrib/xarray or eccodes, or extract them with `grib_copy -w shortName=kx/totalx`.
+
 - ERA5-Land accumulations (precip, radiation, evaporation) are running totals since 00 UTC:
   difference consecutive hours; the 00 UTC value is the previous day's total. ERA5 single-level
   accumulations are per hour. Precip and evaporation are in metres.
