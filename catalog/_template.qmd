@@ -7,7 +7,9 @@ Template for a new catalog page (files starting with "_" are not rendered).
 1. Copy to catalog/<key>.qmd, where <key> is the dataset's key in config.yml (datasets:) and
    in docs/data_manifest.csv (key column).
 2. Add the page to the "Data catalog" list in _quarto.yml.
-3. Fill in the checks, tables and maps below. Keep slow steps inside catalog_cache().
+3. Add its cautions to docs/data_cautions.csv, one row each (see docs/data_catalog.md). The page
+   header shows them.
+4. Fill in the checks, tables and maps below. Keep slow steps inside catalog_cache().
 -->
 
 ```{r}

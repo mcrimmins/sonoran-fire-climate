@@ -26,6 +26,7 @@ default:
     fired:      { dir: "fired" }         # FIRED zip as served (saved by hand) + polygons in the box
     fired_growth: { dir: "fired_growth", in: processed }   # daily growth of each MTBS wildfire, and the check
     prism:      { dir: "prism_4km_daily" }
+    prism_monthly: { dir: "prism_4km_monthly" }   # 1895 on, same grid and box as the daily data (< 1 GB)
     gridmet:    { dir: "gridmet" }
     raws:       { dir: "raws" }          # hourly/, nfdrs/, stations.csv
     lightning:  { dir: "lightning" }     # national/ (NCEI files as served, ~500 MB), flashes/ (clipped yearly NetCDF), days/ (daily flags)
@@ -116,6 +117,13 @@ default:
     elements: ["ppt", "tmax", "tmin", "tdmean", "vpdmax", "vpdmin"]
     start_date: "1981-01-01"
     pause_seconds: 2   # PRISM asks for a pause between requests
+
+  # PRISM monthly back to 1895 (R/download_prism_monthly.R). Resolution, elements and pause as above.
+  prism_monthly:
+    start_month: "1895-01"
+    stable_after_months: 7   # a rerun replaces months downloaded sooner than this after they ended
+                             # (PRISM revises for about 6 months)
+    max_failures: 5          # stop after this many failed requests in a row
 
   # gridMET daily (~4 km), 1979-present; fire weather and NFDRS indices. Same bbox as PRISM.
   # R/download_gridmet_daily.R downloads each full CONUS yearly file, clips it, and deletes it

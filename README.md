@@ -33,6 +33,8 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Long downloads run headless, e.g. in tmux on a server (both resume where they stopped):
    ```sh
    Rscript R/run_prism_download.R
+   Rscript R/run_prism_monthly_download.R ppt 1895 1895   # PRISM monthly: one year first
+   Rscript R/run_prism_monthly_download.R           # PRISM monthly, 1895-present; rerun to update
    Rscript R/run_gridmet_download.R erc 2024 2024   # test one file first
    Rscript R/run_gridmet_download.R                 # all variables in config.yml, 1979-present
    Rscript R/run_lightning_download.R 2024 2024     # daily lightning tiles (NCEI): one year first

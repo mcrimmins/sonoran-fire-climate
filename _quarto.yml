@@ -17,6 +17,7 @@ website:
         href: catalog/index.qmd
         contents:
           # One page per dataset; add a line here when you add a page (see docs/data_catalog.md)
+          - catalog/cautions.qmd
           - catalog/study_area.qmd
           - catalog/fpa_fod.qmd
           - catalog/ics209.qmd
@@ -24,6 +25,7 @@ website:
           - catalog/fired.qmd
           - catalog/firms.qmd
           - catalog/prism.qmd
+          - catalog/prism_monthly.qmd
           - catalog/gridmet.qmd
           - catalog/lightning.qmd
           - catalog/raws.qmd
