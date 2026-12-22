@@ -230,7 +230,8 @@ build_ics209 <- function() {
                    state = POO_STATE, year = as.integer(START_YEAR), discovery_time,
                    final_acres = as.numeric(FINAL_ACRES), projected_cost = as.numeric(PROJECTED_FINAL_IM_COST),
                    structures_destroyed = as.numeric(STR_DESTROYED_TOTAL), lon, lat, coord_source, report_to_fod_km)]
-  fires <- merge(merge(fires, sums, by = "incident_id", all.x = TRUE), ids, by = "incident_id", all.x = TRUE)
+  fires <- merge(fires, sums, by = "incident_id", all.x = TRUE)
+  fires <- merge(fires, ids, by = "incident_id", all.x = TRUE)
   fires[is.na(n_fod), n_fod := 0L]
   setorder(fires, discovery_time, incident_id)
 
