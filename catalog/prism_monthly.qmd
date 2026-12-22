@@ -1,0 +1,148 @@
+---
+title: "PRISM monthly 4 km, 1895 on"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/download_prism_monthly.R"))
+vars <- unlist(cfg$prism$elements)
+ds <- catalog_dataset("prism_monthly", pattern = "\\.nc$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+One NetCDF per element per year (`<element>/prism_<element>_4km_monthly_<year>.nc`), one layer per month dated the 1st, on the same grid and box as the [daily data](prism.qmd). Precipitation is the monthly total; the other elements are monthly means. `<file>_months.csv` lists when each month was downloaded. In R, `prism_monthly("ppt", 1895:2025)` (`R/download_prism_monthly.R`) returns all months as one stack.
+
+Use this record to say how unusual a wet or dry spell is, not to extend the fire analysis: MTBS starts in 1984 and FPA FOD in 1992. Lean on precipitation and temperature for the early decades.
+
+## Coverage
+
+```{r}
+#| label: inventory
+inv <- grid_inventory("prism_monthly", vars)
+have <- intersect(vars, unique(inv$var))
+summ <- lapply(setNames(have, have), function(v) {
+  s <- summarise_grid_var("prism_monthly", v, inv, annual = if (v == "ppt") "sum" else "mean")
+  s$full_n <- 12
+  s
+})
+checks <- bind_rows(lapply(have, function(v) summ[[v]]$daily |> group_by(year) |>
+  summarise(var = v, months = n(), dup = sum(duplicated(date)), all_na = sum(na_share >= 1), .groups = "drop"))) |>
+  mutate(days = months, expected = vapply(year, function(y) length(expected_months(y, cfg)), 0L))
+plot_coverage(checks, title = "Months present / expected")
+```
+
+```{r}
+#| label: gaps
+gaps <- prism_monthly_gaps(vars, cfg = cfg)
+if (nrow(gaps) == 0) cat("No months missing.\n") else {
+  gaps |> group_by(element) |>
+    summarise(missing_months = n(), first = min(month), last = max(month), .groups = "drop") |>
+    kable_df(caption = "Months missing (run R/run_prism_monthly_download.R again to fill them)")
+}
+```
+
+## Sanity checks
+
+```{r}
+#| label: checks-table
+# Plausible ranges for a monthly value inside the study area (mm, degC, hPa)
+bounds <- list(ppt = c(0, 700), tmax = c(0, 50), tmin = c(-15, 38), tdmean = c(-30, 27),
+               vpdmax = c(0, 105), vpdmin = c(0, 60))
+bind_rows(lapply(have, function(v) {
+  d <- summ[[v]]$daily
+  data.frame(element = v, years = paste(range(d$year), collapse = "–"), months = nrow(d),
+             duplicated = sum(duplicated(d$date)), empty_months = sum(d$na_share >= 1),
+             out_of_range = sum(d$min < bounds[[v]][1] | d$max > bounds[[v]][2], na.rm = TRUE),
+             min = round(min(d$min), 1), max = round(max(d$max), 1))
+})) |> kable_df(caption = paste("Study-area cells. Ranges:",
+  paste(names(bounds), vapply(bounds, paste, "", collapse = " to "), collapse = "; ")))
+```
+
+```{r}
+#| label: tmax-tmin
+if (all(c("tmax", "tmin") %in% have)) {
+  x <- inner_join(summ$tmax$daily[, c("date", "mean")], summ$tmin$daily[, c("date", "mean")],
+                  by = "date", suffix = c("_tmax", "_tmin"))
+  cat(sprintf("Months where the study-area mean tmin > tmax: %d of %s\n",
+              sum(x$mean_tmin > x$mean_tmax, na.rm = TRUE), format(nrow(x), big.mark = ",")))
+}
+```
+
+### Against the daily data
+
+PRISM says that in the West its daily precipitation is forced to add up to the monthly grid, so the two should agree from 1981 on. Differences in recent months mean that one copy was downloaded before PRISM's last revision.
+
+```{r}
+#| label: daily-check
+dinv <- grid_inventory("prism", vars)
+both <- intersect(have, unique(dinv$var))
+if (length(both) == 0) cat("Daily PRISM files are not on this machine, or share no element with the monthly ones.\n") else {
+  cmp <- bind_rows(lapply(both, function(v) {
+    fun <- if (v == "ppt") "sum" else "mean"
+    summarise_grid_var("prism", v, dinv, annual = fun)$daily |>
+      group_by(month = format(date, "%Y-%m")) |>
+      summarise(daily = if (fun == "sum") sum(mean) else mean(mean), n = n(), .groups = "drop") |>
+      filter(n == as.integer(format(as.Date(vapply(month, function(m) format(add_months(as.Date(paste0(m, "-01")), 1) - 1), "")), "%d"))) |>
+      inner_join(summ[[v]]$daily |> transmute(month = format(date, "%Y-%m"), monthly = mean), by = "month") |>
+      mutate(element = v, diff = daily - monthly)
+  }))
+  if (nrow(cmp) == 0) cat("No full months in common yet.\n") else
+    cmp |> group_by(element) |>
+      summarise(months = n(), mean_diff = round(mean(diff), 3), largest_diff = round(max(abs(diff)), 2),
+                worst_month = month[which.max(abs(diff))], .groups = "drop") |>
+      kable_df(caption = "Study-area mean, daily data added up (ppt) or averaged, minus monthly data (mm, °C, hPa)")
+}
+```
+
+## By boundary
+
+```{r}
+#| label: by-boundary
+#| fig-height: 6
+#| results: asis
+tab <- region_table(summ)
+if (is.null(tab)) cat("No boundary files, or no full years, on this machine yet.\n") else {
+  print(kable_df(tab, caption = sprintf("Mean annual value, %d–%d (ppt mm/yr total; temperatures °C; VPD hPa)",
+                                        attr(tab, "years")[1], attr(tab, "years")[2])))
+  print(plot_region_series(summ))
+}
+```
+
+## Long record
+
+Dashed line: 1981, where the daily data start and the precipitation version changes. Grey (dew point and VPD): years to 1949, when few or no stations measured humidity and values are mostly estimated from temperature and precipitation. PRISM gives "1930s at the earliest, most in the 1940s"; the 1949 edge is our choice.
+
+```{r}
+#| label: series
+#| fig-height: 3
+units <- c(ppt = "mm", tmax = "°C", tmin = "°C", tdmean = "°C", vpdmax = "hPa", vpdmin = "hPa")
+for (v in have) {
+  p <- plot_annual_series(summ[[v]]$daily, if (v == "ppt") "sum" else "mean", paste(v, units[[v]]), full_n = 12) +
+    geom_vline(xintercept = 1981, linetype = "dashed", colour = "grey40") + ggtitle(v)
+  if (v %in% c("tdmean", "vpdmax", "vpdmin") && min(summ[[v]]$years) < 1949)
+    p <- p + annotate("rect", xmin = min(summ[[v]]$years), xmax = 1949, ymin = -Inf, ymax = Inf, alpha = 0.15)
+  print(p)
+}
+```
+
+```{r}
+#| label: ppt-cycle
+#| fig-height: 3
+if ("ppt" %in% have) print(plot_monthly_cycle(summ$ppt$daily, "ppt mm/month"))
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

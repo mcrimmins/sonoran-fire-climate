@@ -410,12 +410,13 @@ summarise_grid_var <- function(key, var, inv, annual = "mean") {
 }
 
 # Annual value (total for sums, mean otherwise) per boundary and full year, for one variable.
+# Monthly data: set s$full_n <- 12 on the summary (layers in a full year; 365 if not set).
 region_annual <- function(s, var) {
   if (is.null(s$by_region) || nrow(s$by_region) == 0) return(NULL)
   s$by_region |> group_by(region, year) |>
     summarise(v = if (identical(s$fun, "sum")) sum(mean, na.rm = TRUE) else mean(mean, na.rm = TRUE),
               n = n(), .groups = "drop") |>
-    filter(n >= 365) |> mutate(var = var, region = factor(region, levels = names(boundary_style$colour)))
+    filter(n >= (s$full_n %||% 365)) |> mutate(var = var, region = factor(region, levels = names(boundary_style$colour)))
 }
 
 # Table: normals-period mean of the annual value, one row per variable, one column per boundary.
@@ -467,8 +468,8 @@ grid_checks <- function(s, var, bounds, start = NULL, end = NULL) {
 # Mean of annual grids over the normals years (or all years present), as a SpatRaster.
 grid_climatology <- function(s, years = unlist(cfg$catalog$climatology_years), full_years_only = TRUE) {
   keep <- s$years >= years[1] & s$years <= years[2]
-  if (full_years_only) keep <- keep & s$n_layers >= 365
-  if (!any(keep)) keep <- s$n_layers >= 365
+  if (full_years_only) keep <- keep & s$n_layers >= (s$full_n %||% 365)
+  if (!any(keep)) keep <- s$n_layers >= (s$full_n %||% 365)
   if (!any(keep)) keep <- rep(TRUE, length(s$years))
   r <- terra::unwrap(s$template)
   terra::values(r) <- rowMeans(s$annual[, keep, drop = FALSE], na.rm = TRUE)
@@ -497,13 +498,13 @@ plot_monthly_cycle <- function(daily, ylab) {
     labs(x = NULL, y = ylab, subtitle = "Study-area mean by month; grey = single years, black = all-year mean")
 }
 
-plot_annual_series <- function(daily, fun = c("mean", "sum"), ylab) {
+plot_annual_series <- function(daily, fun = c("mean", "sum"), ylab, full_n = 365) {
   fun <- match.arg(fun)
   a <- daily |> group_by(year) |>
     summarise(v = if (fun == "sum") sum(mean, na.rm = TRUE) else mean(mean, na.rm = TRUE),
               n = n(), .groups = "drop")
   ggplot(a, aes(year, v)) +
-    geom_line() + geom_point(aes(shape = n < 365)) + scale_x_continuous(breaks = year_breaks) +
+    geom_line() + geom_point(aes(shape = n < full_n)) + scale_x_continuous(breaks = year_breaks) +
     scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 1), labels = c("Full year", "Partial year"),
                        name = NULL) +
     labs(x = NULL, y = ylab, subtitle = paste("Study-area", if (fun == "sum") "annual total" else "annual mean"))

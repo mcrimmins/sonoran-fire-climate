@@ -24,6 +24,7 @@ website:
           - catalog/fired.qmd
           - catalog/firms.qmd
           - catalog/prism.qmd
+          - catalog/prism_monthly.qmd
           - catalog/gridmet.qmd
           - catalog/lightning.qmd
           - catalog/raws.qmd
