@@ -8,7 +8,7 @@ title: "Conventions"
 - **File formats** readable from R, Python and MATLAB: GeoTIFF/COG or NetCDF for grids, Parquet or CSV for tables, GeoPackage for vectors.
 - **Grid:** PRISM 4 km (EPSG:4269, NAD83 lon/lat) is the reference grid.
 - **Dates:** ISO 8601 (YYYY-MM-DD). PRISM day ends at 1200 UTC on the stated date.
-- **Fire year:** Oct 1 - Sep 30 (proposed); `fire_year()` in `R/setup.R`.
+- **Seasons and fire year** are defined once, in `seasons.yml`. Use `season_of()` and `season_windows()` (`R/seasons.R`) and `fire_year()` (`R/setup.R`), or the daily table `processed/seasons/season_calendar_<version>.csv` from other languages. Never write season dates into an analysis. Name the version used.
 - **Every dataset** gets a key in `config.yml` (`datasets:`), a row in `docs/data_manifest.csv`, a theme in `docs/data_themes.csv`, its cautions in `docs/data_cautions.csv`, and a page in the [data catalog](data_catalog.md).
 - **Every decision** goes in `docs/decision_log.md`.
 - **Analysis documents** are numbered (`analyses/01_...qmd`) and start with the question, data versions used, and the decision they inform.
