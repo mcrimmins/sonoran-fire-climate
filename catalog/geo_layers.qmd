@@ -1,0 +1,185 @@
+---
+title: "Land cover, fuels, WUI, roads, power lines, railroads, terrain and ownership"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("geo_4km", pattern = "^(geo_4km|nlcd_4km|fire_geo|landfire_.*)\\.(csv|tif)$")
+ds$available <- any(ds$files$rel == "geo_4km.csv")
+files <- file.path(ds$dir, c("geo_4km.csv", "nlcd_4km.csv", "fire_geo.csv", "landfire_evt_4km.csv", "landfire_fbfm40_4km.csv"))
+names(files) <- c("geo", "nlcd", "fire", "evt", "fbfm")
+have <- setNames(file.exists(files), names(files))
+read <- function(k) as.data.frame(data.table::fread(files[[k]]))
+```
+
+These layers describe the land rather than the weather. They help explain places that had fuel but little fire, let us leave out farmland and towns, and show where people and equipment are close enough to start fires. All are used as published. `R/run_geo_layers.R` downloads them and builds one table per PRISM 4 km cell, which joins to the climate data by `cell`.
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+```
+
+## Sources
+
+```{r}
+#| label: sources
+#| echo: false
+catalog_manifest() |> filter(key %in% setdiff(geo_keys, "geo_4km")) |> rowwise() |>
+  mutate(on_disk = { f <- ds_files(key); f <- f[!grepl("(^|/)tmp/", f$rel), ]; if (nrow(f)) fmt_size(f$size) else "none found" }) |> ungroup() |>
+  transmute(Layer = dataset, Version = version, Period = period, `On disk` = on_disk, `Known limitations` = known_limitations) |> knitr::kable()
+```
+
+```{r}
+#| label: stop-if-missing
+#| include: false
+catalog_exit_if_missing(ds)
+```
+
+```{r}
+#| label: read
+#| include: false
+geo <- read("geo")
+has <- function(...) all(c(...) %in% names(geo))
+area <- if (has("in_exploratory")) geo$in_exploratory else rep(TRUE, nrow(geo))
+regions <- c(`Download box` = NA, Exploratory = "in_exploratory", `Official <4000 ft` = "in_official_4000", `Official <3000 ft` = "in_official_3000")
+regions <- regions[is.na(regions) | regions %in% names(geo)]
+in_region <- function(d, r) if (is.na(regions[[r]])) d else d[d$cell %in% geo$cell[geo[[regions[[r]]]]], ]
+map_col <- function(col, title, lab, palette = "viridis", trans = "identity", limits = NULL) {
+  ggplot(geo[!is.na(geo[[col]]), ]) + geom_tile(aes(lon, lat, fill = .data[[col]]), width = 1 / 24, height = 1 / 24) +
+    scale_fill_viridis_c(option = palette, trans = trans, name = lab, limits = limits, oob = scales::squish) + base_layers() + labs(title = title)
+}
+by_region <- function(d, cols, labels = cols, f = function(x) round(100 * mean(x, na.rm = TRUE), 1)) {
+  out <- data.frame(labels)
+  for (r in names(regions)) out[[r]] <- vapply(cols, function(k) f(in_region(d, r)[[k]]), 0)
+  names(out)[1] <- " "; out
+}
+```
+
+## The 4 km table
+
+`geo_4km.csv` has one row per PRISM cell and `geo_4km.tif` has the same columns as bands. `cell` numbers run row by row from the top left of the PRISM files. Empty means the layer doesn't cover the cell, mostly in Mexico; zero means covered but absent.
+
+| Columns | Meaning |
+|---|---|
+| `elev_*`, `slope_*` | Elevation (m) and mean slope (degrees) |
+| `north_facing_share`, `south_facing_share` | Share of the cell facing within 45° of north or south and sloping at least 5° |
+| `fuel_*`, `fbfm40_main` | Share in each LANDFIRE fuel group (`gr` grass, `gs` grass-shrub, `sh` shrub, `tu` timber with understory, `tl` timber litter, `sb` slash; then land that doesn't carry fire) and the most common fuel model code |
+| `evt_main`, `evt_exotic_herb` | Most common vegetation type code, and the share mapped as introduced grasses and forbs |
+| `wui_intermix_*`, `wui_interface_*`, `houses_km2_*` | Share in each WUI class, and houses per km², by census |
+| `own_*` | Share by managing agency |
+| `road_*_km_km2`, `power_line_km_km2`, `rail_line_km_km2` | Length per area (km per km²) |
+
+Three more tables: `nlcd_4km.csv` (land cover shares by cell and year), `landfire_*_4km.csv` (every fuel model and vegetation type) and `fire_geo.csv` (the values at each FPA FOD fire, using the land cover of the year before the fire).
+
+## Sanity checks
+
+```{r}
+#| label: checks
+chk <- list()
+add <- function(what, value, ok) chk[[length(chk) + 1]] <<- data.frame(Check = what, Result = value, OK = ifelse(ok, "yes", "CHECK"))
+off <- function(d, cols) { s <- rowSums(d[cols]); max(abs(s[!is.na(s)] - 1)) }
+f_cols <- grep("^fuel_", names(geo), value = TRUE); o_cols <- grep("^own_", names(geo), value = TRUE)
+add("Cells", format(nrow(geo), big.mark = ","), TRUE)
+if (length(f_cols)) { v <- off(geo, f_cols); add("Fuel shares add up to 1 (largest error)", sprintf("%.4f", v), v < 0.002) }
+if (length(o_cols)) { v <- off(geo, o_cols); add("Ownership shares add up to 1 (largest error)", sprintf("%.4f", v), v < 0.002) }
+if (has("landfire_mapped")) { v <- mean(geo$landfire_mapped[area] > 0.99, na.rm = TRUE); add("Study-area cells fully mapped by LANDFIRE", sprintf("%.1f%%", 100 * v), v > 0.95) }
+if (has("elev_mean_m")) { v <- range(geo$elev_min_m, geo$elev_max_m, na.rm = TRUE); add("Elevation range (m)", paste(round(v), collapse = " to "), v[1] > -100 && v[2] < 4500) }
+if (has("road_all_km_km2")) { v <- max(geo$road_all_km_km2, na.rm = TRUE); add("Highest road density (km per km²)", sprintf("%.1f", v), v < 30) }
+if (have[["nlcd"]]) {
+  nl <- read("nlcd"); n_cols <- setdiff(grep("^nlcd_", names(nl), value = TRUE), "nlcd_mapped")
+  v <- off(nl, n_cols); add("Land cover shares add up to 1 (largest error)", sprintf("%.4f", v), v < 0.002)
+  yrs <- seq(cfg$nlcd$start_year, cfg$nlcd$end_year); miss <- setdiff(yrs, nl$year)
+  add("Land cover years missing", if (length(miss)) paste(miss, collapse = ", ") else "none", length(miss) == 0)
+}
+bind_rows(chk) |> kable_df()
+```
+
+```{r}
+#| label: nlcd
+#| results: asis
+#| fig-height: 4
+if (have[["nlcd"]]) {
+  cat("\n\n## Land cover\n\n")
+  last <- max(nl$year); now <- nl[nl$year == last, ]
+  print(by_region(now, n_cols, sub("^nlcd_", "", n_cols)) |> kable_df(caption = sprintf("Average share of cells by land cover, %d (%%)", last)))
+  if (length(unique(nl$year)) > 1) {
+    ts <- nl |> filter(cell %in% geo$cell[area]) |> group_by(year) |>
+      summarise(Farmland = 100 * mean(nlcd_crops + nlcd_pasture), Developed = 100 * mean(nlcd_developed), Grass = 100 * mean(nlcd_grass), .groups = "drop") |>
+      tidyr::pivot_longer(-year)
+    print(ggplot(ts, aes(year, value, colour = name)) + geom_line() + geom_point(size = 0.8) + scale_x_continuous(breaks = year_breaks) +
+            scale_colour_manual(values = c(Farmland = "#E69F00", Developed = "#D55E00", Grass = "#009E73"), name = NULL) +
+            labs(x = NULL, y = "% of study area", title = "Land cover over time, study area"))
+  }
+  geo$farm_town <- with(now, nlcd_crops + nlcd_pasture + nlcd_developed)[match(geo$cell, now$cell)]
+  print(map_col("farm_town", sprintf("Farmland and towns, %d", last), "Share", limits = c(0, 1)))
+}
+```
+
+```{r}
+#| label: fuels
+#| results: asis
+#| fig-height: 5.5
+if (length(f_cols)) {
+  cat("\n\n## Fuels and vegetation\n\n")
+  print(by_region(geo, f_cols, sub("^fuel_", "", f_cols)) |> kable_df(caption = "Average share of cells by LANDFIRE fuel group (%)"))
+  geo$grass_fuel <- geo$fuel_gr + geo$fuel_gs
+  print(map_col("grass_fuel", "Grass and grass-shrub fuel models", "Share", limits = c(0, 1)))
+}
+if (have[["evt"]]) read("evt") |> filter(cell %in% geo$cell[area]) |> group_by(`Vegetation type` = name, Group = group) |>
+  summarise(share = sum(share), .groups = "drop") |> mutate(`Study area %` = round(100 * share / sum(share), 1), share = NULL) |>
+  arrange(desc(`Study area %`)) |> head(15) |> kable_df(caption = "Most common LANDFIRE vegetation types, study area") |> print()
+```
+
+```{r}
+#| label: people
+#| results: asis
+#| fig-height: 5.5
+cat("\n\n## People, roads and lines\n\n")
+if (has("wui_intermix_2020")) {
+  w <- bind_rows(lapply(c(1990, 2000, 2010, 2020), function(y) {
+    g <- geo[area, ]; data.frame(Census = as.character(y), `WUI % of area` = round(100 * mean(g[[paste0("wui_intermix_", y)]] + g[[paste0("wui_interface_", y)]], na.rm = TRUE), 2),
+                                 `Houses per km2` = round(mean(g[[paste0("houses_km2_", y)]], na.rm = TRUE), 1), check.names = FALSE) }))
+  print(kable_df(w, caption = "WUI and housing in the study area"))
+} else cat("WUI is not on this machine yet: the zip has to be downloaded by hand (see `R/download_wui.R`).\n\n")
+l_cols <- grep("_km_km2$", names(geo), value = TRUE)
+if (length(l_cols)) print(by_region(geo, l_cols, sub("_km_km2$", "", l_cols), function(x) round(mean(x, na.rm = TRUE), 3)) |> kable_df(caption = "Average km per km² by boundary"))
+if (has("road_all_km_km2")) print(map_col("road_all_km_km2", "Road density", "km per km²", trans = "sqrt"))
+```
+
+```{r}
+#| label: land
+#| results: asis
+#| fig-height: 5.5
+if (length(o_cols)) {
+  cat("\n\n## Ownership and terrain\n\n")
+  print(by_region(geo, o_cols, sub("^own_", "", o_cols)) |> kable_df(caption = "Average share of cells by managing agency (%). Private includes land listed as undetermined."))
+}
+if (has("elev_mean_m")) print(map_col("elev_mean_m", "Mean elevation", "m"))
+```
+
+```{r}
+#| label: fires
+#| results: asis
+if (have[["fire"]]) {
+  cat("\n\n## At the fires\n\nFPA FOD locations are good to about a mile, so a value at one fire can be wrong. The differences between causes below are over many fires.\n\n")
+  fi <- read("fire")
+  fod_file <- data_path("fpa_fod", "fpa_fod_studybox.gpkg")
+  fod <- sf::st_drop_geometry(catalog_cache("fpa_fod", fod_file, sf::st_read(fod_file, quiet = TRUE)))
+  fi$cause <- fod$NWCG_CAUSE_CLASSIFICATION[match(fi$FOD_ID, fod$FOD_ID)]
+  fi <- fi[fi$cell %in% geo$cell[area] & !is.na(fi$cause), ]
+  k <- intersect(c("road_km", "highway_km", "power_line_km", "railroad_km", "houses_km2", "slope_deg", "elev_m"), names(fi))
+  fi |> group_by(Cause = cause) |> summarise(Fires = n(), across(all_of(k), ~ round(median(.x, na.rm = TRUE), 2))) |>
+    kable_df(caption = "Median values at fires in the study area, by cause (distances in km)") |> print()
+}
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

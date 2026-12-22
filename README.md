@@ -11,7 +11,7 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    renv::init(bare = TRUE)
    install.packages(c("here", "config", "terra", "sf", "dplyr", "ncdf4", "ggplot2", "arrow", "quarto",
                       "rmarkdown", "knitr", "data.table", "R.utils", "httr", "readxl",
-                      "tidyr", "scales", "maps"))
+                      "tidyr", "scales", "maps", "jsonlite"))
    renv::snapshot()
    ```
 3. Optional: create `config_local.yml` (not in git) to point at shared data, e.g.
@@ -38,12 +38,18 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_lightning_download.R               # lightning, 1987-present (minutes, ~500 MB)
    Rscript R/run_firms_download.R 2024 2024 VIIRS_SNPP   # satellite fire detections: one sensor-year first (needs key, below)
    Rscript R/run_firms_download.R                   # FIRMS, all sensors, 2000-present
+   Rscript R/run_geo_layers.R test                  # land layers: the small ones and one land cover year first
+   Rscript R/run_geo_layers.R                       # land cover, fuels, roads, terrain ... and the 4 km table
    Rscript R/run_raws_download.R 21202 2024 2024    # RAWS: one station-year first (needs FEMS key, below)
    Rscript R/run_raws_download.R                    # RAWS: all stations in the box, full record
    Rscript R/run_raws_download.R nfdrs              # RAWS NFDRS outputs (fuel models V, Y), same stations
    Rscript R/run_synoptic_download.R trial          # Synoptic non-RAWS stations: time and size first (needs token, below)
    Rscript R/run_synoptic_download.R                # Synoptic, all kept stations, full record
    ```
+   **WUI (one manual download).** Download `RDS-2015-0012-4.zip` (4.65 GB) in a browser from
+   <https://www.fs.usda.gov/rds/archive/catalog/RDS-2015-0012-4>, put it in `<raw_dir>/wui/`, then run
+   `Rscript R/run_geo_layers.R wui build`.
+
    **RAWS (FEMS API key).** The FEMS API needs a FEMS account with the API role and a key
    (FEMS > your account > Generate API Key; generating a new key invalidates the old one).
    This repo is public, so the key goes only in `~/.Renviron` on each machine, never in a

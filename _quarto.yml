@@ -31,6 +31,7 @@ website:
           - catalog/rap.qmd
           - catalog/rpms.qmd
           - catalog/modis_ndvi.qmd
+          - catalog/geo_layers.qmd
       - section: "Analyses"
         contents: analyses/*.qmd
       - section: "Project docs"
