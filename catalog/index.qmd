@@ -30,8 +30,9 @@ on_disk <- do.call(rbind, lapply(keys, function(k) {
              newest = if (nrow(f)) format(max(f$mtime), "%Y-%m-%d") else "")
 }))
 tab <- man |> left_join(on_disk, by = "key") |>
-  mutate(page = ifelse(file.exists(here::here("catalog", paste0(key, ".qmd"))),
-                       sprintf("[%s](%s.qmd)", dataset, key), dataset),
+  mutate(file = ifelse(key %in% geo_keys, "geo_layers", key),   # the land layers share one page
+         page = ifelse(file.exists(here::here("catalog", paste0(file, ".qmd"))),
+                       sprintf("[%s](%s.qmd)", dataset, file), dataset),
          on_disk = ifelse(files > 0, sprintf("%s files, %s", format(files, big.mark = ","), size), "none found"),
          across(c(role, period, resolution, status), ~ coalesce(.x, ""))) |>
   select(Dataset = page, Role = role, Period = period, Resolution = resolution,

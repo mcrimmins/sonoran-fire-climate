@@ -39,6 +39,15 @@ default:
     rpms_4km:   { dir: "rpms_4km", in: processed }   # RPMS on the PRISM 4 km grid (convenience copy)
     modis_ndvi: { dir: "modis_ndvi" }    # MODIS 250 m 16-day NDVI, Terra + Aqua (~15 GB); nimbus: Seagate in config_local.yml
     modis_ndvi_4km: { dir: "modis_ndvi_4km", in: processed }   # PRISM 4 km stacks + relative greenness
+    nlcd:       { dir: "nlcd" }          # yearly land cover, 30 m, clipped to the box
+    landfire:   { dir: "landfire" }      # vegetation type and fuel model, 30 m, one version
+    wui:        { dir: "wui" }           # census blocks with WUI class and housing density, 1990-2020
+    roads:      { dir: "roads" }
+    power_lines: { dir: "power_lines" }
+    railroads:  { dir: "railroads" }
+    terrain:    { dir: "terrain" }       # elevation, slope, aspect, 30 m (~4.5 GB)
+    land_ownership: { dir: "land_ownership" }
+    geo_4km:    { dir: "geo_4km", in: processed }   # all of the above per PRISM cell, and at each FPA FOD fire
 
   # Study area polygons (study_area_sf() in R/setup.R).
   # Primary analysis domain (Mike, 2026-12-14): the larger exploratory polygon,
@@ -353,6 +362,7 @@ default:
     good_reliability: [0, 1]
     # Optional land-cover screen: path (absolute, or relative to raw_dir) of a raster where 1 marks
     # pixels to drop, e.g. irrigated cropland, developed land and water. null = no screen.
+    # R/run_geo_layers.R writes one: <processed_dir>/geo_4km/nlcd_exclude_240m.tif
     exclude_mask: null
     # Relative greenness and NDVI anomalies (build_modis_greenness()): reference period, the
     # percentiles used as each cell's "brown" and "green" ends, and the least share of a 4 km cell
@@ -360,6 +370,33 @@ default:
     reference_years: [2003, 2022]   # first full Terra + Aqua year to 20 years on
     rg_percentiles: [0.02, 0.98]
     min_valid_frac: 0.5
+
+  # Land layers (R/run_geo_layers.R): what covers the land, who lives near it and who manages it. Used as published.
+  nlcd:
+    # Lower-48 files of Collection 1.3 (December 2026, which added Hawaii only) are still named C1V2
+    url: "https://www.mrlc.gov/downloads/sciweb1/shared/mrlc/data-bundles/Annual_NLCD_LndCov_{year}_CU_C1V2.zip"
+    start_year: 1985
+    end_year: 2025
+  landfire:
+    version: "LF2025"    # keep to one version: differences between versions are not all real change
+    products: ["FBFM40", "EVT"]
+    url: "https://landfire.gov/data-downloads/CONUS_{version}/{version}_{product}_CONUS.zip"
+  wui:
+    # Downloaded by hand: save it as <datasets: wui>/RDS-2015-0012-4.zip (see R/download_wui.R)
+    page: "https://www.fs.usda.gov/rds/archive/catalog/RDS-2015-0012-4"
+    sha256: "18b6e1688af261abc7a11af72e87ef820fdbbba1a07ebd723408d5af5ac5b17e"
+  roads:
+    url: "https://www2.census.gov/geo/tiger"
+    year: 2026
+  power_lines:           # public copy of the last HIFLD Open release (the government site closed in 2025)
+    url: "https://services2.arcgis.com/FiaPA4ga0iQKduv3/ArcGIS/rest/services/US_Electric_Power_Transmission_Lines/FeatureServer/0"
+  railroads:
+    url: "https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0"
+    not_in_use: ["A", "R", "T", "X", "F"]   # NET codes: abandoned, removed, trail, out of service, ferry
+  terrain:
+    url: "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/USGS_Seamless_DEM_1.vrt"
+  land_ownership:
+    url: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_LimitedScale/MapServer/1"
 
   # Google Earth Engine export of RAP 16-day production on the PRISM 4 km grid
   # (R/export_rap16day_gee.R). project: your Earth Engine Cloud project id, in config_local.yml.

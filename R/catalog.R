@@ -25,6 +25,9 @@ suppressPackageStartupMessages({
 cfg <- load_config()
 theme_set(theme_minimal(base_size = 11))
 
+# Datasets that share the page catalog/geo_layers.qmd
+geo_keys <- c("nlcd", "landfire", "wui", "roads", "power_lines", "railroads", "terrain", "land_ownership", "geo_4km")
+
 # ---- Manifest and files ---------------------------------------------------------
 
 catalog_manifest <- function() {
