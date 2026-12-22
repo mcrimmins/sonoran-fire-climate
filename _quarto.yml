@@ -35,6 +35,7 @@ website:
               - catalog/urma.qmd
               - catalog/era5.qmd
               - catalog/raws.qmd
+              - catalog/synoptic.qmd
               - catalog/lightning.qmd
           - section: "Vegetation and fuels"
             contents:
