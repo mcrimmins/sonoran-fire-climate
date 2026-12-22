@@ -30,7 +30,15 @@ catalog_header(ds)
 #| echo: false
 catalog_manifest() |> filter(key %in% setdiff(geo_keys, "geo_4km")) |> rowwise() |>
   mutate(on_disk = { f <- ds_files(key); f <- f[!grepl("(^|/)tmp/", f$rel), ]; if (nrow(f)) fmt_size(f$size) else "none found" }) |> ungroup() |>
-  transmute(Layer = dataset, Version = version, Period = period, `On disk` = on_disk, `Known limitations` = known_limitations) |> knitr::kable()
+  transmute(Layer = dataset, Version = version, Period = period, `On disk` = on_disk) |> knitr::kable()
+```
+
+## Cautions by layer
+
+```{r}
+#| label: layer-cautions
+#| echo: false
+cautions_table(catalog_cautions(setdiff(geo_keys, "geo_4km")), dataset = TRUE)
 ```
 
 ```{r}

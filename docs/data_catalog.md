@@ -21,6 +21,24 @@ Download scripts and catalog pages both find data with `data_path("<key>")` (in 
 
 Every catalog map outlines the exploratory polygon (primary domain, solid black) and the official project boundary below 4000 ft (dashed orange) and below 3000 ft (dotted blue), and each page has a "By boundary" summary. The official layers come from `R/download_study_boundaries.R` (`get_study_boundaries()`); a boundary whose file isn't on the machine is left out, and every page shows a "Boundary files missing" warning naming it. The exploratory polygon (`Sonoran_Fire_Study_Area.gpkg`) is not downloaded by any script: copy it into the `datasets: study_area` folder on each machine. Helpers: `catalog_boundaries()`, `boundary_layers()`, `in_boundaries()`, `region_table()`, `plot_region_series()` in `R/catalog.R`.
 
+## Cautions
+
+What to watch out for in each dataset is kept in `docs/data_cautions.csv`, one row per caution. Each dataset's page shows its own rows, and [Cautions for every dataset](../catalog/cautions.qmd) shows them all, with the open ones first. When a check or an analysis turns up something new, add a row.
+
+| Column | Meaning |
+|---|---|
+| `key` | The dataset's key in `docs/data_manifest.csv` |
+| `topic` | One to three words, such as gaps or trends |
+| `caution` | What is wrong or easy to misread, in plain words |
+| `what_to_do` | How to use the data given that. Start with "Handled:" if our scripts already deal with it, or "Open:" if someone still has to |
+| `basis` | `provider` = documented by the data provider or in a published paper; `found` = seen in our own checks or processing; `assumed` = our judgement, not verified |
+| `source` | Link to the provider's page, or the script, check or pull request |
+| `noted` | Date it was written down (YYYY-MM-DD) |
+
+When an assumption is tested, change its `basis` and `source`. The `known_limitations` column of the manifest is only a one-line summary, shown when a dataset has no rows here yet.
+
+The file is public: describe problems, never include raw values from data under restricted terms (Synoptic).
+
 ## Missing data
 
 A page whose files aren't on the rendering machine shows a "Not available yet" note instead of failing, so the site still builds while downloads (e.g. ERA5) are running.
@@ -49,7 +67,8 @@ The repository and the site are public. Pages show summaries only, and paths rel
 
 1. Add a key and folder to `config.yml` under `datasets:` and have its download script use `data_path("<key>")`.
 2. Add a row to `docs/data_manifest.csv` with the same `key` (several rows may share a key).
-3. Copy `catalog/_template.qmd` to `catalog/<key>.qmd`, fill in the checks, tables and maps, and add it to the "Data catalog" list in `_quarto.yml`.
-4. Run `tools/publish_site.sh` on nimbus.
+3. Add its cautions to `docs/data_cautions.csv` (see [Cautions](#cautions)).
+4. Copy `catalog/_template.qmd` to `catalog/<key>.qmd`, fill in the checks, tables and maps, and add it to the "Data catalog" list in `_quarto.yml`.
+5. Run `tools/publish_site.sh` on nimbus.
 
 Helpers in `R/catalog.R`: `catalog_dataset()`, `catalog_header()`, `catalog_exit_if_missing()`, `catalog_cache()`, `map_raster()`, `base_layers()`, `in_study_area()`, and for daily gridded yearly files `grid_inventory()`, `summarise_grid_var()`, `grid_checks()`, `grid_climatology()`.

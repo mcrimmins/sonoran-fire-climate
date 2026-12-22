@@ -3,7 +3,7 @@
 #
 # Every page follows the same pattern:
 #   ds <- catalog_dataset("prism")        # manifest row + folder + files found on this machine
-#   catalog_header(ds)                    # (results: asis) description, status, limitations
+#   catalog_header(ds)                    # (results: asis) description, status, cautions
 #   catalog_exit_if_missing(ds)           # page ends here, with a note, if the data aren't here
 #   ... checks, tables, maps ...
 #
@@ -33,6 +33,35 @@ geo_keys <- c("nlcd", "landfire", "wui", "roads", "power_lines", "railroads", "t
 catalog_manifest <- function() {
   utils::read.csv(here::here("docs/data_manifest.csv"), stringsAsFactors = FALSE,
                   check.names = FALSE, na.strings = "")
+}
+
+# Cautions for every dataset, one row each (docs/data_cautions.csv; columns in docs/data_catalog.md).
+# keys = dataset keys to keep, in that order (default: all, in manifest order).
+caution_basis <- c(provider = "Provider", found = "Our checks", assumed = "Assumed")
+catalog_cautions <- function(keys = NULL) {
+  x <- utils::read.csv(here::here("docs/data_cautions.csv"), stringsAsFactors = FALSE,
+                       na.strings = "", encoding = "UTF-8")
+  bad <- setdiff(x$basis, names(caution_basis))
+  if (length(bad)) stop("docs/data_cautions.csv: basis must be provider, found or assumed, not ", paste(bad, collapse = ", "))
+  if (is.null(keys)) keys <- unique(c(catalog_manifest()$key, x$key))
+  x <- x[x$key %in% keys, , drop = FALSE]
+  x[order(match(x$key, keys)), , drop = FALSE]
+}
+
+# Cautions as a table for a page (knitr::kable). dataset = TRUE adds a column with the dataset's name.
+cautions_table <- function(x, dataset = FALSE) {
+  man <- catalog_manifest()
+  url <- grepl("^https?://", x$source)
+  out <- data.frame(Dataset = man$dataset[match(x$key, man$key)], Topic = x$topic, Caution = x$caution,
+                    `What to do` = x$what_to_do, Basis = unname(caution_basis[x$basis]),
+                    Source = ifelse(url, sub("^(\\S+)(.*)$", "[link](\\1)\\2", x$source), x$source),
+                    check.names = FALSE)
+  # several manifest rows can share a key (RAP, RPMS, ERA5, RAWS): show the key's short name for those
+  many <- x$key %in% man$key[duplicated(man$key)]
+  out$Dataset[many] <- toupper(x$key[many])
+  out$Dataset <- ifelse(is.na(out$Dataset), x$key, out$Dataset)   # not in the manifest yet
+  if (!dataset) out$Dataset <- NULL
+  knitr::kable(out, row.names = FALSE)
 }
 
 # Files of one dataset on this machine. pattern = regex on file names; sub = subfolder.
@@ -89,13 +118,15 @@ catalog_header <- function(ds) {
   if (nrow(rows) == 0) rows <- data.frame(dataset = ds$key)
   g <- function(r, col) if (col %in% names(r) && !is.na(r[[col]][1]) && nzchar(r[[col]][1])) r[[col]][1] else "–"
   cell <- function(x) gsub("\\|", "/", x)
+  cautions <- catalog_cautions(ds$key)
   for (i in seq_len(nrow(rows))) {
     r <- rows[i, , drop = FALSE]
     if (nrow(rows) > 1) cat("**", g(r, "dataset"), "**\n\n", sep = "")
     cat("| | |\n|---|---|\n")
     info <- c(Role = g(r, "role"), Source = g(r, "source_url"), Version = g(r, "version"),
               Period = g(r, "period"), Resolution = g(r, "resolution"), Status = g(r, "status"),
-              `Known limitations` = g(r, "known_limitations"))
+              # one-line summary, only until the dataset has rows in docs/data_cautions.csv
+              if (nrow(cautions) == 0) c(`Known limitations` = g(r, "known_limitations")))
     for (n in names(info)) cat("| **", n, "** | ", cell(info[[n]]), " |\n", sep = "")
     cat("\n")
   }
@@ -105,6 +136,12 @@ catalog_header <- function(ds) {
         "; newest file ", format(max(ds$files$mtime), "%Y-%m-%d"), ".", sep = "")
   }
   cat("\n\n")
+  if (nrow(cautions) > 0) {
+    cat("## Cautions\n\n")
+    cat(cautions_table(cautions), sep = "\n")
+    cat("\n\n*Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own ",
+        "checks or processing; Assumed = our judgement, not verified. [All datasets](cautions.qmd)*\n\n", sep = "")
+  }
   boundary_notice()
   if (!ds$available) {
     cat("::: {.callout-warning}\n## Not available yet\n\nNo files were found for this dataset on the ",
