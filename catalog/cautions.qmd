@@ -1,0 +1,55 @@
+---
+title: "Cautions for every dataset"
+---
+
+What to watch out for in each dataset, and what we do about it. The list is kept in `docs/data_cautions.csv`; how to add to it is in [Data catalog: how it works](../docs/data_catalog.md#cautions).
+
+**Basis** says where a caution comes from:
+
+- **Provider**: documented by the data provider or in a published paper.
+- **Our checks**: seen in our own checks or processing.
+- **Assumed**: our judgement, not verified. Treat these as things to test.
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+x <- catalog_cautions()
+open <- grepl("^Open:", x$what_to_do)
+```
+
+## Still open
+
+These need someone to check, decide or build something before the data are used that way.
+
+```{r}
+#| label: open
+#| echo: false
+cautions_table(x[open, ], dataset = TRUE)
+```
+
+## Assumed, not verified
+
+```{r}
+#| label: assumed
+#| echo: false
+cautions_table(x[x$basis == "assumed" & !open, ], dataset = TRUE)
+```
+
+## All cautions by dataset
+
+```{r}
+#| label: all
+#| echo: false
+#| results: asis
+man <- catalog_manifest()
+for (k in unique(x$key)) {
+  d <- man$dataset[man$key == k]
+  if (length(d) == 0) d <- k
+  page <- if (k %in% geo_keys) "geo_layers" else k
+  name <- if (length(d) == 1) d else sprintf("%s (%s)", toupper(k), paste(d, collapse = "; "))
+  if (file.exists(here::here("catalog", paste0(page, ".qmd")))) name <- sprintf("[%s](%s.qmd)", name, page)
+  cat("\n\n### ", name, "\n\n", sep = "")
+  cat(cautions_table(x[x$key == k, ]), sep = "\n")
+}
+```
