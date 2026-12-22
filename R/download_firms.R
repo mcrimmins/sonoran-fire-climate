@@ -237,8 +237,10 @@ get_firms <- function(years = NULL, sensors = NULL, overwrite = FALSE) {
     firms_log(s, ": ", paste(sprintf("%s %s to %s", sub(".*_", "", a$data_id), a$min_date, a$max_date), collapse = "; "))
     have <- seq(as.integer(format(min(a$min_date), "%Y")), as.integer(format(max(a$max_date), "%Y")))
     for (y in if (is.null(years)) have else intersect(years, have)) {
-      # A failed year is logged and the rest still run; a rejected request (bad key) stops everything
-      tryCatch(get_firms_year(s, y, avail, overwrite), firms_rejected = function(e) stop(e), error = function(e) {
+      # A failed year is logged and the rest still run; a rejected request (bad key) stops everything.
+      # Checked inside the one handler: a stop() from a second handler would be caught by this one.
+      tryCatch(get_firms_year(s, y, avail, overwrite), error = function(e) {
+        if (inherits(e, "firms_rejected")) stop(e)
         failed <<- c(failed, paste(s, y)); firms_log("  ", s, " ", y, " FAILED: ", conditionMessage(e)) })
     }
   }
