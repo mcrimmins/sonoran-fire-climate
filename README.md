@@ -26,6 +26,7 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    source("R/download_fpa_fod.R"); fod <- get_fpa_fod()
    source("R/download_ics209.R"); get_ics209(); build_ics209()      # incident status reports, 1999-2020
    source("R/download_mtbs.R"); get_mtbs(); build_mtbs_fires()      # MTBS large fires, linked to FOD
+   source("R/download_fired.R"); get_fired(); check_fired_mtbs()    # daily growth of large fires (save the zip first, below)
    source("R/download_prism_daily.R"); get_prism_year("ppt", 2024)   # test one year first
    source("R/download_gridmet_daily.R"); get_gridmet_year("erc", 2024)
    ```
@@ -46,6 +47,9 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_synoptic_download.R trial          # Synoptic non-RAWS stations: time and size first (needs token, below)
    Rscript R/run_synoptic_download.R                # Synoptic, all kept stations, full record
    ```
+   **FIRED (one manual download).** Save `fired_conus-ak_nov2001-march2021.zip` (240 MB, the first file) from
+   <https://scholar.colorado.edu/concern/datasets/d504rm74m> into `<raw_dir>/fired/`, then run the line above.
+
    **WUI (one manual download).** Download `RDS-2015-0012-4.zip` (4.65 GB) in a browser from
    <https://www.fs.usda.gov/rds/archive/catalog/RDS-2015-0012-4>, put it in `<raw_dir>/wui/`, then run
    `Rscript R/run_geo_layers.R wui build`.
