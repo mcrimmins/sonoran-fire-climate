@@ -19,7 +19,7 @@
 # - Crews and aircraft, 2014 on. The published totals average each resource type over the agencies
 #   that sent it instead of adding the agencies up, so they are too low (Bighorn Fire 2020: peak 380
 #   published, 1,196 in the original table). Totals here are sums from the original table.
-#   Reports up to 2013 are right as published.
+#   Reports up to 2013 use another form and are kept as published (2011 checked: 99.5% match).
 # - Zero personnel means the resources section was left empty, so it becomes NA. Aircraft are NA
 #   only when that section is empty; otherwise 0 means none.
 # - Locations. 1999-2001 fires often have the latitude repeated as the longitude. Those, missing
