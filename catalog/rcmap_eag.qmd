@@ -1,0 +1,162 @@
+---
+title: "Weekly green and cured grass cover, and invasive annual grass (RCMAP-EAG)"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+week_pattern <- "^rcmap_(.+)_([0-9]{4})_w([0-9]{2})\\.tif$"
+ds <- catalog_dataset("rcmap_eag", pattern = week_pattern)
+comps <- unlist(cfg$rcmap_eag$components)
+labels <- c(`green-herbaceous` = "Green", `senesced-herbaceous` = "Cured (senesced)", `total-herbaceous` = "Total grass and forb",
+            `total-eag` = "Exotic annual grass")
+f4 <- ds_files("rcmap_eag_4km", pattern = "^rcmap_.+_4km_[0-9]{4}\\.tif$", recursive = FALSE)
+f4$component <- sub("^rcmap_(.+)_4km_[0-9]{4}\\.tif$", "\\1", f4$rel)
+f4$year <- as.integer(sub(".*_4km_([0-9]{4})\\.tif$", "\\1", f4$rel))
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+Weekly USGS maps of how much of each 30 m pixel is covered by grasses and forbs that are still green, and by those that have already cured, plus the cover of exotic annual grasses. This is the most direct curing record we have. `R/download_rcmap_eag.R` reads it from the USGS map server and we use it as published.
+
+| Component | What it is |
+|---|---|
+| `green-herbaceous` | Grasses, forbs and cacti that were green in the week (% of the pixel) |
+| `senesced-herbaceous` | Those that had been green earlier in the same year and no longer were |
+| `total-eag` | Exotic annual grasses: 11 bromes, including red brome and cheatgrass, plus medusahead and ventenata |
+
+Total grass and forb cover is green plus senesced at every pixel, so it isn't downloaded. The 4 km files include it.
+
+## How to read it
+
+- **Share cured** = senesced / (green + senesced). It is the simplest curing measure from these maps.
+- **Every year starts at zero.** Senesced cover counts only plants that were green earlier in the same year. Dead grass left from last year isn't in it, so it isn't total dry fuel.
+- **March to September only.** Weeks 10–38 run from about March 5 to September 23. Monsoon grass that cures in October and November is missed.
+- **Use the image dates.** Weeks count from January 1. The server labels each one with a Monday that can be up to 6 days later. `weeks.csv` has the real dates.
+- **Farmland, towns and water are left out**, so central Phoenix, Tucson and the irrigated valleys are blank.
+- **Buffelgrass and Schismus aren't counted as exotic annual grass.** Red brome is counted but not shown on its own.
+- **Error is large next to desert cover.** USGS reports typical errors (RMSE) of 12.7 percentage points for total herbaceous and 8.5 for exotic annual grass, over all its test sites. Compare a place with its own other years, and prefer area averages to single pixels.
+- **Eleven years** is short for statistics. MODIS NDVI goes back to 2000; this record is best for checking what MODIS says about curing.
+
+## Related: timing of annual grass growth
+
+USGS also maps the week the exotic annual grass season starts, peaks and ends each year, 2017–2025 ([doi:10.5066/P14BDGFR](https://doi.org/10.5066/P14BDGFR)). Only about 46% of the study area was mapped in 2025, least in the west. The files have to be downloaded by hand; `R/clip_eag_phenology.R` then clips them. See `eag_phenology` in [Cautions for every dataset](cautions.qmd).
+
+## Coverage
+
+```{r}
+#| label: coverage
+d <- ds$files |> mutate(component = sub(week_pattern, "\\1", basename(path)), year = as.integer(sub(week_pattern, "\\2", basename(path))))
+d |> group_by(year, component) |> summarise(weeks = n(), .groups = "drop") |>
+  tidyr::pivot_wider(names_from = component, values_from = weeks, values_fill = 0) |>
+  knitr::kable(caption = "Weeks on disk per year (a full year has 29)")
+```
+
+```{r}
+#| label: stop-if-no-4km
+#| results: asis
+#| echo: false
+if (!nrow(f4)) { note("Checks and maps need the 4 km files: run `Rscript R/run_rcmap_eag_download.R 4km`."); knitr::knit_exit() }
+```
+
+## Sanity checks
+
+```{r}
+#| label: read
+#| include: false
+frac <- terra::rast(data_path("rcmap_eag_4km", "rcmap_mapped_frac_4km.tif"))
+keep <- frac >= 0.5
+weekly <- catalog_cache("rcmap_weekly", c(f4$path, boundary_files()), {
+  b <- catalog_boundaries()
+  if (!length(b)) b <- list(`Download box` = sf::st_transform(bbox_sf(), 5070))
+  zones <- lapply(b, function(a) terra::vect(sf::st_transform(sf::st_sf(geometry = a), terra::crs(frac))))
+  do.call(rbind, lapply(seq_len(nrow(f4)), function(i) {
+    r <- terra::mask(terra::rast(f4$path[i]), keep, maskvalues = c(0, NA))
+    rng <- terra::global(r, c("min", "max"), na.rm = TRUE)
+    do.call(rbind, lapply(names(zones), function(z) data.frame(
+      component = f4$component[i], year = f4$year[i], week = as.integer(sub("w", "", names(r))), boundary = z,
+      min = rng$min, max = rng$max, cover = unlist(terra::extract(r, zones[[z]], fun = mean, na.rm = TRUE, ID = FALSE)[1, ]))))
+  }))
+})
+weekly$start <- as.Date(paste0(weekly$year, "-01-01")) + 7 * (weekly$week - 1)
+wide <- weekly |> select(component, year, week, start, boundary, cover) |>
+  tidyr::pivot_wider(names_from = component, values_from = cover)
+first <- names(catalog_boundaries())[1]
+if (is.null(first) || is.na(first)) first <- "Download box"
+```
+
+```{r}
+#| label: checks
+tot <- wide[!is.na(wide$`total-herbaceous`), ] |> arrange(boundary, year, week) |> group_by(boundary, year) |>
+  mutate(step = `total-herbaceous` - lag(`total-herbaceous`)) |> ungroup()
+data.frame(
+  Check = c("4 km cells outside 0–100 %", "Weeks where exotic annual grass exceeds total cover (area means)",
+            "Weeks where total cover falls within a year (it should only grow)"),
+  Result = c(sum(weekly$min < 0 | weekly$max > 100), sum(wide$`total-eag` > wide$`total-herbaceous`, na.rm = TRUE),
+             sum(tot$step < -0.01, na.rm = TRUE))) |> knitr::kable()
+```
+
+## The season, week by week
+
+```{r}
+#| label: season
+#| fig-height: 4.5
+s <- weekly |> filter(boundary == first, component %in% c("green-herbaceous", "senesced-herbaceous", "total-eag")) |>
+  mutate(day = as.Date("2023-01-01") + 7 * (week - 1), component = labels[component])
+ggplot(s, aes(day, cover, group = year)) + geom_line(aes(colour = year == max(year)), linewidth = 0.4) +
+  facet_wrap(~component) + scale_x_date(date_labels = "%b") +
+  scale_colour_manual(values = c(`FALSE` = "grey65", `TRUE` = "#D55E00"), labels = c(`FALSE` = "earlier years", `TRUE` = max(s$year)), name = NULL) +
+  labs(x = NULL, y = "Mean cover (%)", title = paste0("Weekly cover, one line per year (", first, ")")) + theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: cured
+#| fig-height: 4.5
+wide$cured <- 100 * wide$`senesced-herbaceous` / (wide$`green-herbaceous` + wide$`senesced-herbaceous`)
+wide |> filter(!is.na(cured)) |> group_by(boundary, week) |>
+  summarise(lo = min(cured), hi = max(cured), mid = median(cured), .groups = "drop") |>
+  mutate(day = as.Date("2023-01-01") + 7 * (week - 1)) |>
+  ggplot(aes(day, mid)) + geom_ribbon(aes(ymin = lo, ymax = hi), fill = "grey85") + geom_line() + facet_wrap(~boundary) +
+  scale_x_date(date_labels = "%b") + scale_y_continuous(limits = c(0, 100)) +
+  labs(x = NULL, y = "Share cured (%)", title = "Share of the year's grass and forb cover that has cured",
+       subtitle = "Line: median year. Band: lowest to highest year.")
+```
+
+## Maps
+
+```{r}
+#| label: maps
+#| results: asis
+#| fig-height: 5
+# Mean over the years on disk of one week, cells at least half mapped
+week_mean <- function(component, band) {
+  p <- f4$path[f4$component == component]
+  p <- p[vapply(p, function(f) band %in% names(terra::rast(f)), TRUE)]
+  if (!length(p)) return(NULL)
+  r <- terra::rast(lapply(p, function(f) terra::rast(f)[[band]]))
+  terra::mask(terra::app(r, "mean", na.rm = TRUE), keep, maskvalues = c(0, NA))
+}
+g <- week_mean("green-herbaceous", "w24"); s24 <- week_mean("senesced-herbaceous", "w24")
+if (!is.null(g) && !is.null(s24)) {
+  print(map_raster(g + s24, "Grass and forb cover by mid-June, mean of years on disk", "% cover"))
+  # the share means little where there is almost no grass
+  print(map_raster(terra::ifel(g + s24 >= 5, 100 * s24 / (g + s24), NA), "Share cured by mid-June (cells with at least 5% cover)", "% cured", palette = "cividis"))
+}
+e <- week_mean("total-eag", "w38")
+if (!is.null(e)) print(map_raster(e, "Exotic annual grass cover for the year (week 38), mean of years on disk", "% cover"))
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

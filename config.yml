@@ -42,6 +42,9 @@ default:
     rpms_4km:   { dir: "rpms_4km", in: processed }   # RPMS on the PRISM 4 km grid (convenience copy)
     modis_ndvi: { dir: "modis_ndvi" }    # MODIS 250 m 16-day NDVI, Terra + Aqua (~15 GB); nimbus: Seagate in config_local.yml
     modis_ndvi_4km: { dir: "modis_ndvi_4km", in: processed }   # PRISM 4 km stacks + relative greenness
+    rcmap_eag:  { dir: "rcmap_eag" }     # weekly green, senesced and exotic annual grass cover, 30 m (~45 GB); nimbus: Seagate in config_local.yml
+    rcmap_eag_4km: { dir: "rcmap_eag_4km", in: processed }   # the same on the PRISM 4 km grid
+    eag_phenology: { dir: "eag_phenology" }   # start, peak and end of the exotic annual grass season, 30 m; zips saved by hand (54 GB), nimbus: Seagate
     nlcd:       { dir: "nlcd" }          # yearly land cover, 30 m, clipped to the box
     landfire:   { dir: "landfire" }      # vegetation type and fuel model, 30 m, one version
     wui:        { dir: "wui" }           # census blocks with WUI class and housing density, 1990-2020
@@ -389,6 +392,21 @@ default:
     reference_years: [2003, 2022]   # first full Terra + Aqua year to 20 years on
     rg_percentiles: [0.02, 0.98]
     min_valid_frac: 0.5
+
+  # USGS RCMAP weekly herbaceous and exotic annual grass cover, 30 m, weeks 10-38, 2016 on
+  # (R/download_rcmap_eag.R), from the MRLC map server (public, no login). Used as published.
+  rcmap_eag:
+    server: "https://www.mrlc.gov/geoserver"
+    # Total herbaceous is green + senesced, so it is not downloaded. Also on the server: cheatgrass,
+    # fieldbrome, medusahead, sandberg.
+    components: ["green-herbaceous", "senesced-herbaceous", "total-eag"]
+    buffer_km: 5             # around the exploratory polygon
+    tile_pixels: 4096        # side of the blocks each week is read in
+    timeout_seconds: 45      # per block (normally 2-5 s; now and then the server never answers)
+    pause_seconds: 1         # between blocks: it is a shared public server
+    retries: 6
+    retry_wait_seconds: 20   # 20, 40, 60 ... s after a failed request
+    max_failures: 3          # stop after this many failed weeks in a row (server down)
 
   # Land layers (R/run_geo_layers.R): what covers the land, who lives near it and who manages it. Used as published.
   nlcd:

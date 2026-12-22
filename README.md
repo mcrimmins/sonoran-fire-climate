@@ -41,6 +41,9 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_lightning_download.R               # lightning, 1987-present (minutes, ~500 MB)
    Rscript R/run_firms_download.R 2024 2024 VIIRS_SNPP   # satellite fire detections: one sensor-year first (needs key, below)
    Rscript R/run_firms_download.R                   # FIRMS, all sensors, 2000-present
+   Rscript R/run_rcmap_eag_download.R test         # weekly green, cured and invasive annual grass cover: 3 weeks first
+   Rscript R/run_rcmap_eag_download.R              # the same, every week 2016-present (~45 GB), then the 4 km copy
+   Rscript R/clip_eag_phenology.R                  # timing of annual grass growth: save the yearly zips by hand first (see the script)
    Rscript R/run_geo_layers.R test                  # land layers: the small ones and one land cover year first
    Rscript R/run_geo_layers.R                       # land cover, fuels, roads, terrain ... and the 4 km table
    Rscript R/run_raws_download.R 21202 2024 2024    # RAWS: one station-year first (needs FEMS key, below)
