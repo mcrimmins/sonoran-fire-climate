@@ -11,31 +11,41 @@ website:
   title: "Sonoran fire–climate lab book"
   sidebar:
     style: docked
+    collapse-level: 3   # keep the datasets under each catalog theme visible
     contents:
       - index.qmd
       - section: "Data catalog"
         href: catalog/index.qmd
         contents:
-          # One page per dataset; add a line here when you add a page (see docs/data_catalog.md)
+          # One page per dataset, grouped by the themes in docs/data_themes.csv; add a line under its
+          # theme when you add a page (see docs/data_catalog.md)
           - catalog/cautions.qmd
-          - catalog/study_area.qmd
-          - catalog/fpa_fod.qmd
-          - catalog/ics209.qmd
-          - catalog/mtbs.qmd
-          - catalog/fired.qmd
-          - catalog/firms.qmd
-          - catalog/prism.qmd
-          - catalog/prism_monthly.qmd
-          - catalog/gridmet.qmd
-          - catalog/lightning.qmd
-          - catalog/raws.qmd
-          - catalog/urma.qmd
-          - catalog/era5.qmd
-          - catalog/rap.qmd
-          - catalog/rpms.qmd
-          - catalog/modis_ndvi.qmd
-          - catalog/rcmap_eag.qmd
-          - catalog/geo_layers.qmd
+          - section: "Fire"
+            contents:
+              - catalog/fpa_fod.qmd
+              - catalog/ics209.qmd
+              - catalog/mtbs.qmd
+              - catalog/fired.qmd
+              - catalog/firms.qmd
+          - section: "Weather and climate"
+            contents:
+              - catalog/prism.qmd
+              - catalog/prism_monthly.qmd
+              - catalog/gridmet.qmd
+              - catalog/urma.qmd
+              - catalog/era5.qmd
+              - catalog/raws.qmd
+              - catalog/lightning.qmd
+          - section: "Vegetation and fuels"
+            contents:
+              - catalog/rap.qmd
+              - catalog/rpms.qmd
+              - catalog/modis_ndvi.qmd
+              - catalog/rcmap_eag.qmd
+          - section: "Study area, land and infrastructure"
+            contents:
+              - catalog/study_area.qmd
+              - catalog/geo_layers.qmd
       - section: "Analyses"
         contents: analyses/*.qmd
       - section: "Project docs"

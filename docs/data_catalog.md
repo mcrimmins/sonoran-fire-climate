@@ -67,8 +67,9 @@ The repository and the site are public. Pages show summaries only, and paths rel
 
 1. Add a key and folder to `config.yml` under `datasets:` and have its download script use `data_path("<key>")`.
 2. Add a row to `docs/data_manifest.csv` with the same `key` (several rows may share a key).
-3. Add its cautions to `docs/data_cautions.csv` (see [Cautions](#cautions)).
-4. Copy `catalog/_template.qmd` to `catalog/<key>.qmd`, fill in the checks, tables and maps, and add it to the "Data catalog" list in `_quarto.yml`.
-5. Run `tools/publish_site.sh` on nimbus.
+3. Add a row to `docs/data_themes.csv` with its theme and `key`. This groups the overview page; themes and datasets appear in the order of the file, and a dataset left out shows up under "Not grouped yet".
+4. Add its cautions to `docs/data_cautions.csv` (see [Cautions](#cautions)).
+5. Copy `catalog/_template.qmd` to `catalog/<key>.qmd`, fill in the checks, tables and maps, and add it to the "Data catalog" list in `_quarto.yml`, under the same theme.
+6. Run `tools/publish_site.sh` on nimbus.
 
 Helpers in `R/catalog.R`: `catalog_dataset()`, `catalog_header()`, `catalog_exit_if_missing()`, `catalog_cache()`, `map_raster()`, `base_layers()`, `in_study_area()`, and for daily gridded yearly files `grid_inventory()`, `summarise_grid_var()`, `grid_checks()`, `grid_climatology()`.

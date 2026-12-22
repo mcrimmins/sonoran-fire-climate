@@ -1,0 +1,30 @@
+theme,key
+Fire,fpa_fod
+Fire,ics209
+Fire,mtbs
+Fire,fired
+Fire,firms
+Weather and climate,prism
+Weather and climate,prism_monthly
+Weather and climate,gridmet
+Weather and climate,drought
+Weather and climate,urma
+Weather and climate,era5
+Weather and climate,raws
+Weather and climate,synoptic
+Weather and climate,lightning
+Vegetation and fuels,rap
+Vegetation and fuels,rpms
+Vegetation and fuels,modis_ndvi
+Vegetation and fuels,rcmap_eag
+Vegetation and fuels,eag_phenology
+Vegetation and fuels,landfire
+"Study area, land and infrastructure",study_area
+"Study area, land and infrastructure",nlcd
+"Study area, land and infrastructure",terrain
+"Study area, land and infrastructure",land_ownership
+"Study area, land and infrastructure",wui
+"Study area, land and infrastructure",roads
+"Study area, land and infrastructure",power_lines
+"Study area, land and infrastructure",railroads
+"Study area, land and infrastructure",geo_4km
