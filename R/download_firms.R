@@ -15,6 +15,8 @@
 #   VIIRS_SNPP    2012-01-20  about 1:30 am/pm, 375 m. Ended 2026-11-02.
 #   VIIRS_NOAA20  2018-04-01  same orbit, about 50 minutes from S-NPP.
 #   VIIRS_NOAA21  2023-03-01 or later (whatever FIRMS lists)  same orbit.
+# Overpass times above are nominal solar times. In the 2021 data for our box, detections fall at 1-4 am and
+# 12-3 pm MST (S-NPP, NOAA-20, Aqua) and at 10 am-1 pm and 9 pm-midnight MST (Terra).
 # Science-quality data (source SP) are used where FIRMS has them; later dates come from the
 # near-real-time feed (NRT) and are replaced on a later run, about 5 months on.
 #
@@ -28,7 +30,8 @@
 # What a detection is: the centre of a pixel that held something hot at the overpass, not a fire
 # perimeter or a burned area. Fires that are small, short, under cloud or active between overpasses are
 # missed. Column type (SP only): 0 vegetation fire, 1 volcano, 2 other static land source (smelters,
-# industry), 3 offshore. Nothing is dropped here; read_firms() filters.
+# industry), 3 offshore. Farm burning counts as type 0 (Imperial, Yuma and Gila valleys stand out).
+# Nothing is dropped here; read_firms() filters.
 #
 # Resumable: pieces on disk are never fetched again, and a year's table is rebuilt only when it has
 # newer pieces. gsi-pheno-regions step 62 names its pieces the same way over the same box, so
