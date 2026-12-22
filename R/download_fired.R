@@ -32,10 +32,13 @@
 # Before the first run, save fired_conus-ak_nov2001-march2021.zip (240 MB, the first file on the data
 # page) into the datasets: fired folder. CU Scholar refuses downloads from scripts.
 #
+# Check on the real files (2026-12-22): 97 of 117 MTBS wildfires in the study area found; for those, 65%
+# start within a day of the MTBS date, 92% within 3 days. Moving the dates a year either way matches 3-9% by chance.
+#
 # Usage (needs mtbs_fires.gpkg from R/download_mtbs.R for the check):
 #   source("R/download_fired.R")
 #   get_fired()
-#   check_fired_mtbs()
+#   check_fired_mtbs()   # about 3 minutes
 
 source(here::here("R/setup.R"))
 suppressPackageStartupMessages({
@@ -191,7 +194,7 @@ fired_check_summary <- function(fires) {
   fires$size_ac <- cut(fires$mtbs_acres, c(0, 1000, 5000, 10000, 50000, Inf), labels = lv)
   med <- function(x) if (all(is.na(x))) NA_real_ else stats::median(x, na.rm = TRUE)
   fires |> group_by(size_ac) |>
-    summarise(fires = n(), found = sum(found), pct_found = round(100 * mean(found)),
+    summarise(fires = n(), pct_found = round(100 * mean(found)), found = sum(found),
               median_pct_mapped = round(100 * med(share_mapped)),
               median_start_diff_days = med(start_diff_days),
               pct_start_within_3_days = round(100 * mean(abs(start_diff_days) <= 3, na.rm = TRUE)),
