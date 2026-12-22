@@ -46,9 +46,9 @@ man <- catalog_manifest()
 for (k in unique(x$key)) {
   d <- man$dataset[man$key == k]
   if (length(d) == 0) d <- k
-  page <- if (k %in% geo_keys) "geo_layers" else k
+  page <- catalog_page(k)
   name <- if (length(d) == 1) d else sprintf("%s (%s)", toupper(k), paste(d, collapse = "; "))
-  if (file.exists(here::here("catalog", paste0(page, ".qmd")))) name <- sprintf("[%s](%s.qmd)", name, page)
+  if (!is.na(page)) name <- sprintf("[%s](%s.qmd)", name, page)
   cat("\n\n### ", name, "\n\n", sep = "")
   cat(cautions_table(x[x$key == k, ]), sep = "\n")
 }

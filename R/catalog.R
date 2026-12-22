@@ -35,6 +35,26 @@ catalog_manifest <- function() {
                   check.names = FALSE, na.strings = "")
 }
 
+# Theme of each dataset (docs/data_themes.csv: theme, key). Themes and the datasets in them are shown
+# in file order; a dataset missing from the file goes last, under "Not grouped yet".
+catalog_themes <- function() {
+  x <- utils::read.csv(here::here("docs/data_themes.csv"), stringsAsFactors = FALSE)
+  dup <- unique(x$key[duplicated(x$key)])
+  if (length(dup)) stop("docs/data_themes.csv: listed more than once: ", paste(dup, collapse = ", "))
+  keys <- unique(catalog_manifest()$key)
+  unknown <- setdiff(x$key, keys)
+  if (length(unknown)) warning("docs/data_themes.csv: no row in docs/data_manifest.csv for ", paste(unknown, collapse = ", "))
+  rest <- setdiff(keys, x$key)
+  if (length(rest)) x <- rbind(x, data.frame(theme = "Not grouped yet", key = rest))
+  x[x$key %in% keys, , drop = FALSE]
+}
+
+# Catalog page (file name without .qmd) that describes a dataset; NA if it has no page yet.
+catalog_page <- function(key) {
+  page <- ifelse(key %in% geo_keys, "geo_layers", ifelse(key == "eag_phenology", "rcmap_eag", key))
+  ifelse(file.exists(here::here("catalog", paste0(page, ".qmd"))), page, NA_character_)
+}
+
 # Cautions for every dataset, one row each (docs/data_cautions.csv; columns in docs/data_catalog.md).
 # keys = dataset keys to keep, in that order (default: all, in manifest order).
 caution_basis <- c(provider = "Provider", found = "Our checks", assumed = "Assumed")
