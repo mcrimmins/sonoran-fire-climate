@@ -1,0 +1,102 @@
+---
+title: "FIRED daily fire growth"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/download_fired.R"))
+ds <- catalog_dataset("fired", pattern = "\\.(gpkg|zip)$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+FIRED groups MODIS burned-area pixels (about 500 m, or 53 acres) into fire events, with one polygon per event and day burned. We use it for how large fires grew from day to day. It is not a count of fires, because small and light burns are missed.
+
+`fired_daily_studybox.gpkg` and `fired_events_studybox.gpkg` hold every event touching the download box, including farm and prescribed burning. `check_fired_mtbs()` in `R/download_fired.R` matches the daily polygons to MTBS wildfires and writes two tables to `datasets: fired_growth`: `fired_mtbs_check.csv` (one row per fire) and `fired_mtbs_days.csv` (one row per fire and day).
+
+**Reading the dates.** A date is the day MODIS saw the ground change. Smoke, cloud and viewing angle can delay that by a day or more, so growth on a single day is approximate.
+
+```{r}
+#| label: read
+#| results: asis
+check_file <- data_path("fired_growth", "fired_mtbs_check.csv")
+if (!file.exists(check_file)) {
+  cat("The MTBS check has not been run on this machine. Run `source(\"R/download_fired.R\"); check_fired_mtbs()`.\n")
+  knitr::knit_exit()
+}
+fires <- read.csv(check_file) |> mutate(across(c(ig_date, first_date, last_date, biggest_day), as.Date))
+days <- read.csv(data_path("fired_growth", "fired_mtbs_days.csv")) |> mutate(date = as.Date(date))
+area_fires <- if (all(is.na(fires$in_exploratory))) fires else filter(fires, in_exploratory)
+```
+
+## Check against MTBS
+
+Only MTBS wildfires whose whole matching window falls inside the FIRED record are checked, so a miss is a real miss. "Mapped" is the share of the MTBS perimeter that FIRED shows as burned. MTBS perimeters include unburned islands, so 100% is not expected.
+
+```{r}
+#| label: check
+show <- function(x, caption) fired_check_summary(x) |>
+  transmute(`MTBS size (ac)` = size_ac, Fires = fires, Found = found, `% found` = pct_found,
+            `Median % mapped` = median_pct_mapped, `Median start difference (days)` = median_start_diff_days,
+            `% starting within 3 days` = pct_start_within_3_days, `Median days with burning` = median_days_burning,
+            `% split into several events` = pct_split) |> kable_df(caption = caption)
+show(area_fires, "Wildfires touching the study area. Start difference = first FIRED date minus MTBS ignition date.")
+show(fires, "All wildfires in the download box")
+```
+
+```{r}
+#| label: by-boundary
+flags <- c(Exploratory = "in_exploratory", `Official <4000 ft` = "in_official_4000", `Official <3000 ft` = "in_official_3000")
+bind_rows(lapply(names(flags), function(b) {
+  x <- fires[fires[[flags[[b]]]] %in% TRUE, ]
+  if (nrow(x) == 0) return(NULL)
+  data.frame(Boundary = b, Fires = nrow(x), `% found` = round(100 * mean(x$found)),
+             `Median % mapped` = round(100 * median(x$share_mapped, na.rm = TRUE)), check.names = FALSE)
+})) |> kable_df(caption = "By boundary (fires touching it)")
+```
+
+```{r}
+#| label: size
+#| fig-height: 4
+ggplot(filter(area_fires, found), aes(mtbs_acres, fired_acres)) +
+  geom_abline(linetype = "dashed", colour = "grey50") + geom_point(alpha = 0.6, colour = "#0072B2") +
+  scale_x_log10(labels = scales::comma) + scale_y_log10(labels = scales::comma) +
+  labs(x = "MTBS perimeter (ac)", y = "Burned inside it, FIRED (ac)", title = "Area burned: FIRED vs MTBS, study area")
+```
+
+## Growth of the largest fires
+
+```{r}
+#| label: growth
+#| fig-height: 6
+top <- area_fires |> filter(found) |> arrange(desc(mtbs_acres)) |> head(9)
+days |> filter(event_id %in% top$event_id) |>
+  left_join(select(top, event_id, ig_date, mtbs_acres), by = "event_id") |>
+  mutate(day = as.integer(date - ig_date),
+         fire = reorder(paste0(tools::toTitleCase(tolower(fire_name)), " ", format(ig_date, "%Y")), -mtbs_acres)) |>
+  ggplot(aes(day, acres)) + geom_col(fill = "firebrick") + facet_wrap(~ fire, scales = "free") +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = "Days since MTBS ignition date", y = "Acres burned that day", title = "Nine largest fires FIRED found in the study area")
+```
+
+```{r}
+#| label: missed
+missed <- area_fires |> filter(!found) |> arrange(desc(mtbs_acres)) |> head(10)
+if (nrow(missed)) kable_df(transmute(missed, Fire = tools::toTitleCase(tolower(fire_name)), Ignition = format(ig_date),
+                                     Acres = round(mtbs_acres)), caption = "Largest fires FIRED missed, study area")
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
