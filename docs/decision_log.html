@@ -176,8 +176,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/ics209.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">ICS-209 incident status reports</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/mtbs.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MTBS large-fire perimeters</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -232,6 +244,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/modis_ndvi.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MODIS NDVI (250 m, 8-day)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/geo_layers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Land cover, fuels, WUI, roads, power lines, railroads, terrain and ownership</span></a>
   </div>
 </li>
       </ul>
@@ -487,9 +505,39 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td>2026-12-22</td>
+<td>Add ICS-209-PLUS incident status reports (1999-2020), clipped to the download box; crews and aircraft from 2014 on recounted from the original tables; wrong or missing locations replaced by the linked FPA FOD location; growth recomputed between reports</td>
+<td>Mike asked for the data; handling proposed, pending Mike</td>
+<td>Fire growth and resources through an event, for fire event summaries; the published totals average over agencies instead of adding them, so peak crews are about half the true number</td>
+</tr>
+<tr class="even">
+<td>2026-12-22</td>
 <td>Add NCEI SWDI daily lightning tiles (0.1 deg cloud-to-ground flash counts, 1987-present), clipped to the download box on their native grid and UTC days; days with no national data stored as missing, not zero; days whose records are repeated in the source divided by the common factor</td>
 <td>Mike asked for the download; handling of gaps and repeats proposed, pending Mike</td>
 <td>Public stand-in for NLDN covering the whole FOD record; without the repeat fix, late August 2018 would be 3x too high</td>
+</tr>
+<tr class="odd">
+<td>2026-12-22</td>
+<td>Add NASA FIRMS active fire detections (MODIS 1 km from 2000; VIIRS 375 m from S-NPP, NOAA-20 and NOAA-21), standard data with near-real-time after; requested for the lower 48 and clipped to the download box; every detection kept with type and confidence, Arizona time added</td>
+<td>Mike asked for the data; sensors and handling proposed, pending Mike</td>
+<td>Shows when a fire was active, for matching to hourly weather; the wider request tells satellite outages from days without fire</td>
+</tr>
+<tr class="even">
+<td>2026-12-22</td>
+<td>Add station weather from the Synoptic Weather API for seven non-RAWS networks (airports, AZMet, Maricopa County flood control, SRP, Yuma Proving Ground, ADOT, JE Fuller), full record; stations with wind within 25 km of the exploratory study area and at or below 5000 ft; files stay off the public site</td>
+<td>Mike chose the full record of seven networks; station filter proposed, pending Mike</td>
+<td>Fills gaps between RAWS in the low desert; the full record gives each station’s normals, including windy days without fire; Synoptic terms limit sharing</td>
+</tr>
+<tr class="odd">
+<td>2026-12-22</td>
+<td>Add land layers (Annual NLCD, LANDFIRE 2025, WUI, roads, power lines, railroads, terrain, ownership) and one table of them per PRISM cell</td>
+<td>Mike (power lines and railroads his addition); sources chosen by Claude</td>
+<td>Explain places with fuel but no fire, screen out farmland and towns, show where people start fires</td>
+</tr>
+<tr class="even">
+<td>2026-12-22</td>
+<td>Ownership from the BLM Surface Management Agency layer, not PAD-US</td>
+<td>Claude (open to change)</td>
+<td>PAD-US’s ownership layer has almost no tribal land in the box</td>
 </tr>
 </tbody>
 </table>
@@ -1060,7 +1108,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-16 <span class="pp">|</span> RAP 16-day production on the PRISM 4 km grid via a one-time Earth Engine export run from R (reticulate + earthengine-api), not Climate Engine <span class="pp">|</span> Mike asked for GEE from R; route proposed <span class="pp">|</span> Only Earth Engine has gridded 16-day RAP; direct export matches the PRISM grid exactly; Climate Engine raster exports go to a Cloud Storage bucket one period per request (920 requests) at a meters resolution that can't match the PRISM lattice <span class="pp">|</span></span>
 <span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-17 <span class="pp">|</span> RPMS (Rigge-based, rpms.fuelcast.net) quarterly and annual layers: annual = max(Q1-Q4); never sum quarters; quarters are within-quarter peaks, not cumulative; the quarter holding the max = timing of peak production. Annual PPA for amount, quarterly PPA for timing and in-season tracking; leave Q2C out until the provider explains it. Summaries drop pixels with &gt;= 25% RAP tree cover, treat negatives as missing, and use 2016-2025 as reference (&gt;= 8 valid years) <span class="pp">|</span> Mike asked for the test; finding from the 2024 test on nimbus <span class="pp">|</span> 2024 test: max of quarters = annual at 100% of pixels (PPA and NDVI); sum of quarters ~3x annual; Q1&lt;=Q2&lt;=Q3&lt;=Q4 at only 1-3% of pixels. Confirmed 2026-12-18 for every year 2016-2025 (max = annual at 100% of pixels each year, PPA and NDVI; monotone at 7% / 3% of pixels) <span class="pp">|</span></span>
 <span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-18 <span class="pp">|</span> Add MODIS 250 m NDVI (MOD13Q1 Terra + MYD13Q1 Aqua, C6.1, 8-day combined, 2000 on) as the greenness record for green-up and curing timing, as published: native 250 m pixels over the exploratory polygon + 5 km buffer from the Microsoft Planetary Computer (no login), composites missing there from NASA LP DAAC (Earthdata login); PRISM 4 km stacks of screened pixels (reliability good/marginal) plus relative greenness (2nd-98th percentile scaling, 2003-2022) and NDVI anomalies. Not reusing the 1 km GSI curves <span class="pp">|</span> Mike chose 250 m only <span class="pp">|</span> Shows both Sonoran seasons and detail at fire scale; simple, well-known indices; no Earth Engine; MODIS ends in 2026, VIIRS can continue it <span class="pp">|</span></span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add NCEI SWDI daily lightning tiles (0.1 deg cloud-to-ground flash counts, 1987-present), clipped to the download box on their native grid and UTC days; days with no national data stored as missing, not zero; days whose records are repeated in the source divided by the common factor <span class="pp">|</span> Mike asked for the download; handling of gaps and repeats proposed, pending Mike <span class="pp">|</span> Public stand-in for NLDN covering the whole FOD record; without the repeat fix, late August 2018 would be 3x too high <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add ICS-209-PLUS incident status reports (1999-2020), clipped to the download box; crews and aircraft from 2014 on recounted from the original tables; wrong or missing locations replaced by the linked FPA FOD location; growth recomputed between reports <span class="pp">|</span> Mike asked for the data; handling proposed, pending Mike <span class="pp">|</span> Fire growth and resources through an event, for fire event summaries; the published totals average over agencies instead of adding them, so peak crews are about half the true number <span class="pp">|</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add NCEI SWDI daily lightning tiles (0.1 deg cloud-to-ground flash counts, 1987-present), clipped to the download box on their native grid and UTC days; days with no national data stored as missing, not zero; days whose records are repeated in the source divided by the common factor <span class="pp">|</span> Mike asked for the download; handling of gaps and repeats proposed, pending Mike <span class="pp">|</span> Public stand-in for NLDN covering the whole FOD record; without the repeat fix, late August 2018 would be 3x too high <span class="pp">|</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add NASA FIRMS active fire detections (MODIS 1 km from 2000; VIIRS 375 m from S-NPP, NOAA-20 and NOAA-21), standard data with near-real-time after; requested for the lower 48 and clipped to the download box; every detection kept with type and confidence, Arizona time added <span class="pp">|</span> Mike asked for the data; sensors and handling proposed, pending Mike <span class="pp">|</span> Shows when a fire was active, for matching to hourly weather; the wider request tells satellite outages from days without fire <span class="pp">|</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add station weather from the Synoptic Weather API for seven non-RAWS networks (airports, AZMet, Maricopa County flood control, SRP, Yuma Proving Ground, ADOT, JE Fuller), full record; stations with wind within 25 km of the exploratory study area and at or below 5000 ft; files stay off the public site <span class="pp">|</span> Mike chose the full record of seven networks; station filter proposed, pending Mike <span class="pp">|</span> Fills gaps between RAWS in the low desert; the full record gives each station's normals, including windy days without fire; Synoptic terms limit sharing <span class="pp">|</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add land layers (Annual NLCD, LANDFIRE 2025, WUI, roads, power lines, railroads, terrain, ownership) and one table of them per PRISM cell <span class="pp">|</span> Mike (power lines and railroads his addition); sources chosen by Claude <span class="pp">|</span> Explain places with fuel but no fire, screen out farmland and towns, show where people start fires <span class="pp">|</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Ownership from the BLM Surface Management Agency layer, not PAD-US <span class="pp">|</span> Claude (open to change) <span class="pp">|</span> PAD-US's ownership layer has almost no tribal land in the box <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

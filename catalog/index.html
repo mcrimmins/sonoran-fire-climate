@@ -176,8 +176,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/ics209.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">ICS-209 incident status reports</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/mtbs.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MTBS large-fire perimeters</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -232,6 +244,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/modis_ndvi.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MODIS NDVI (250 m, 8-day)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/geo_layers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Land cover, fuels, WUI, roads, power lines, railroads, terrain and ownership</span></a>
   </div>
 </li>
       </ul>
@@ -312,7 +330,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Last updated 2026-12-21 19:41 MST</em></p>
+<p><em>Last updated 2026-12-22 08:26 MST</em></p>
 <p>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -357,6 +375,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">2026-12-14</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;"><a href="../catalog/ics209.html">ICS-209-PLUS incident status reports</a></td>
+<td style="text-align: left;">How larger fires grew and what was sent to them (size, containment, crews, aircraft, cost by report), for fire event summaries; linked to FPA FOD and MTBS</td>
+<td style="text-align: left;">1999-2020</td>
+<td style="text-align: left;">points; one row per status report, usually daily</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">3 files, 453.7 MB</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/mtbs.html">MTBS burned area boundaries and fire points</a></td>
 <td style="text-align: left;">Large-fire perimeters, ignition dates and acres; linked to FPA FOD by MTBS_ID</td>
 <td style="text-align: left;">1984-latest completed year</td>
@@ -364,6 +391,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">script ready</td>
 <td style="text-align: left;">4 files, 473.7 MB</td>
 <td style="text-align: left;">2026-12-14</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><a href="../catalog/firms.html">NASA FIRMS active fire detections</a></td>
+<td style="text-align: left;">When and where a fire was burning: dates and spread of fire activity between ignition and containment, to line up with hourly weather</td>
+<td style="text-align: left;">MODIS 2000-11 on; S-NPP 2012-01-20 to 2026-11-02; NOAA-20 2018-04 on; NOAA-21 2023 on</td>
+<td style="text-align: left;">points: 375 m (VIIRS) or 1 km (MODIS) pixels, per overpass</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">4,030 files, 337.2 MB</td>
+<td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><a href="../catalog/gridmet.html">gridMET</a></td>
@@ -393,6 +429,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">2026-12-13</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Synoptic station weather (non-RAWS networks)</td>
+<td style="text-align: left;">Wind, humidity and temperature between RAWS, mostly in the low desert, with each station’s own normals for judging fire-day weather</td>
+<td style="text-align: left;">station period of record (from 1997)</td>
+<td style="text-align: left;">points 5 min to hourly</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">571 files, 109.5 MB</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/urma.html">URMA / RTMA</a></td>
 <td style="text-align: left;">Hourly gridded surface weather near fire dates</td>
 <td style="text-align: left;">2013-present (local days around fire dates)</td>
@@ -401,25 +446,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">none found</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/era5.html">ERA5-Land hourly</a></td>
 <td style="text-align: left;">Hourly surface weather and soil moisture for fire dates, back to 1979</td>
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.1 deg hourly</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">2,020 files, 125.5 GB</td>
+<td style="text-align: left;">2,064 files, 127.4 GB</td>
 <td style="text-align: left;">2026-12-22</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/era5.html">ERA5 pressure and single levels</a></td>
 <td style="text-align: left;">Synoptic patterns (500 hPa, moisture flux, PW), stability, PBL height, gusts</td>
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.25 deg; 6-hourly synoptic domain, hourly regional box</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">2,020 files, 125.5 GB</td>
+<td style="text-align: left;">2,064 files, 127.4 GB</td>
 <td style="text-align: left;">2026-12-22</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/rap.html">RAP v3 annual cover</a></td>
 <td style="text-align: left;">Fractional cover of annual and perennial forbs and grasses, shrubs, trees, litter, bare ground (fuel continuity context)</td>
 <td style="text-align: left;">1986-last year</td>
@@ -428,7 +473,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">330 files, 31.3 GB</td>
 <td style="text-align: left;">2026-12-17</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/rap.html">RAP v3 annual production</a></td>
 <td style="text-align: left;">New aboveground herbaceous biomass (lbs/acre, annual and perennial forbs and grasses): climate -&gt; fine-fuel response</td>
 <td style="text-align: left;">1986-last year</td>
@@ -437,7 +482,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">330 files, 31.3 GB</td>
 <td style="text-align: left;">2026-12-17</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/rap.html">RAP v3 16-day production</a></td>
 <td style="text-align: left;">Timing of herbaceous growth within the year (lbs/acre per 16-day period)</td>
 <td style="text-align: left;">1986-last year</td>
@@ -446,7 +491,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">330 files, 31.3 GB</td>
 <td style="text-align: left;">2026-12-17</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/rpms.html">RPMS / Fuelcast</a></td>
 <td style="text-align: left;">Herbaceous production lbs/ac (as published)</td>
 <td style="text-align: left;">1984-present</td>
@@ -455,7 +500,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">119 files, 19.4 GB</td>
 <td style="text-align: left;">2026-12-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/lightning.html">NCEI SWDI lightning tiles</a></td>
 <td style="text-align: left;">Daily cloud-to-ground flash counts: separates lightning from human ignitions, and dry lightning days (with PRISM) across the whole landscape</td>
 <td style="text-align: left;">1987-present</td>
@@ -464,7 +509,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">131 files, 478.6 MB</td>
 <td style="text-align: left;">2026-12-22</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Derived drought indices (SPI, SPEI, EDDI)</td>
 <td style="text-align: left;">Drought indices on season- and fire-date-matched windows</td>
 <td style="text-align: left;">1981-present (SPI); 1979-present (SPEI, EDDI)</td>
@@ -473,7 +518,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">none found</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/rpms.html">RPMS NDVI (Rigge-based)</a></td>
 <td style="text-align: left;">Greenness by calendar quarter and year (curing and green-up timing context for fine fuels)</td>
 <td style="text-align: left;">2016-present</td>
@@ -482,7 +527,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">119 files, 19.4 GB</td>
 <td style="text-align: left;">2026-12-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/rpms.html">RPMS peak production all (PPA)</a></td>
 <td style="text-align: left;">Peak herbaceous/total production by quarter and year: fine-fuel amount, independent of RAP</td>
 <td style="text-align: left;">2016-present</td>
@@ -491,7 +536,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">119 files, 19.4 GB</td>
 <td style="text-align: left;">2026-12-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/modis_ndvi.html">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</a></td>
 <td style="text-align: left;">Greenness every 8 days: timing of green-up and curing for each season (winter-spring and monsoon), relative greenness and NDVI anomalies at 4 km</td>
 <td style="text-align: left;">2000-02-18 to present (Terra ends 2026-12; Aqua near end of mission)</td>
@@ -500,13 +545,94 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1,180 files, 5.8 GB</td>
 <td style="text-align: left;">2026-12-19</td>
 </tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">Annual NLCD land cover</a></td>
+<td style="text-align: left;">Mask farmland, towns and water year by year; explain places with fuel but no fire</td>
+<td style="text-align: left;">1985-2025</td>
+<td style="text-align: left;">30 m annual</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">none found</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</a></td>
+<td style="text-align: left;">Fixed map for grouping results by vegetation and fuel model</td>
+<td style="text-align: left;">one map (2025)</td>
+<td style="text-align: left;">30 m</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">none found</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">Wildland-urban interface and housing density</a></td>
+<td style="text-align: left;">Homes near wildland and where people start fires, by census</td>
+<td style="text-align: left;">1990; 2000; 2010; 2020</td>
+<td style="text-align: left;">census blocks</td>
+<td style="text-align: left;">needs one manual download</td>
+<td style="text-align: left;">none found</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">TIGER/Line roads</a></td>
+<td style="text-align: left;">Road density and distance to road for human-caused fires</td>
+<td style="text-align: left;">one map (2026)</td>
+<td style="text-align: left;">lines</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">1 files, 275.3 MB</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">Power transmission lines (HIFLD)</a></td>
+<td style="text-align: left;">Ignition source near fires</td>
+<td style="text-align: left;">one map (2025)</td>
+<td style="text-align: left;">lines</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">1 files, 2.1 MB</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">North American Rail Network</a></td>
+<td style="text-align: left;">Ignition source near fires</td>
+<td style="text-align: left;">one map (2026)</td>
+<td style="text-align: left;">lines</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">1 files, 2.4 MB</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">USGS 3DEP elevation, slope and aspect</a></td>
+<td style="text-align: left;">Elevation, slope and aspect at fires and per cell</td>
+<td style="text-align: left;">one map</td>
+<td style="text-align: left;">30 m</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">3 files, 5.0 GB</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">BLM Surface Management Agency</a></td>
+<td style="text-align: left;">Results by managing agency</td>
+<td style="text-align: left;">one map</td>
+<td style="text-align: left;">polygons</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">1 files, 25.8 MB</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="../catalog/geo_layers.html">Land layers on the PRISM 4 km grid and at each fire</a></td>
+<td style="text-align: left;">One table that joins land cover, fuels, WUI, roads, power lines, railroads, terrain and ownership to the climate data</td>
+<td style="text-align: left;">NLCD 1985-2025; others fixed</td>
+<td style="text-align: left;">4 km cells; FPA FOD points</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">none found</td>
+<td style="text-align: left;"></td>
+</tr>
 </tbody>
 </table>
 </div>
 </div>
 <p><em>“On disk” is what the rendering machine found in each dataset’s folder; “Manifest status” comes from <code>docs/data_manifest.csv</code>. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).</em></p>
 <hr>
-<p><em>Rendered 2026-12-21 19:41 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 08:26 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
@@ -1072,23 +1198,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>             <span class="at">newest =</span> <span class="cf">if</span> (<span class="fu">nrow</span>(f)) <span class="fu">format</span>(<span class="fu">max</span>(f<span class="sc">$</span>mtime), <span class="st">"%Y-%m-%d"</span>) <span class="cf">else</span> <span class="st">""</span>)</span>
 <span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>}))</span>
 <span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>tab <span class="ot">&lt;-</span> man <span class="sc">|&gt;</span> <span class="fu">left_join</span>(on_disk, <span class="at">by =</span> <span class="st">"key"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">page =</span> <span class="fu">ifelse</span>(<span class="fu">file.exists</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"catalog"</span>, <span class="fu">paste0</span>(key, <span class="st">".qmd"</span>))),</span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>                       <span class="fu">sprintf</span>(<span class="st">"[%s](%s.qmd)"</span>, dataset, key), dataset),</span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>         <span class="at">on_disk =</span> <span class="fu">ifelse</span>(files <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="fu">sprintf</span>(<span class="st">"%s files, %s"</span>, <span class="fu">format</span>(files, <span class="at">big.mark =</span> <span class="st">","</span>), size), <span class="st">"none found"</span>),</span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>         <span class="fu">across</span>(<span class="fu">c</span>(role, period, resolution, status), <span class="sc">~</span> <span class="fu">coalesce</span>(.x, <span class="st">""</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="at">Dataset =</span> page, <span class="at">Role =</span> role, <span class="at">Period =</span> period, <span class="at">Resolution =</span> resolution,</span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">Manifest status</span><span class="st">`</span> <span class="ot">=</span> status, <span class="st">`</span><span class="at">On disk</span><span class="st">`</span> <span class="ot">=</span> on_disk, <span class="st">`</span><span class="at">Newest file</span><span class="st">`</span> <span class="ot">=</span> newest)</span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tab)</span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>*"On disk" is what the rendering machine found in each dataset's folder; "Manifest status" comes from `docs/data_manifest.csv`. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).*</span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">file =</span> <span class="fu">ifelse</span>(key <span class="sc">%in%</span> geo_keys, <span class="st">"geo_layers"</span>, key),   <span class="co"># the land layers share one page</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>         <span class="at">page =</span> <span class="fu">ifelse</span>(<span class="fu">file.exists</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"catalog"</span>, <span class="fu">paste0</span>(file, <span class="st">".qmd"</span>))),</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>                       <span class="fu">sprintf</span>(<span class="st">"[%s](%s.qmd)"</span>, dataset, file), dataset),</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>         <span class="at">on_disk =</span> <span class="fu">ifelse</span>(files <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="fu">sprintf</span>(<span class="st">"%s files, %s"</span>, <span class="fu">format</span>(files, <span class="at">big.mark =</span> <span class="st">","</span>), size), <span class="st">"none found"</span>),</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>         <span class="fu">across</span>(<span class="fu">c</span>(role, period, resolution, status), <span class="sc">~</span> <span class="fu">coalesce</span>(.x, <span class="st">""</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="at">Dataset =</span> page, <span class="at">Role =</span> role, <span class="at">Period =</span> period, <span class="at">Resolution =</span> resolution,</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">Manifest status</span><span class="st">`</span> <span class="ot">=</span> status, <span class="st">`</span><span class="at">On disk</span><span class="st">`</span> <span class="ot">=</span> on_disk, <span class="st">`</span><span class="at">Newest file</span><span class="st">`</span> <span class="ot">=</span> newest)</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tab)</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>*"On disk" is what the rendering machine found in each dataset's folder; "Manifest status" comes from `docs/data_manifest.csv`. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).*</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

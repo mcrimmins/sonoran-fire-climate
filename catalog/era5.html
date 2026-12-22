@@ -176,8 +176,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/ics209.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">ICS-209 incident status reports</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/mtbs.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MTBS large-fire perimeters</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -232,6 +244,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/modis_ndvi.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MODIS NDVI (250 m, 8-day)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/geo_layers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Land cover, fuels, WUI, roads, power lines, railroads, terrain and ownership</span></a>
   </div>
 </li>
       </ul>
@@ -394,7 +412,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 2,020 files, 125.5 GB; newest file 2026-12-22.</p>
+<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 2,064 files, 127.4 GB; newest file 2026-12-22.</p>
 <p>One file per product, variable group and month (<code>&lt;product&gt;/&lt;year&gt;/era5_&lt;product&gt;_&lt;group&gt;_&lt;YYYY&gt;-&lt;MM&gt;.grib</code>; months split to get under the CDS request limit are saved as <code>_pNN</code> pieces). Products, domains and variables are set in <code>config.yml</code> (<code>era5: products</code>). The download is still running, so gaps below are expected until it finishes.</p>
 <section id="download-progress" class="level2">
 <h2 class="anchored" data-anchor-id="download-progress">Download progress</h2>
@@ -458,25 +476,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">instant</td>
-<td style="text-align: right;">385</td>
+<td style="text-align: right;">403</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">2022-12</td>
-<td style="text-align: right;">385</td>
-<td style="text-align: left;">24.8 GB</td>
+<td style="text-align: left;">2023-04</td>
+<td style="text-align: right;">403</td>
+<td style="text-align: left;">25.9 GB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">67</td>
+<td style="text-align: right;">70</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">accum</td>
-<td style="text-align: right;">384</td>
+<td style="text-align: right;">401</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">2022-11</td>
-<td style="text-align: right;">384</td>
-<td style="text-align: left;">14.5 GB</td>
+<td style="text-align: left;">2023-04</td>
+<td style="text-align: right;">401</td>
+<td style="text-align: left;">15.1 GB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">67</td>
+<td style="text-align: right;">70</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="odd">
@@ -518,11 +536,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">regional_sl</td>
 <td style="text-align: left;">instant</td>
-<td style="text-align: right;">34</td>
+<td style="text-align: right;">37</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1981-10</td>
-<td style="text-align: right;">34</td>
-<td style="text-align: left;">748.7 MB</td>
+<td style="text-align: left;">1982-01</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: left;">814.6 MB</td>
 <td style="text-align: right;">575</td>
 <td style="text-align: right;">6</td>
 <td style="text-align: left;">FALSE</td>
@@ -530,11 +548,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">regional_sl</td>
 <td style="text-align: left;">max</td>
-<td style="text-align: right;">34</td>
+<td style="text-align: right;">37</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1981-10</td>
-<td style="text-align: right;">34</td>
-<td style="text-align: left;">121.1 MB</td>
+<td style="text-align: left;">1982-01</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: left;">131.8 MB</td>
 <td style="text-align: right;">575</td>
 <td style="text-align: right;">6</td>
 <td style="text-align: left;">FALSE</td>
@@ -542,11 +560,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">regional_sl</td>
 <td style="text-align: left;">accum</td>
-<td style="text-align: right;">33</td>
+<td style="text-align: right;">36</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1981-09</td>
-<td style="text-align: right;">33</td>
-<td style="text-align: left;">234.9 MB</td>
+<td style="text-align: left;">1981-12</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: left;">256.4 MB</td>
 <td style="text-align: right;">575</td>
 <td style="text-align: right;">6</td>
 <td style="text-align: left;">FALSE</td>
@@ -647,7 +665,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-21 19:40 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 08:23 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
