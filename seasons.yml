@@ -1,0 +1,61 @@
+# Season definitions for the whole project. Read with load_seasons() in R/seasons.R; every analysis
+# takes its seasons from here. How the dates were chosen: analyses/01_season_definitions.qmd.
+#
+# To change a definition: copy a version, give it a new name, edit it, and point "active" to it. Keep
+# the old one, so earlier results can be repeated and compared. Then: Rscript R/run_seasons.R dates
+
+active: "draft-1"
+
+versions:
+  "draft-1":
+    status: "proposed, not yet approved"
+    note: >
+      First dates, from daily records at Phoenix, Tucson and Blythe (1981-2025) before the run on the
+      full PRISM record. Rounded breaks of the best four-way split of the year.
+    fire_year_start: "10-01"
+    # Calendar definition: each season runs from its start to the day before the next one. MM-DD, in calendar order.
+    seasons:
+      - { key: foresummer, name: "Dry foresummer", start: "04-06", colour: "#eda100" }
+      - { key: monsoon,    name: "Monsoon",        start: "07-01", colour: "#008300" }
+      - { key: fall,       name: "Fall",           start: "09-21", colour: "#e87ba4" }
+      - { key: cool,       name: "Cool season",    start: "11-05", colour: "#2a78d6" }
+    # Year-specific starts: the first day between from and to when the study-area mean of var goes above
+    # (up) or below (down) a threshold and stays there for hold days.
+    #   smooth: days in a centred running mean (1 = daily values)
+    #   threshold: a number, or "start" = the normal value of var on the calendar start, or
+    #              { frac: x } = that far from the lowest to the highest point of the normal year
+    # A year that never crosses keeps the calendar date.
+    moving:
+      foresummer: { var: vpdmax, direction: up,   smooth: 11, hold: 5, threshold: "start",       from: "02-20", to: "05-20" }
+      monsoon:    { var: tdmean, direction: up,   smooth: 1,  hold: 3, threshold: { frac: 0.8 }, from: "06-01", to: "08-15" }
+      fall:       { var: tdmean, direction: down, smooth: 11, hold: 5, threshold: "start",       from: "08-20", to: "10-25" }
+      cool:       { var: tmax,   direction: down, smooth: 11, hold: 5, threshold: "start",       from: "10-05", to: "12-15" }
+
+# Settings of the analysis that finds and checks the definitions (R/build_seasons.R, analyses/01)
+analysis:
+  start_year: 1981
+  normal_years: [1991, 2020]
+  # Finding the seasons: the year is split where these change most (dataset key: variables)
+  define_from: { prism: ["ppt", "tdmean", "tmax", "vpdmax"] }
+  smooth_days: 25          # running mean over the normal year before splitting it
+  n_seasons: 4             # number used in the detailed results
+  n_seasons_tried: [2, 3, 4, 5, 6]
+  min_season_days: 30
+  bootstrap: 200           # resamples of the years, for the uncertainty of each break
+  split_periods:           # do the breaks move between parts of the record?
+    "1981-2001": [1981, 2001]     # before radar rainfall in PRISM (2002)
+    "2002-2020": [2002, 2020]
+    "1981-2020": [1981, 2020]     # one PRISM version (AN81d)
+  # Datasets. One that is not on this machine is skipped, and its part of the page says so.
+  #   kind: daily_nc = one NetCDF per variable and year (PRISM, gridMET)
+  #         ndvi_normal = the normal-year NDVI file of the MODIS 4 km step
+  #         fires = one record per fire
+  #         table = CSV files made elsewhere, <processed>/seasons/zones/<key>_<var>_<year>.csv with
+  #                 columns date, zone, value (for ERA5 or weekly cured cover, say)
+  #   maps: true also keeps 5-day values for every grid cell
+  datasets:
+    prism:          { kind: daily_nc, role: define, maps: true, vars: { ppt: "Rain (mm/day)", tdmean: "Dew point (C)", tmax: "Maximum temperature (C)", vpdmax: "Maximum VPD (hPa)" } }
+    gridmet:        { kind: daily_nc, role: check, vars: { erc: "ERC (fuel model G)" } }
+    modis_ndvi_4km: { kind: ndvi_normal, role: check, vars: { ndvi: "NDVI" } }
+    fpa_fod:        { kind: fires, role: check }
+    mtbs_fires:     { kind: fires, role: check }

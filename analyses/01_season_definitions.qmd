@@ -1,73 +1,462 @@
 ---
 title: "01. Defining seasons and the fire year from data"
 date: today
+execute:
+  freeze: false   # re-run on every render, so new data show up
 ---
 
 ## Question
 
-Which seasons (cool season, arid foresummer, monsoon, fall) and fire-year boundary best describe the Sonoran Desert's climate and fire regime, and should season boundaries be fixed or year-specific (for example, each year's monsoon onset)?
+Which seasons best describe the Sonoran Desert's climate, when does each begin, and should those dates be fixed or move with each year? And is October 1 a good start for the fire year?
 
-**Decision it informs:** season definitions for every pathway and lag analysis; whether seasons or analysis subregions should vary across the precipitation-seasonality gradient (more summer vs more winter rain) and peak-NDVI timing; confirms the Oct 1 - Sep 30 fire year.
+**Decision it informs:** the seasons used by every pathway and lag analysis, and the fire year.
 
-## Data
-
-- PRISM daily 4 km (ppt, tmax, tdmean, vpdmax), study box, 1981-present (`raw/prism_4km_daily`)
-- FPA FOD 1992-2024, study box (`raw/fpa_fod/fpa_fod_studybox.gpkg`)
+The seasons are found from climate alone. Greenness, fuel dryness and fires are then used to check them, so the seasons aren't tuned to the fire record. Every setting is in `seasons.yml`, and other analyses read their seasons from there (`R/seasons.R`).
 
 ```{r}
 #| label: setup
-source(here::here("R/setup.R"))
-library(terra)
-library(sf)
-library(dplyr)
-library(ggplot2)
-cfg <- load_config()
-```
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_seasons.R"))
+suppressPackageStartupMessages(library(tidyr))
+v <- load_seasons(); a <- v$analysis; k <- v$table
+set.seed(1)
+knitr::opts_chunk$set(fig.width = 9, dpi = 110)
+season_names <- setNames(k$name, k$key); season_cols <- setNames(k$colour, k$key)
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+show_tab <- function(x, ...) { print(knitr::kable(x, row.names = FALSE, ...)); cat("\n\n") }
+pct <- function(x, d = 0) sprintf(paste0("%.", d, "f%%"), 100 * x)
+month_starts <- as.integer(format(as.Date(sprintf("2001-%02d-01", 1:12)), "%j"))
+year_axis <- function() scale_x_continuous(breaks = month_starts, labels = month.abb, limits = c(1, 366), expand = c(0, 0))
 
-## Climatology of daily precipitation, temperature and VPD
+# Seasons as shaded bands behind a day-of-year chart
+season_bands <- function(tab = k) {
+  o <- tab[order(tab$doy), ]; n <- nrow(o)
+  b <- data.frame(key = o$key, x0 = o$doy, x1 = c(o$doy[-1], 366))
+  if (o$doy[1] > 1) b <- rbind(b, data.frame(key = o$key[n], x0 = 1, x1 = o$doy[1]))
+  list(geom_rect(data = b, aes(xmin = x0, xmax = x1, ymin = -Inf, ymax = Inf, fill = key), alpha = 0.16, inherit.aes = FALSE),
+            scale_fill_manual(values = season_cols, labels = season_names, breaks = tab$key, name = "Season"))
+}
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
+
+vars <- a$datasets$prism$vars
+def <- unlist(a$define_from$prism)
+Z <- lapply(setNames(def, def), function(x) read_season_zones("prism", x))
+ready <- all(!vapply(Z, is.null, TRUE)) && file.exists(season_dates_file(v$version))
+```
 
 ```{r}
-#| label: climatology
-# TODO: domain-mean daily climatology (day of year) for ppt, tmax, vpdmax, tdmean;
-#       smooth (e.g., 31-day window) and look for regime breaks.
+#| label: not-ready
+#| results: asis
+#| echo: false
+if (!ready) {
+  note("::: {.callout-warning}\n## Not run yet on this machine\n\nThe daily PRISM summaries are missing. Run `Rscript R/run_seasons.R`, then render this page again.\n:::")
+  knitr::knit_exit()
+}
 ```
-
-## Monsoon onset and retreat by year
 
 ```{r}
-#| label: monsoon-timing
-# TODO: year-specific onset/retreat (e.g., dewpoint or precipitation criteria);
-#       distribution of dates and interannual spread.
+#| label: prepare
+#| include: false
+D <- Reduce(function(x, y) merge(x, y, by = c("date", "zone")), lapply(def, function(x) setNames(Z[[x]], c("date", "zone", x))))
+D$year <- as.integer(format(D$date, "%Y")); D$bin <- pentad(D$date)
+full <- names(which(table(D$year[D$zone == "Study area"]) >= 365)); D <- D[D$year %in% as.integer(full), ]
+yrs <- sort(unique(D$year)); zones <- unique(D$zone)
+sm <- 2 * (a$smooth_days %/% 10) + 1                     # smoothing in 5-day periods, odd
+min_bins <- ceiling(a$min_season_days / 5)
+# year x 5-day period x variable sums, so a resample of years is a quick weighted mean
+as_cube <- function(d) {
+  y <- sort(unique(d$year))
+  arr <- array(NA_real_, c(length(y), 73, length(def)), list(y, 1:73, def))
+  for (x in def) arr[, , x] <- tapply(d[[x]], list(factor(d$year, y), factor(d$bin, 1:73)), mean, na.rm = TRUE)
+  arr
+}
+normal_X <- function(arr, use = seq_len(dim(arr)[1])) {
+  m <- apply(arr[use, , , drop = FALSE], c(2, 3), mean, na.rm = TRUE)
+  scale(apply(m, 2, smooth_circular, n = sm))
+}
+cube <- as_cube(D[D$zone == "Study area", ])
+X <- normal_X(cube)
+bin_day <- function(b) doy_md(pentad_start(b))
+fit <- lapply(setNames(a$n_seasons_tried, a$n_seasons_tried), function(n) segment_year(X, n, min_bins))
+best <- fit[[as.character(a$n_seasons)]] %||% segment_year(X, a$n_seasons, min_bins)
+adopted <- split_explained(X, (k$doy - 1) %/% 5 + 1)
+# match each break found to the nearest adopted start, for tables
+nearest <- function(doy) k$key[which.min(abs(doy_diff(k$doy, doy)))]
+
+boot <- if (length(yrs) >= 10) t(replicate(a$bootstrap, segment_year(normal_X(cube, sample(length(yrs), replace = TRUE)), a$n_seasons, min_bins)$starts)) else NULL
+S <- season_year_dates(v$version)
+fires <- list(fpa_fod = NULL, mtbs_fires = NULL)
+for (f in intersect(names(fires), names(a$datasets))) fires[f] <- list(tryCatch(read_season_fires(f), error = function(e) { message(e); NULL }))
 ```
 
-## Regional gradients in precipitation seasonality
+## Summary
 
 ```{r}
-#| label: precip-gradients
-# TODO: maps of seasonal precipitation amount and share (cool season vs monsoon vs fall)
-#       and timing (e.g., seasonal centroid / day of half-annual total, monsoon onset date)
-#       across the domain. Identifies where summer vs winter rain dominates (e.g., west-east
-#       gradient from the Lower Colorado River to the Arizona Upland) and whether season
-#       definitions should vary by subregion.
+#| label: summary
+#| results: asis
+#| echo: false
+bd <- pentad_start(best$starts)
+off <- vapply(bd, function(b) { d <- doy_diff(k$doy, b); d[which.min(abs(d))] }, 0)
+same <- length(bd) == nrow(k) && !anyDuplicated(vapply(bd, nearest, ""))
+note("- **Best ", a$n_seasons, "-way split of the year:** seasons starting ", paste(doy_md(bd), collapse = ", "),
+     ". It explains ", pct(best$explained), " of the yearly swing in rain, dew point, temperature and VPD (", min(yrs), "–", max(yrs), ").\n",
+     "- **Dates in use (version ", v$version, ", ", v$status, "):** ", paste(sprintf("%s from %s", k$name, doy_md(k$doy)), collapse = "; "),
+     ". They explain ", pct(adopted), ".",
+     if (same) paste0(" The largest gap to the best split is ", max(abs(off)), " days.") else " **They don't pair up one to one with the best split: look at the tables below.**", "\n",
+     paste(vapply(unique(S$season), function(s) { x <- S[S$season == s & !is.na(S$date), ]
+       sprintf("- **%s, year to year:** typically starts %s; four years in five fall between %s and %s.\n", season_names[[s]],
+               doy_md(median(doy365(x$date))), doy_md(quantile(doy365(x$date), 0.1)), doy_md(quantile(doy365(x$date), 0.9))) }, ""), collapse = ""))
 ```
-
-## Peak NDVI seasonality
 
 ```{r}
-#| label: ndvi-peak-timing
-# TODO: timing of peak greenness (spring vs late-summer peak, or bimodal) from a published
-#       phenology/NDVI product used as is (e.g., MODIS/VIIRS NDVI or land surface phenology).
-#       Compare with the precipitation seasonality map to define vegetation-response regions.
+#| label: datasets
+#| results: asis
+#| echo: false
+st <- do.call(rbind, lapply(names(a$datasets), function(key) {
+  d <- a$datasets[[key]]
+  yr <- if (d$kind %in% c("daily_nc", "table")) { f <- list.files(seasons_dir("zones"), paste0("^", key, "_.*_[0-9]{4}\\.csv$")); as.integer(sub(".*_([0-9]{4})\\.csv$", "\\1", f)) }
+        else if (d$kind == "fires") as.integer(format(fires[[key]]$date, "%Y"))
+        else if (length(list.files(data_path(key, "greenness"), "^reference_ndvi_period_mean"))) unlist(cfg$modis$reference_years)
+  man <- catalog_manifest(); nm <- man$dataset[match(sub("_4km$|_fires$", "", key), man$key)]
+  data.frame(Dataset = nm, Use = if (d$role == "define") "Defines the seasons" else "Check only",
+             `Years used` = if (length(yr)) paste(range(yr), collapse = "–") else "not on this machine", check.names = FALSE)
+}))
+show_tab(st, caption = "Datasets on this page. Their cautions are in the data catalog.")
 ```
 
-## Fire seasonality
+## How the year divides
+
+Each line is the normal year for the study area. The shading shows the seasons now in use.
 
 ```{r}
-#| label: fire-seasonality
-# TODO: FOD counts and area burned by day of year / month, all causes and by
-#       lightning vs human; locate the annual minimum to test the Oct 1 fire-year start.
+#| label: normal-year
+#| fig-height: 7.5
+nd <- D |> filter(zone == "Study area") |> pivot_longer(all_of(def), names_to = "var") |>
+  group_by(var, bin) |> summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>
+  group_by(var) |> mutate(smooth = smooth_circular(value[order(bin)], sm)[rank(bin)], day = pentad_start(bin) + 2,
+                          label = factor(unlist(vars)[var], levels = unlist(vars)[def]))
+ggplot(nd, aes(day)) + season_bands() +
+  geom_point(aes(y = value), size = 0.6, colour = "grey60") + geom_line(aes(y = smooth), linewidth = 0.8) +
+  facet_wrap(~label, ncol = 1, scales = "free_y") + year_axis() + labs(x = NULL, y = NULL, caption = "Points: 5-day means. Lines: smoothed.")
 ```
 
-## Proposed season definitions
+The year is split where these four change most together. The method tries every placement of the breaks and keeps the one whose seasons are most uniform inside. Breaks are found to the nearest 5 days.
 
-*To be filled in.*
+```{r}
+#| label: splits
+#| results: asis
+show_tab(data.frame(Seasons = as.integer(names(fit)), `Season starts` = vapply(fit, function(f) paste(bin_day(f$starts), collapse = ", "), ""),
+                    `Swing explained` = vapply(fit, function(f) pct(f$explained), ""), check.names = FALSE),
+         caption = "Best split for each number of seasons. The gain from adding a season shrinks as seasons are added.")
+```
+
+### How sure are the breaks?
+
+```{r}
+#| label: certainty
+#| results: asis
+if (is.null(boot)) note("Fewer than 10 years are on this machine, so the breaks can't be resampled.") else {
+  # pair every resampled break with the nearest break of the full record
+  b0 <- pentad_start(best$starts)
+  rows <- lapply(seq_along(b0), function(i) {
+    dev <- apply(boot, 1, function(s) { d <- doy_diff(pentad_start(s), b0[i]); d[which.min(abs(d))] })
+    data.frame(Break = doy_md(b0[i]), `90% range` = paste(doy_md((b0[i] + quantile(dev, c(.05, .95)) - 1) %% 365 + 1), collapse = " to "),
+               `Within 10 days` = pct(mean(abs(dev) <= 10)), check.names = FALSE)
+  })
+  show_tab(do.call(rbind, rows), caption = sprintf("%d resamples of the %d years.", a$bootstrap, length(yrs)))
+}
+```
+
+```{r}
+#| label: stability
+#| results: asis
+row_for <- function(name, group, d) {
+  X1 <- normal_X(as_cube(d)); s <- segment_year(X1, a$n_seasons, min_bins)
+  data.frame(Tested = group, Case = name, `Best season starts` = paste(bin_day(s$starts), collapse = ", "), `Best split explains` = pct(s$explained),
+             `Dates in use explain` = pct(split_explained(X1, (k$doy - 1) %/% 5 + 1)), check.names = FALSE)
+}
+tab <- do.call(rbind, lapply(zones, function(z) row_for(z, "Area", D[D$zone == z, ])))
+for (p in names(a$split_periods)) {
+  r <- unlist(a$split_periods[[p]]); d <- D[D$zone == "Study area" & D$year >= r[1] & D$year <= r[2], ]
+  if (length(unique(d$year)) >= 10) tab <- rbind(tab, row_for(p, "Period", d))
+}
+for (x in def) {                                    # leave one variable out
+  X1 <- X[, setdiff(def, x)]; s <- segment_year(X1, a$n_seasons, min_bins)
+  tab <- rbind(tab, data.frame(Tested = "Without", Case = unlist(vars)[[x]], `Best season starts` = paste(bin_day(s$starts), collapse = ", "),
+    `Best split explains` = pct(s$explained), `Dates in use explain` = pct(split_explained(X1, (k$doy - 1) %/% 5 + 1)), check.names = FALSE))
+}
+show_tab(tab, caption = "The same split for other areas, other periods and fewer variables. If the last two columns are close, the dates in use fit that case too.")
+```
+
+## Where winter or summer rain dominates
+
+```{r}
+#| label: rain-maps
+#| fig-height: 7.5
+nf <- season_normal_file("prism", "ppt")
+have_cells <- file.exists(nf)
+if (have_cells) {
+  pr <- terra::rast(nf); area <- unique(unlist(season_zone_cells(pr)["Study area"]))
+  P <- terra::values(pr)
+  gs <- season_index(pentad_start(1:73) + 2, k$doy); days <- c(rep(5, 72), 5)
+  tot <- sapply(seq_len(nrow(k)), function(i) P[, gs == i, drop = FALSE] %*% days[gs == i])
+  share <- tot / rowSums(tot)
+  long_map <- function(m) { xy <- as.data.frame(terra::crds(pr, na.rm = FALSE)); do.call(rbind, lapply(seq_len(ncol(m)), function(i)
+    data.frame(xy, season = factor(k$name[i], levels = k$name), value = m[, i]))) |> filter(!is.na(value)) }
+  ggplot(long_map(share)) + geom_raster(aes(x, y, fill = 100 * value)) +
+    scale_fill_distiller(palette = "Blues", direction = 1, name = "% of yearly rain", limits = c(0, NA)) +
+    facet_wrap(~season) + base_layers() + labs(title = "Share of the year's rain that falls in each season",
+      subtitle = sprintf("Normal year, %s", paste(a$normal_years, collapse = "–")))
+}
+```
+
+```{r}
+#| label: rain-amounts
+#| results: asis
+if (have_cells) {
+  zc <- season_zone_cells(pr)
+  t1 <- do.call(rbind, lapply(names(zc), function(z) {
+    m <- colMeans(tot[zc[[z]], , drop = FALSE], na.rm = TRUE)
+    data.frame(Area = z, t(setNames(sprintf("%.0f mm (%s)", m, pct(m / sum(m))), k$name)), check.names = FALSE) }))
+  show_tab(t1, caption = "Normal rain by season and area, with its share of the year.")
+}
+```
+
+### Do the seasons differ between the rain regimes?
+
+```{r}
+#| label: rain-regimes
+#| results: asis
+if (have_cells && all(file.exists(vapply(def, function(x) season_normal_file("prism", x), "")))) {
+  C <- lapply(setNames(def, def), function(x) terra::values(terra::rast(season_normal_file("prism", x))))
+  mon <- share[area, which(k$key == "monsoon")]
+  q <- quantile(mon, c(0, 1/3, 2/3, 1), na.rm = TRUE); g <- cut(mon, q, include.lowest = TRUE, labels = c("Least monsoon rain", "Middle third", "Most monsoon rain"))
+  t2 <- do.call(rbind, lapply(levels(g), function(l) {
+    i <- area[which(g == l)]
+    X1 <- scale(sapply(def, function(x) smooth_circular(colMeans(C[[x]][i, , drop = FALSE], na.rm = TRUE), sm)))
+    s <- segment_year(X1, a$n_seasons, min_bins)
+    data.frame(`Third of the study area` = l, `Monsoon share of rain` = paste(pct(range(mon[which(g == l)]))  , collapse = " to "),
+               `Best season starts` = paste(bin_day(s$starts), collapse = ", "), `Best split explains` = pct(s$explained),
+               `Dates in use explain` = pct(split_explained(X1, (k$doy - 1) %/% 5 + 1)), check.names = FALSE) }))
+  show_tab(t2, caption = "Grid cells grouped by how much of their rain falls in the monsoon.")
+} else note("The 5-day grids are not on this machine yet.")
+```
+
+## Fixed dates or each year's own?
+
+Each season can also start when that year's weather says so. The rules are in `seasons.yml` (`moving`): the monsoon starts on the first of three days in a row with a humid study-area mean dew point, and the other seasons start when VPD, dew point or temperature passes its normal value for the calendar start.
+
+```{r}
+#| label: yearly-dates
+#| fig-height: 6.5
+S$name <- factor(season_names[S$season], levels = k$name[k$key %in% S$season])
+cal <- data.frame(name = factor(k$name, levels = levels(S$name)), doy = k$doy) |> filter(!is.na(name))
+ggplot(S |> filter(!is.na(date)), aes(year, doy365(date), colour = season)) +
+  geom_hline(data = cal, aes(yintercept = doy), linetype = "dashed", colour = "grey40") +
+  geom_line(linewidth = 0.4) + geom_point(size = 1.6) + scale_colour_manual(values = season_cols, guide = "none") +
+  facet_wrap(~name, scales = "free_y", ncol = 2) + scale_y_continuous(labels = function(x) doy_md(x)) +
+  labs(x = NULL, y = NULL, title = "When each season began", subtitle = "Dashed line: calendar start")
+```
+
+```{r}
+#| label: yearly-table
+#| results: asis
+S |> group_by(name) |> summarise(Rule = { r <- v$moving[[season[1]]]; sprintf("%s %s %s", c(ppt = "rain", tdmean = "dew point", tmax = "maximum temperature", vpdmax = "maximum VPD")[r$var], if (r$direction == "up") "above" else "below", threshold[1]) },
+    `Typical start` = doy_md(median(doy365(date), na.rm = TRUE)), Earliest = format(date[which.min(doy365(date))], "%b %-d, %Y"),
+    Latest = format(date[which.max(doy365(date))], "%b %-d, %Y"), `Typical shift (days)` = round(sd(days, na.rm = TRUE)),
+    `Years without a date` = sum(is.na(date)), .groups = "drop") |> rename(Season = name) |>
+  show_tab(caption = "Units: °C for dew point and temperature, hPa for VPD. Typical shift = standard deviation.")
+```
+
+What changes if each year uses its own dates:
+
+```{r}
+#| label: fixed-vs-moving
+#| results: asis
+d1 <- D[D$zone == "Study area", ]
+w <- season_windows((min(S$year)):(max(S$year) + 1), moving = TRUE, dates = S)
+d1$fixed <- season_of(d1$date); d1$moving <- season_of(d1$date, windows = w)
+d1 <- d1[!is.na(d1$moving) & d1$year %in% S$year, ]
+r2 <- function(x, g) { i <- !is.na(x); 1 - sum((x[i] - ave(x[i], g[i]))^2) / sum((x[i] - mean(x[i]))^2) }
+# daily rain is mostly zeros, so it is compared as 5-day means
+wx <- setdiff(def, "ppt")
+cmp <- data.frame(Measure = paste("Daily variation explained:", unlist(vars)[wx]),
+                  Fixed = pct(vapply(wx, function(x) r2(d1[[x]], d1$fixed), 0)), `Each year's own` = pct(vapply(wx, function(x) r2(d1[[x]], d1$moving), 0)), check.names = FALSE)
+f <- fires$fpa_fod
+if (!is.null(f) && nrow(f) && any(f$cause == "lightning")) {
+  f <- f[format(f$date, "%Y") %in% S$year, ]; l <- f[f$cause == "lightning", ]
+  in_mon <- function(g) pct(mean(g == "monsoon", na.rm = TRUE))
+  cmp <- rbind(cmp, data.frame(Measure = "Lightning fires that fall in the monsoon", Fixed = in_mon(season_of(l$date)), `Each year's own` = in_mon(season_of(l$date, windows = w)), check.names = FALSE))
+}
+show_tab(cmp)
+note("On average ", round(mean(d1$fixed != d1$moving) * 365), " days a year change season when each year uses its own dates.")
+```
+
+### Monsoon onset across the region
+
+```{r}
+#| label: onset-maps
+#| fig-height: 4.6
+onf <- season_onset_file(v$version)
+if (file.exists(onf)) {
+  on <- terra::rast(onf); m <- terra::values(on); n <- rowSums(!is.na(m)); m[n < ncol(m) / 2, ] <- NA
+  med <- apply(m, 1, median, na.rm = TRUE); sdv <- apply(m, 1, function(x) if (all(is.na(x))) NA else sd(x, na.rm = TRUE))
+  one <- terra::rast(on, nlyrs = 1)
+  suppressMessages(print(map_raster(terra::setValues(one, med), "Typical monsoon onset", "Date") +
+    scale_fill_distiller(palette = "Greens", direction = 1, labels = function(x) doy_md(x), name = "Date", n.breaks = 4,
+      limits = quantile(med, c(0.02, 0.98), na.rm = TRUE), oob = scales::squish) + theme(legend.key.width = unit(1.4, "cm")) +
+    labs(subtitle = "Median year. Each cell is judged against its own yearly range of dew point, in 5-day steps.")))
+  suppressMessages(print(map_raster(terra::setValues(one, sdv), "How much the onset moves from year to year", "Days") +
+    scale_fill_distiller(palette = "Purples", direction = 1, name = "Days") + labs(subtitle = "Standard deviation")))
+}
+```
+
+## Check: greenness
+
+```{r}
+#| label: ndvi
+#| fig-height: 4.5
+gf <- list.files(data_path("modis_ndvi_4km", "greenness"), "^reference_ndvi_period_mean_.*\\.tif$", full.names = TRUE)
+if (length(gf)) {
+  g <- terra::rast(gf[1]); G <- terra::values(g)
+  gd <- as.integer(sub(".*_", "", names(g))) + 8          # middle of the 16-day window
+  gz <- season_zone_cells(g)[c("Arizona part", "California part")]; gz <- Filter(length, gz)
+  if (!length(gz)) gz <- season_zone_cells(g)["Study area"]
+  zz <- do.call(rbind, lapply(names(gz), function(z) data.frame(zone = z, day = (gd - 1) %% 365 + 1, ndvi = colMeans(G[gz[[z]], ], na.rm = TRUE))))
+  zz <- zz |> arrange(zone, day) |> group_by(zone) |> mutate(ndvi = smooth_circular(ndvi, 3))
+  ggplot(zz, aes(day, ndvi)) + season_bands() + geom_line(linewidth = 0.8) + facet_wrap(~zone) + year_axis() +
+    theme(axis.text.x = element_text(size = 7)) + labs(x = NULL, y = "NDVI", title = "Normal year of greenness")
+} else cat("The MODIS 4 km greenness files are not on this machine.\n")
+```
+
+```{r}
+#| label: ndvi-peak-map
+#| fig-height: 4.6
+if (length(gf)) {
+  o <- order((gd - 1) %% 365); G1 <- t(apply(G[, o], 1, function(x) if (anyNA(x)) x * NA else smooth_circular(x, 3)))
+  dd <- ((gd - 1) %% 365 + 1)[o]; ok <- !is.na(G1[, 1]) & (apply(G1, 1, max) - apply(G1, 1, min)) >= 0.02
+  pk <- rep(NA_character_, nrow(G1)); pk[which(ok)] <- as.character(season_index(dd[max.col(G1[ok, , drop = FALSE], ties.method = "first")], k$doy))
+  gx <- data.frame(terra::crds(g, na.rm = FALSE), season = k$key[as.integer(pk)]) |> filter(!is.na(season))
+  print(ggplot(gx) + geom_raster(aes(x, y, fill = season)) + scale_fill_manual(values = season_cols, labels = season_names, breaks = k$key, name = NULL) +
+    base_layers() + labs(title = "Season in which greenness normally peaks", subtitle = "Blank where the yearly rise is under 0.02 NDVI. Farmland and towns are included."))
+}
+```
+
+Dates of the spring and monsoon peaks themselves are on the [MODIS page](../catalog/modis_ndvi.qmd).
+
+## Check: fuel dryness
+
+```{r}
+#| label: erc
+#| fig-height: 3.8
+e <- read_season_zones("gridmet", "erc")
+if (is.null(e)) cat("gridMET ERC has not been summarised on this machine.\n") else {
+  e <- e[e$zone == "Study area", ]; e$day <- pentad_start(pentad(e$date)) + 2
+  q <- e |> group_by(day) |> summarise(lo = quantile(value, .1, na.rm = TRUE), mid = median(value, na.rm = TRUE), hi = quantile(value, .9, na.rm = TRUE))
+  ggplot(q, aes(day)) + season_bands() + geom_ribbon(aes(ymin = lo, ymax = hi), fill = "grey50", alpha = 0.35) + geom_line(aes(y = mid), linewidth = 0.8) +
+    year_axis() + labs(x = NULL, y = "ERC", title = "Energy release component through the year", subtitle = "Line: middle year. Grey: eight years in ten. Fuel model G, so read it as relative dryness.")
+}
+```
+
+## Check: fires
+
+```{r}
+#| label: fires-by-day
+#| fig-height: 7
+f <- fires$fpa_fod; m <- fires$mtbs_fires
+sets <- list()
+if (!is.null(f)) sets <- list(`All fires` = f, `Lightning fires` = f[f$cause == "lightning", ], `Human fires` = f[f$cause == "human", ], `Fires of 100 acres or more` = f[f$acres >= 100, ])
+if (!is.null(m)) sets$`Large fires, MTBS` <- m
+sets <- Filter(nrow, sets)
+if (length(sets)) {
+  h <- do.call(rbind, lapply(names(sets), function(n) data.frame(set = n, table(day = factor(pentad(sets[[n]]$date), 1:73))) |> mutate(share = 100 * Freq / sum(Freq))))
+  h$set <- factor(h$set, levels = names(sets)); h$day <- pentad_start(as.integer(as.character(h$day))) + 2
+  ggplot(h, aes(day, share)) + season_bands() + geom_col(width = 4, fill = "grey25") + facet_wrap(~set, ncol = 1, scales = "free_y") + year_axis() +
+    labs(x = NULL, y = "% of the set's fires", title = "When fires start")
+} else cat("No fire records on this machine.\n")
+```
+
+```{r}
+#| label: fires-by-season
+#| results: asis
+if (length(sets)) {
+  sl <- as.integer(table(season_index(1:365, k$doy)))
+  t3 <- do.call(rbind, lapply(names(sets), function(n) {
+    s <- season_of(sets[[n]]$date); p <- as.numeric(table(s)) / length(s); ac <- as.numeric(tapply(sets[[n]]$acres, s, sum)); ac[is.na(ac)] <- 0
+    data.frame(Set = n, Fires = format(length(s), big.mark = ","), t(setNames(sprintf("%s / %s", pct(p), pct(ac / sum(ac))), k$name)), check.names = FALSE) }))
+  show_tab(t3, caption = "Share of fires / share of acres in each season.")
+  note("Season lengths: ", paste(sprintf("%s %d days", k$name, sl), collapse = ", "), ".")
+}
+if (!is.null(f)) {
+  per <- ifelse(as.integer(format(f$date, "%Y")) >= 2020, "2020 on", "1992–2019")
+  show_tab(as.data.frame.matrix(prop.table(table(per, f$cause), 1)) |> mutate(across(everything(), pct)) |> tibble::rownames_to_column("Period"),
+           caption = "Cause of fires in the study area before and after the 2020 change in federal reporting. A jump in unknown causes means the lightning and human sets aren't comparable across 2020.")
+}
+```
+
+## When should the fire year start?
+
+A good boundary falls when few fires are burning, so one fire season isn't cut in two. For each day of the year, the chart shows the share of fires that start within 30 days of it.
+
+```{r}
+#| label: fire-year
+#| fig-height: 5
+if (length(sets)) {
+  bs <- list()
+  for (n in names(sets)) bs[[n]] <- boundary_share(doy365(sets[[n]]$date))
+  big <- if (!is.null(m)) m else f
+  bs$`Acres burned, average year` <- { y <- format(big$date, "%Y"); boundary_share(doy365(big$date), big$acres / ave(big$acres, y, FUN = sum)) }   # each year counts the same
+  B <- do.call(rbind, lapply(names(bs), function(n) data.frame(set = factor(n, levels = names(bs)), day = 1:365, share = 100 * bs[[n]])))
+  fy <- md_doy(v$fire_year_start)
+  print(ggplot(B, aes(day, share)) + geom_vline(xintercept = fy, linetype = "dashed", colour = "grey40") + geom_line(linewidth = 0.7) +
+    facet_wrap(~set, ncol = 2) + year_axis() + theme(axis.text.x = element_text(size = 7)) +
+    labs(x = "First day of the fire year", y = "% within 30 days", title = "Fires near each possible boundary", subtitle = paste("Dashed line:", doy_md(fy), "(in use)")))
+}
+```
+
+```{r}
+#| label: fire-year-table
+#| results: asis
+if (length(sets)) {
+  ms <- month_starts
+  t4 <- data.frame(`Starts on` = doy_md(ms), check.names = FALSE)
+  for (n in names(bs)) t4[[n]] <- pct(bs[[n]][ms], 1)
+  show_tab(t4, caption = "Share of fires (or acres) within 30 days of the first of each month. Lower is better.")
+  # longest run of days (around the year) within half a point of the lowest
+  low <- function(b) { ok <- rep(b <= min(b) + 0.005, 2); r <- rle(ok); e <- cumsum(r$lengths); i <- which(r$values)[which.max(r$lengths[r$values])]
+    if (r$lengths[i] >= 365) "any day" else paste(doy_md((e[i] - r$lengths[i]) %% 365 + 1), "to", doy_md((e[i] - 1) %% 365 + 1)) }
+  note("Quietest stretch for a boundary: ", paste(sprintf("%s, %s", names(bs), vapply(bs, low, "")), collapse = "; "), ".")
+}
+```
+
+## Definitions in use, and earlier versions
+
+```{r}
+#| label: versions
+#| results: asis
+all_v <- names(yaml::read_yaml(seasons_file())$versions)
+base <- season_index(1:365, k$doy)
+tv <- do.call(rbind, lapply(all_v, function(x) { q <- load_seasons(x); t <- q$table
+  dif <- if (setequal(t$key, k$key)) as.character(sum(t$key[season_index(1:365, t$doy)] != k$key[base])) else "other seasons"
+  data.frame(Version = paste0(x, if (x == v$version) " (in use)" else ""), Status = q$status, Seasons = paste(sprintf("%s %s", t$name, doy_md(t$doy)), collapse = "; "),
+             `Fire year` = doy_md(md_doy(q$fire_year_start)), `Swing explained` = pct(split_explained(X, (t$doy - 1) %/% 5 + 1)), `Days that differ` = dif, check.names = FALSE) }))
+show_tab(tv)
+```
+
+To change the seasons, add a version to `seasons.yml`, make it the active one, run `Rscript R/run_seasons.R dates` and render this page. Every day from the start of the record is also written with its season, under both the fixed and the yearly definition, to `season_calendar_<version>.csv` in the processed `seasons` folder, for use from any language.
+
+## Limits
+
+- Breaks come in 5-day steps and rest on averages over the whole study area. The regime table above shows where that average fits less well.
+- A PRISM day ends at 5 am, so its maximum temperature and most of its rain belong to the day before. That is within the 5-day steps.
+- PRISM's daily product changed in 2021 and has used radar rainfall since 2002. The period rows of the stability table test whether that moves the breaks.
+- Year-specific dates use a centred 11-day mean for every season but the monsoon, so those dates can only be known about a week later.
+- The dew point thresholds describe humidity, not rain. Onset by rainfall can come days later at any one place.
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

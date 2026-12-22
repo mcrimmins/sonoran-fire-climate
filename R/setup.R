@@ -117,13 +117,17 @@ write_data_readme <- function(dir, dataset, source_url, version, notes = "", cal
   writeLines(txt, file.path(dir, "README.md"))
 }
 
-# Fire year: Oct 1 - Sep 30 by default (fire year N starts Oct 1 of N-1).
-fire_year <- function(date, start_month = load_config()$fire_year_start_month) {
+# Fire year, named for the year it ends in. Its start (MM-DD) is fire_year_start in the active version of
+# seasons.yml: with "10-01", fire year N runs from Oct 1 of N-1 to Sep 30 of N.
+fire_year <- function(date, start = NULL) {
+  if (is.null(start)) {
+    s <- yaml::read_yaml(here::here("seasons.yml"))
+    start <- s$versions[[s$active]]$fire_year_start
+  }
   date <- as.Date(date)
   y <- as.integer(format(date, "%Y"))
-  m <- as.integer(format(date, "%m"))
-  if (start_month == 1) return(y)
-  ifelse(m >= start_month, y + 1L, y)
+  if (start == "01-01") return(y)
+  y + as.integer(format(date, "%m-%d") >= start)
 }
 
 # ---- Notifications (ntfy.sh) -------------------------------------------------
