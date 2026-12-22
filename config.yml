@@ -24,6 +24,7 @@ default:
     prism:      { dir: "prism_4km_daily" }
     gridmet:    { dir: "gridmet" }
     raws:       { dir: "raws" }          # hourly/, nfdrs/, stations.csv
+    lightning:  { dir: "lightning" }     # national/ (NCEI files as served, ~500 MB), flashes/ (clipped yearly NetCDF), days/ (daily flags)
     urma:       { dir: "urma" }
     era5:       { dir: null }            # null = era5: out_dir below if set, else <raw_dir>/era5
     rap:        { dir: "rap" }           # ~26 GB for 1986-2025 (exploratory domain); ~90 GB with domain: bbox.
@@ -96,6 +97,15 @@ default:
                  "https://tds-proxy.nkn.uidaho.edu/thredds/fileServer/MET/<var>"]
     ncss_bases: ["https://tds-proxy.nkn.uidaho.edu/thredds/ncss/MET"]
     use_ncss: false
+    pause_seconds: 1
+    retries: 3
+
+  # Daily cloud-to-ground lightning flash counts on 0.1 deg tiles (NCEI SWDI "nldn-tiles", from
+  # the NLDN), 1987-present, public, no login (R/download_lightning.R). Days are UTC.
+  lightning:
+    base_url: "https://www.ncei.noaa.gov/pub/data/swdi/database-csv/v2"
+    start_year: 1987     # the server's 1986 file is not lightning data
+    undo_repeats: true   # divide days whose records are repeated in the source (e.g. 3x on 2018-08-15 to 08-31)
     pause_seconds: 1
     retries: 3
 
