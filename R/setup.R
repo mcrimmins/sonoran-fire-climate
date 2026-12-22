@@ -1,10 +1,9 @@
 # Common setup: load packages and project configuration.
 # Source at the top of every script and Quarto document:  source(here::here("R/setup.R"))
 
-suppressPackageStartupMessages({
-  library(here)
-  library(config)
-})
+suppressPackageStartupMessages(library(here))
+# config is called as config::get() and never attached: its get() and merge() would hide base R's.
+if (!requireNamespace("config", quietly = TRUE)) stop("Install the 'config' package first")
 
 # Merge config.yml with an optional, untracked config_local.yml (machine-specific paths).
 load_config <- function() {
