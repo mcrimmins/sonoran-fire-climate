@@ -19,6 +19,8 @@ default:
   datasets:
     study_area: { dir: "boundaries" }
     fpa_fod:    { dir: "fpa_fod" }
+    ics209:     { dir: "ics209" }        # ICS-209-PLUS zips as served (~520 MB)
+    ics209_fires: { dir: "ics209", in: processed }   # incidents, status reports and FOD link in the box
     mtbs:       { dir: "mtbs" }          # original zips + clipped perimeters/points
     mtbs_fires: { dir: "mtbs", in: processed }   # one row per MTBS fire, FOD link, boundary flags
     prism:      { dir: "prism_4km_daily" }
@@ -78,6 +80,12 @@ default:
     perimeters_url: "https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/MTBS_Fire/data/composite_data/burned_area_extent_shapefile/mtbs_perimeter_data.zip"
     points_url: "https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/MTBS_Fire/data/composite_data/fod_pt_shapefile/mtbs_fod_pts_data.zip"
     refresh_days: 180   # re-download the zips when older than this (MTBS adds a year or so per release)
+
+  # ICS-209-PLUS incident status reports, 1999-2020 (R/download_ics209.R), from figshare, no login.
+  ics209:
+    figshare_id: 19858927
+    version: 3
+    files: ["ics209plus-reference.zip", "ics209plus-wildfire.zip", "ics209plus-source.zip"]
 
   # Climate grid decision (2026-12-10): PRISM 4 km daily.
   prism:

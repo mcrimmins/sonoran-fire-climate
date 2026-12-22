@@ -1,0 +1,167 @@
+---
+title: "ICS-209 incident status reports"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("ics209_fires", pattern = "\\.(csv|gpkg)$")
+ds$row <- catalog_manifest() |> filter(key == "ics209")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+An ICS-209 is the status report an incident team files, usually daily, while a larger fire is being managed. Together the reports show how a fire grew and what was sent to it. `R/download_ics209.R` writes three tables for the download box: `ics209_fires` (one row per incident), `ics209_reports.csv` (one row per report) and `ics209_fod_link.csv` (each incident's FPA FOD and MTBS records).
+
+**Reading the numbers.** Values are estimates at report time. Growth belongs to the time since the previous report, not to the report's calendar date. Fires are placed by their point of origin, so a fire that started outside a boundary and burned into it is not counted inside.
+
+```{r}
+#| label: read
+#| results: asis
+pts <- sf::st_read(data_path("ics209_fires", "ics209_fires.gpkg"), quiet = TRUE)
+fires_all <- sf::st_drop_geometry(pts)
+rep_all <- as.data.frame(data.table::fread(data_path("ics209_fires", "ics209_reports.csv"), na.strings = "",
+                                           drop = "weather_text"))
+fires <- fires_all[in_study_area(pts), ]
+reports <- rep_all[rep_all$incident_id %in% fires$incident_id, ]
+n <- function(x) format(x, big.mark = ",")
+cat(sprintf("%s incidents with %s reports in the download box; %s incidents with %s reports started in the study area.\n",
+            n(nrow(fires_all)), n(nrow(rep_all)), n(nrow(fires)), n(nrow(reports))))
+```
+
+## Sanity checks
+
+```{r}
+#| label: checks
+check <- function(f, r) c(
+  paste(range(f$year), collapse = "–"),
+  paste(names(table(f$type)), table(f$type), sep = ": ", collapse = "; "),
+  median(f$n_reports), sum(f$n_reports == 1), sum(is.na(f$discovery_time)),
+  sum(f$first_report < f$discovery_time, na.rm = TRUE), sum(f$final_acres <= 0), sum(f$coord_source == "fod"),
+  sum(r$acres_suspect), sprintf("%.0f%%", 100 * mean(is.na(r$personnel))), sprintf("%.0f%%", 100 * mean(is.na(r$pct_contained))))
+data.frame(check = c("Start years", "Incident types (WF wildfire, WFU managed for benefit, RX prescribed, CX complex)",
+                     "Reports per incident (median)", "Incidents with a single report", "Missing discovery time",
+                     "First report before the discovery time", "Final size 0 acres", "Location taken from FPA FOD",
+                     "Reports with a doubtful size (skipped for growth)", "Reports without personnel",
+                     "Reports without percent contained"),
+           `Study area` = check(fires, reports), `Download box` = check(fires_all, rep_all), check.names = FALSE) |> kable_df()
+```
+
+## Crews and aircraft from 2014 on
+
+The published dataset averages each resource type over the agencies that sent it, instead of adding the agencies up. Totals from 2014 on are therefore too low, and comparing them with earlier years would show a false drop. The script recounts them from the original government table; `personnel_published` and `aircraft_published` keep the published values.
+
+```{r}
+#| label: recount
+p14 <- fires_all |> filter(year >= 2014, final_acres >= 5000, !is.na(peak_personnel))
+p14 |> arrange(desc(final_acres)) |> head(10) |>
+  transmute(Fire = tools::toTitleCase(tolower(fire_name)), Year = as.character(year), State = state, Acres = round(final_acres),
+            `Peak personnel` = peak_personnel, `As published` = round(peak_personnel_published)) |>
+  kable_df(caption = sprintf("Largest fires since 2014, download box. Recounted peaks are %.1f times the published ones (median of %d fires over 5,000 acres).",
+                             median(p14$peak_personnel / p14$peak_personnel_published), nrow(p14)))
+```
+
+## Coverage against FPA FOD
+
+Only fires that needed an ICS-209 are here, roughly those over 100 acres in timber or 300 acres in grass or brush. Reporting was not mandatory before 2006.
+
+```{r}
+#| label: fod
+#| results: asis
+#| fig-height: 3.5
+fod_file <- data_path("fpa_fod", "fpa_fod_studybox.gpkg")
+if (!file.exists(fod_file)) {
+  cat("FPA FOD is not on this machine, so the comparison isn't shown.\n")
+} else {
+  link <- read.csv(data_path("ics209_fires", "ics209_fod_link.csv"))
+  fod <- sf::st_drop_geometry(catalog_cache("fpa_fod", fod_file, sf::st_read(fod_file, quiet = TRUE)))
+  big <- fod |> filter(FIRE_SIZE >= 300, FIRE_YEAR >= 1999, FIRE_YEAR <= 2020) |>
+    mutate(has209 = FOD_ID %in% link$fod_id)
+  m <- match(link$fod_id, fod$FOD_ID)
+  cat(sprintf("%.0f%% of linked FOD records are found in our FOD edition by `FOD_ID`; %.0f%% of those have the same size (within 1%%). Records can be missing because they lie outside the box.\n\n",
+              100 * mean(!is.na(m)), 100 * mean(abs(fod$FIRE_SIZE[m] / link$fod_size_ac - 1) < 0.01, na.rm = TRUE)))
+  print(ggplot(big, aes(FIRE_YEAR, fill = has209)) + geom_bar() +
+          scale_fill_manual(values = c(`TRUE` = "firebrick", `FALSE` = "grey75"),
+                            labels = c(`TRUE` = "Has ICS-209 reports", `FALSE` = "No link"), name = NULL) +
+          labs(x = NULL, y = "Fires", title = "FPA FOD fires of 300 acres or more, download box"))
+}
+```
+
+## Incidents by year
+
+```{r}
+#| label: by-year
+#| fig-height: 3.5
+ggplot(fires, aes(year, fill = cause)) + geom_bar() +
+  scale_fill_manual(values = c(Lightning = "#E69F00", Human = "#0072B2", Other = "#CC79A7", Unknown = "grey60"), name = NULL, na.value = "grey85") +
+  labs(x = NULL, y = "Incidents", title = "Incidents with ICS-209 reports, study area")
+```
+
+## By boundary
+
+```{r}
+#| label: by-boundary
+inb <- in_boundaries(pts)
+if (ncol(inb) == 0) {
+  cat("No boundary files found on this machine.\n")
+} else {
+  bind_rows(lapply(names(inb), function(b) {
+    x <- fires_all[inb[[b]], ]
+    data.frame(boundary = b, incidents = nrow(x), reports = sum(x$n_reports),
+               over_5000_ac = sum(x$final_acres >= 5000), largest_ac = round(max(c(0, x$final_acres))),
+               highest_peak_personnel = max(c(0, x$peak_personnel), na.rm = TRUE))
+  })) |> kable_df(caption = "Incidents that started inside each boundary, 1999–2020")
+}
+```
+
+## Growth of the largest fires
+
+```{r}
+#| label: growth
+#| fig-height: 5
+top <- fires |> filter(n_reports >= 5) |> arrange(desc(final_acres)) |> head(6) |>
+  mutate(label = sprintf("%s (%d)", tools::toTitleCase(tolower(fire_name)), year))
+g <- reports |> filter(!acres_suspect) |> inner_join(top[c("incident_id", "label", "discovery_time")], by = "incident_id") |>
+  mutate(day = as.numeric(difftime(report_time, discovery_time, units = "days")), label = factor(label, levels = top$label))
+ggplot(g, aes(day, acres)) + geom_step(colour = "grey60") + geom_point(aes(size = personnel), colour = "firebrick", alpha = 0.6) +
+  facet_wrap(~label, scales = "free") + scale_y_continuous(labels = scales::comma, limits = c(0, NA)) +
+  scale_size_area(max_size = 5, name = "Personnel") +
+  labs(x = "Days since discovery", y = "Acres", title = "Reported size and personnel, largest fires that started in the study area") +
+  theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: largest
+fires |> arrange(desc(final_acres)) |> head(15) |>
+  transmute(Fire = tools::toTitleCase(tolower(fire_name)), Discovered = format(discovery_time, "%Y-%m-%d"), Cause = cause,
+            Acres = round(final_acres), Reports = n_reports, `Fastest growth (ac/day)` = round(max_growth_ac_day),
+            `Peak personnel` = peak_personnel, `Peak aircraft` = peak_aircraft) |>
+  kable_df(caption = "15 largest incidents that started in the study area")
+```
+
+## Map
+
+```{r}
+#| label: map
+#| fig-height: 5.5
+ggplot() +
+  geom_sf(data = pts |> arrange(final_acres), aes(size = final_acres, colour = max_growth_ac_day + 1), alpha = 0.6) +
+  scale_size_area(max_size = 9, labels = scales::comma, name = "Final acres") +
+  scale_colour_viridis_c(option = "inferno", direction = -1, trans = "log10", labels = scales::comma, name = "Fastest growth\n(ac/day)") +
+  base_layers() +
+  labs(title = "Incidents with ICS-209 reports, 1999–2020")
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
