@@ -20,6 +20,7 @@ website:
           - catalog/study_area.qmd
           - catalog/fpa_fod.qmd
           - catalog/mtbs.qmd
+          - catalog/firms.qmd
           - catalog/prism.qmd
           - catalog/gridmet.qmd
           - catalog/lightning.qmd

@@ -1,0 +1,218 @@
+---
+title: "FIRMS satellite fire detections"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/download_firms.R"))
+ds <- catalog_dataset("firms", pattern = "^firms_.*_[0-9]{4}\\.csv(\\.gz)?$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+`detections/firms_<SENSOR>_<year>.csv.gz` has one row per hot pixel per overpass inside the download box, with UTC and Arizona time, confidence, fire radiative power (FRP, a measure of heat output) and detection type. `days/` counts detections per satellite and day. The files as served are kept in `pieces/`.
+
+A detection is the centre of a pixel (375 m for VIIRS, 1 km for MODIS) that was hot when the satellite passed. It says a fire was active there and then. It doesn't give a perimeter or burned area, and no detection doesn't mean no fire: small, short or cloud-covered fires are missed.
+
+Load the data with `read_firms()` from `R/download_firms.R`, which by default drops low-confidence detections and static heat sources.
+
+```{r}
+#| label: read
+#| results: asis
+inv <- ds$files
+det_all <- catalog_cache("firms_all", inv$path[grepl("detections/", inv$rel)],
+                         read_firms(vegetation_only = FALSE, drop_low = FALSE))
+to_sf <- function(x) sf::st_as_sf(as.data.frame(x), coords = c("longitude", "latitude"), crs = 4326, remove = FALSE)
+inb <- in_boundaries(to_sf(det_all))
+det_all$in_area <- if ("Exploratory" %in% names(inb)) inb$Exploratory else TRUE
+det_all$year <- as.integer(format(det_all$date_local, "%Y"))
+det_all$month <- as.integer(format(det_all$date_local, "%m"))
+det_all$keep <- (is.na(det_all$type) | det_all$type == 0) & !det_all$confidence %in% "low"
+lab <- c(VIIRS_SNPP = "VIIRS S-NPP", VIIRS_NOAA20 = "VIIRS NOAA-20", VIIRS_NOAA21 = "VIIRS NOAA-21", MODIS = "MODIS (Terra + Aqua)")
+det_all$sensor_name <- factor(unname(lab[det_all$sensor]), levels = lab)
+sensor_cols <- setNames(c("#0072B2", "#E69F00", "#009E73", "grey40"), lab)
+det <- det_all[det_all$keep & det_all$in_area, ]
+cat(sprintf("%s detections in the download box; %s in the study area after dropping low confidence and static sources.\n",
+            format(nrow(det_all), big.mark = ","), format(nrow(det), big.mark = ",")))
+```
+
+## Coverage and gaps
+
+FIRMS lists only detections, so a quiet day and an outage look the same inside our box. A day with no detection anywhere in the lower 48 is counted here as a day without data.
+
+```{r}
+#| label: coverage
+days <- bind_rows(lapply(inv$path[grepl("days/", inv$rel)], read.csv)) |>
+  mutate(date_utc = as.Date(date_utc), gap = detections_lower48 == 0)
+days |> group_by(satellite) |>
+  summarise(first = min(date_utc), last = max(date_utc), days = n(), days_without_data = sum(gap),
+            in_apr_sep = sum(gap & format(date_utc, "%m") %in% sprintf("%02d", 4:9)), .groups = "drop") |>
+  arrange(first) |> kable_df(caption = "Days without data = no detection anywhere in the lower 48 states")
+```
+
+```{r}
+#| label: gap-runs
+runs <- days |> arrange(satellite, date_utc) |> group_by(satellite) |>
+  mutate(run = cumsum(gap != lag(gap, default = FALSE))) |> filter(gap) |>
+  group_by(satellite, run) |> summarise(first = min(date_utc), last = max(date_utc), days = n(), .groups = "drop") |>
+  filter(days >= 2) |> select(-run) |> arrange(desc(days))
+if (nrow(runs) > 0) kable_df(head(runs, 20), caption = "Longest gaps (2 days or more, up to 20 shown)")
+```
+
+## Sanity checks
+
+```{r}
+#| label: checks
+det_all |> group_by(sensor_name) |>
+  summarise(detections = n(), duplicates = sum(duplicated(data.frame(satellite, utc, latitude, longitude))),
+            pct_low_confidence = round(100 * mean(confidence %in% "low"), 1),
+            missing_confidence = sum(is.na(confidence)),
+            static_sources = sum(type %in% 2), near_real_time = sum(source == "NRT"),
+            pct_night = round(100 * mean(daynight == "N"), 1),
+            max_frp_mw = round(max(frp_mw, na.rm = TRUE)), .groups = "drop") |>
+  kable_df(caption = "All detections in the download box")
+```
+
+Static sources (type 2) are places such as smelters and power plants. Near-real-time rows have no type, so the newest months can still include them.
+
+## Overpass times
+
+These are the hours at which each satellite can see a fire, so they set how closely detections can be matched to hourly weather.
+
+```{r}
+#| label: overpass
+#| fig-height: 4
+det |> mutate(hour = as.integer(substr(time_local, 1, 2))) |>
+  count(satellite, hour) |> group_by(satellite) |> mutate(share = n / sum(n)) |>
+  ggplot(aes(hour + 0.5, share)) + geom_col(fill = "firebrick", width = 0.9) + facet_wrap(~satellite) +
+  scale_x_continuous(breaks = seq(0, 24, 6), limits = c(0, 24)) + scale_y_continuous(labels = scales::percent) +
+  labs(x = "Hour of day (MST)", y = "Share of detections", title = "Detections by hour, study area")
+```
+
+## By year and month
+
+Counts depend on how many satellites were flying and on pixel size, so compare years within one sensor only.
+
+```{r}
+#| label: by-year
+#| fig-height: 5
+ggplot(count(det, sensor_name, year), aes(year, n, fill = sensor_name)) + geom_col(show.legend = FALSE) +
+  facet_wrap(~sensor_name, ncol = 1, scales = "free_y") + scale_fill_manual(values = sensor_cols) +
+  scale_x_continuous(breaks = year_breaks) + scale_y_continuous(labels = scales::comma) +
+  labs(x = NULL, y = "Detections", title = "Detections by year, study area")
+```
+
+```{r}
+#| label: by-month
+#| fig-height: 3.5
+det |> count(sensor_name, month) |> group_by(sensor_name) |> mutate(share = n / sum(n)) |>
+  ggplot(aes(month, share, colour = sensor_name)) + geom_line() + geom_point(size = 1) +
+  scale_colour_manual(values = sensor_cols, name = NULL) +
+  scale_x_continuous(breaks = 1:12, labels = month.abb) + scale_y_continuous(labels = scales::percent) +
+  labs(x = NULL, y = "Share of the sensor's detections", title = "Seasonality, study area") +
+  theme(legend.position = "bottom")
+```
+
+## By boundary
+
+```{r}
+#| label: by-boundary
+if (ncol(inb) == 0) {
+  cat("No boundary files found on this machine.\n")
+} else {
+  bind_rows(lapply(names(inb), function(b) det_all[inb[[b]] & det_all$keep, ] |> count(sensor_name) |> mutate(boundary = b))) |>
+    tidyr::pivot_wider(names_from = sensor_name, values_from = n, values_fill = 0) |>
+    kable_df(caption = "Detections by boundary, full record of each sensor (low confidence and static sources dropped)")
+}
+```
+
+## Large fires seen from space
+
+How many MTBS wildfires in the study area have detections, and what the record of one fire looks like. A detection counts for a fire when it lies within 750 m of the final perimeter, from the day before ignition to 60 days after.
+
+```{r}
+#| label: mtbs
+#| results: asis
+mt <- data_path("mtbs_fires", "mtbs_fires.gpkg")
+fires <- NULL
+if (!file.exists(mt)) {
+  cat("The processed MTBS table (`mtbs_fires.gpkg`) is not on this machine, so this section is empty.\n")
+} else {
+  m <- sf::st_read(mt, quiet = TRUE)
+  m$ig_date <- as.Date(m$ig_date)
+  m <- m[m$incid_type %in% "Wildfire" & !is.na(m$ig_date) & m$ig_date >= min(det_all$date_local) &
+           m$ig_date <= max(det_all$date_local), ]
+  fires <- m[in_study_area(m, study_area()), ]
+}
+if (!is.null(fires) && nrow(fires) > 0) {
+  good <- det_all[det_all$keep, ]
+  hits <- lapply(seq_len(nrow(fires)), function(i) firms_for_fire(good, fires[i, ], fires$ig_date[i]))
+  span <- det_all |> group_by(sensor, sensor_name) |> summarise(first = min(date_local), last = max(date_local), .groups = "drop")
+  tab <- bind_rows(lapply(seq_len(nrow(span)), function(k) {
+    on <- which(fires$ig_date >= span$first[k] & fires$ig_date <= span$last[k])
+    n <- vapply(hits[on], function(h) sum(h$sensor == span$sensor[k]), 0L)
+    d <- vapply(hits[on], function(h) length(unique(h$date_local[h$sensor == span$sensor[k]])), 0L)
+    data.frame(sensor = span$sensor_name[k], wildfires = length(on), pct_detected = round(100 * mean(n > 0)),
+               median_detections = median(n[n > 0]), median_days_with_detections = median(d[d > 0]))
+  }))
+  print(kable_df(tab, caption = "MTBS wildfires in the study area, ignited while the sensor was operating"))
+}
+```
+
+```{r}
+#| label: example-fire
+#| fig-height: 3.5
+#| results: asis
+if (!is.null(fires) && nrow(fires) > 0 && any(lengths(lapply(hits, `[[`, "utc")) > 0)) {
+  # Largest wildfire that has VIIRS detections, else the largest with any
+  viirs <- vapply(hits, function(h) any(grepl("VIIRS", h$sensor)), TRUE)
+  any_hit <- vapply(hits, nrow, 0L) > 0
+  pool <- if (any(viirs)) which(viirs) else which(any_hit)
+  i <- pool[which.max(fires$acres[pool])]
+  h <- hits[[i]]
+  h$local <- h$utc - 7 * 3600   # MST clock time
+  nm <- tools::toTitleCase(tolower(fires$fire_name[i]))
+  cat(sprintf("\n\nExample: the largest of these, %s (%s acres, ignition %s).\n\n", nm,
+              format(round(fires$acres[i]), big.mark = ","), format(fires$ig_date[i])))
+  print(h |> group_by(sensor_name, satellite, local) |> summarise(frp = sum(frp_mw, na.rm = TRUE), n = n(), .groups = "drop") |>
+    ggplot(aes(local, frp, colour = sensor_name, size = n)) + geom_point(alpha = 0.7) +
+    scale_colour_manual(values = sensor_cols, name = NULL) + scale_size_area(name = "Detections") +
+    labs(x = "Overpass time (MST)", y = "Total FRP (MW)", title = paste(nm, "fire: heat output at each overpass")))
+  p <- sf::st_transform(fires[i, ], 4326)
+  print(ggplot() + geom_sf(data = p, fill = "grey92", colour = "grey30") +
+    geom_sf(data = to_sf(h), aes(colour = as.numeric(date_local - fires$ig_date[i])), size = 0.9) +
+    scale_colour_viridis_c(option = "inferno", end = 0.9, name = "Days since\nignition") +
+    labs(title = paste(nm, "fire: detections by day, on the MTBS perimeter")))
+}
+```
+
+## Map
+
+```{r}
+#| label: map
+#| fig-height: 5.5
+# Days with a detection per 0.05 degree cell, all sensors: less dependent on pixel size than raw counts
+cells <- det_all[det_all$keep, ] |>
+  mutate(x = floor(longitude / 0.05) * 0.05 + 0.025, y = floor(latitude / 0.05) * 0.05 + 0.025) |>
+  distinct(x, y, date_local) |> count(x, y)
+ggplot(cells) + geom_tile(aes(x, y, fill = n), width = 0.05, height = 0.05) +
+  scale_fill_viridis_c(option = "inferno", direction = -1, trans = "log10", name = "Days") +
+  base_layers() + labs(title = "Days with a fire detection per 0.05° cell, full record")
+```
+
+Cells with very many days are usually farm burning or a static heat source rather than wildfire.
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
