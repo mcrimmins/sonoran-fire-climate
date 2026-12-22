@@ -28,6 +28,7 @@ default:
     raws:       { dir: "raws" }          # hourly/, nfdrs/, stations.csv
     lightning:  { dir: "lightning" }     # national/ (NCEI files as served, ~500 MB), flashes/ (clipped yearly NetCDF), days/ (daily flags)
     firms:      { dir: "firms" }         # pieces/ (FIRMS files as served, lower 48), detections/ (box, per sensor-year), days/ (data gaps)
+    synoptic:   { dir: "synoptic" }      # obs/ (one file per station-year), stations_all.csv; internal use only (Synoptic terms)
     urma:       { dir: "urma" }
     era5:       { dir: null }            # null = era5: out_dir below if set, else <raw_dir>/era5
     rap:        { dir: "rap" }           # ~26 GB for 1986-2025 (exploratory domain); ~90 GB with domain: bbox.
@@ -152,6 +153,30 @@ default:
     # NFDRS outputs (R/download_raws_nfdrs.R): NFDRS 2016 fuel models V grass, W grass-shrub,
     # X brush, Y timber, Z slash. V for desert grass fuels; Y to match agency practice.
     nfdrs_fuel_models: ["V", "Y"]
+
+  # Station weather from the Synoptic Weather API for non-RAWS networks (R/download_synoptic.R), full
+  # record at each station's own interval. Needs SYNOPTIC_TOKEN in ~/.Renviron (never in git). Data are
+  # for internal use only (Synoptic terms): don't publish the files.
+  synoptic:
+    api_url: "https://api.synopticdata.com/v2"
+    networks: { "ASOS/AWOS": 1, "AZ ALERT": 21, "AZMET": 39, "AZDOT": 119, "SRP": 183, "YPG": 189, "JE-FULLER": 235 }
+    # Stations kept: those measuring wind, within buffer_km of the exploratory study area and not above
+    # max_elevation_ft (leaves out the San Diego coast and the Rim). After a change: run ... stations.
+    buffer_km: 25
+    max_elevation_ft: 5000
+    vars: ["air_temp", "dew_point_temperature", "relative_humidity", "wind_speed", "wind_direction", "wind_gust",
+           "peak_wind_speed", "solar_radiation", "precip_accum", "precip_accum_one_minute", "precip_accum_five_minute",
+           "precip_accum_ten_minute", "precip_accum_fifteen_minute", "precip_accum_30_minute", "precip_accum_one_hour",
+           "precip_accum_24_hour", "precip_accum_since_local_midnight"]
+    start_year: 1997
+    control: "KPHX"      # asked when a station-year comes back empty, to tell no data from lost access
+    chunk_months: 6      # months per request (1, 2, 3, 4, 6 or 12)
+    pause_seconds: 1
+    timeout_seconds: 400 # Synoptic itself gives up after 360 s
+    retries: 4
+    retry_wait_seconds: 30
+    max_failures: 10     # stop after this many failed station-years in a row
+    notify_every_n_stations: 25
 
   # URMA / RTMA hourly 2.5 km surface analyses (R/download_urma_hourly.R), from the public NOAA
   # buckets on AWS (no key). Only local days around fire dates (decision log 2026-12-10).

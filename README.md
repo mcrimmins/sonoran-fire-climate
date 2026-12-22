@@ -41,6 +41,8 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_raws_download.R 21202 2024 2024    # RAWS: one station-year first (needs FEMS key, below)
    Rscript R/run_raws_download.R                    # RAWS: all stations in the box, full record
    Rscript R/run_raws_download.R nfdrs              # RAWS NFDRS outputs (fuel models V, Y), same stations
+   Rscript R/run_synoptic_download.R trial          # Synoptic non-RAWS stations: time and size first (needs token, below)
+   Rscript R/run_synoptic_download.R                # Synoptic, all kept stations, full record
    ```
    **RAWS (FEMS API key).** The FEMS API needs a FEMS account with the API role and a key
    (FEMS > your account > Generate API Key; generating a new key invalidates the old one).
@@ -57,6 +59,9 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
 
    **FIRMS (map key).** Request a free key at <https://firms.modaps.eosdis.nasa.gov/api/map_key/> and add
    `FIRMS_MAP_KEY=your-key` to `~/.Renviron` the same way.
+
+   **Synoptic (token).** Add `SYNOPTIC_TOKEN=your-token` (a token, not the API key) to `~/.Renviron` the same
+   way. Synoptic's terms limit the data to internal use, so never publish the files.
 
    **ERA5 / ERA5-Land (CDS token) and URMA.** See `docs/era5_urma_download_plan.md`. ERA5 needs
    `install.packages("ecmwfr")`, a free Copernicus CDS account, the licence accepted on the CDS
