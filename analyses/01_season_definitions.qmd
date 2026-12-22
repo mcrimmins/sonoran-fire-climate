@@ -37,7 +37,7 @@ season_bands <- function(tab = k) {
   list(geom_rect(data = b, aes(xmin = x0, xmax = x1, ymin = -Inf, ymax = Inf, fill = key), alpha = 0.16, inherit.aes = FALSE),
             scale_fill_manual(values = season_cols, labels = season_names, breaks = tab$key, name = "Season"))
 }
-theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom", legend.box = "vertical", legend.spacing.y = unit(0, "pt")))
 
 vars <- a$datasets$prism$vars
 def <- unlist(a$define_from$prism)

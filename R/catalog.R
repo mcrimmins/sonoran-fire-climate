@@ -336,13 +336,16 @@ boundary_layers <- function() {
   if (is.null(bd)) return(list())
   key <- bd$key
   lev <- levels(bd$boundary)
-  list(geom_sf(data = bd, aes(linetype = boundary), colour = unname(boundary_map_style$colour[key]),
-               linewidth = unname(boundary_map_style$linewidth[key]), fill = NA, inherit.aes = FALSE),
-       scale_linetype_manual(values = setNames(unname(boundary_map_style$linetype[key]), lev),
-                             name = "Boundary",
-                             guide = guide_legend(override.aes = list(
-                               colour = unname(boundary_map_style$colour[key]),
-                               linewidth = unname(boundary_map_style$linewidth[key])))))
+  # One layer per boundary, each with a single colour and width: vectors of them fail on faceted
+  # maps, where the outlines are repeated in every panel.
+  c(lapply(seq_len(nrow(bd)), function(i)
+      geom_sf(data = bd[i, ], aes(linetype = boundary), colour = unname(boundary_map_style$colour[key[i]]),
+              linewidth = unname(boundary_map_style$linewidth[key[i]]), fill = NA, inherit.aes = FALSE)),
+    list(scale_linetype_manual(values = setNames(unname(boundary_map_style$linetype[key]), lev),
+                               name = "Boundary", limits = lev,
+                               guide = guide_legend(override.aes = list(
+                                 colour = unname(boundary_map_style$colour[key]),
+                                 linewidth = unname(boundary_map_style$linewidth[key]))))))
 }
 
 # TRUE/FALSE per feature of x for each boundary (data.frame, one column per boundary)
