@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#stations" id="toc-stations" class="nav-link active" data-scroll-target="#stations">Stations</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#stations" id="toc-stations" class="nav-link" data-scroll-target="#stations">Stations</a></li>
   <li><a href="#weather-completeness-and-range-checks" id="toc-weather-completeness-and-range-checks" class="nav-link" data-scroll-target="#weather-completeness-and-range-checks">Weather: completeness and range checks</a></li>
   <li><a href="#station-map" id="toc-station-map" class="nav-link" data-scroll-target="#station-map">Station map</a></li>
   <li><a href="#stations-by-boundary" id="toc-stations-by-boundary" class="nav-link" data-scroll-target="#stations-by-boundary">Stations by boundary</a></li>
@@ -343,10 +362,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <p><strong>RAWS (FEMS)</strong></p>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <tbody>
 <tr class="odd">
 <td><strong>Role</strong></td>
@@ -371,10 +386,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td><strong>Status</strong></td>
 <td>downloading</td>
-</tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Sparse in low desert; values as served (degF, mph, in, VPD in Pa), no QC; files split by UTC year; needs FEMS API key</td>
 </tr>
 </tbody>
 </table>
@@ -409,14 +420,62 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>downloading</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Computed by FEMS from station weather; NFDRS 2016 fuel models; files split by station-local year; needs FEMS API key</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/raws</code> (config key <code>datasets: raws</code>). <strong>On disk:</strong> 5,645 files, 1.9 GB; newest file 2026-12-13.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 3%">
+<col style="width: 42%">
+<col style="width: 32%">
+<col style="width: 3%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">coverage</td>
+<td style="text-align: left;">Stations are sparse in the low desert.</td>
+<td style="text-align: left;">Fill in with the Synoptic networks and gridded data; check which stations sit near each fire.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">docs/data_manifest.csv</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">quality</td>
+<td style="text-align: left;">Values are saved as served by FEMS, with no quality control of ours.</td>
+<td style="text-align: left;">Use the range checks on this page and screen before computing normals.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_raws_hourly.R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">years</td>
+<td style="text-align: left;">Weather files are split by UTC year and NFDRS files by local year.</td>
+<td style="text-align: left;">Join neighbouring years before adding up local days.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_raws_hourly.R; R/download_raws_nfdrs.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NFDRS</td>
+<td style="text-align: left;">NFDRS values are computed by FEMS from station weather, so gaps and errors in the weather are expected to carry through.</td>
+<td style="text-align: left;">Check the weather record behind any unusual index value.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/download_raws_nfdrs.R</td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>Weather: one file per station per UTC year (<code>hourly/&lt;id&gt;/raws_&lt;id&gt;_&lt;year&gt;.csv.gz</code>). NFDRS: one file per station per local year, fuel models in <code>config.yml</code> (<code>nfdrs/&lt;id&gt;/raws_nfdrs_&lt;id&gt;_&lt;year&gt;.csv.gz</code>). Values as served by FEMS, no QC: °F, %, inches, mph, W/m², VPD in Pa.</p>
+</section>
 <section id="stations" class="level2">
 <h2 class="anchored" data-anchor-id="stations">Stations</h2>
 <div class="cell">
@@ -2246,7 +2305,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-22 08:28 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:06 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

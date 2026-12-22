@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link active">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#coverage-and-gaps" id="toc-coverage-and-gaps" class="nav-link active" data-scroll-target="#coverage-and-gaps">Coverage and gaps</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#coverage-and-gaps" id="toc-coverage-and-gaps" class="nav-link" data-scroll-target="#coverage-and-gaps">Coverage and gaps</a></li>
   <li><a href="#sanity-checks" id="toc-sanity-checks" class="nav-link" data-scroll-target="#sanity-checks">Sanity checks</a></li>
   <li><a href="#overpass-times" id="toc-overpass-times" class="nav-link" data-scroll-target="#overpass-times">Overpass times</a></li>
   <li><a href="#by-year-and-month" id="toc-by-year-and-month" class="nav-link" data-scroll-target="#by-year-and-month">By year and month</a></li>
@@ -372,13 +391,81 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>script ready</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Hot pixels at overpass time (1-4 am and 12-3 pm MST; Terra 10 am-1 pm and 9 pm-midnight), not perimeters or burned area; misses small, short and cloud-covered fires; includes smelters and other static heat sources (type 2, flagged in SP data only) and farm burning (not flagged); outage days marked in days/; satellites change, so no trends from raw counts; times are UTC (Arizona time added); Terra ended 2026-12-01</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/firms</code> (config key <code>datasets: firms</code>). <strong>On disk:</strong> 110 files, 12.8 MB; newest file 2026-12-22.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">meaning</td>
+<td style="text-align: left;">A detection is the centre of a pixel (375 m or 1 km) that held something hot, not the fire’s exact place. NASA advises against estimating burned area from detections.</td>
+<td style="text-align: left;">Use for when and roughly where a fire was active.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.earthdata.nasa.gov/faq/firms-faq">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">missed fires</td>
+<td style="text-align: left;">Fires are missed when small, cool, short, or hidden by cloud, smoke or trees between or during overpasses.</td>
+<td style="text-align: left;">No detection doesn’t mean no fire.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.earthdata.nasa.gov/faq/firms-faq">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">other heat sources</td>
+<td style="text-align: left;">Detections include heat sources that are not wildfire, such as gas flares. Near-real-time data don’t say which.</td>
+<td style="text-align: left;">Handled in part: read_firms() drops static sources, but the newest months (no type yet) can still contain them.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.earthdata.nasa.gov/faq/firms-faq">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">farm burning</td>
+<td style="text-align: left;">Farm burning is not flagged. Imperial, Yuma and Gila valleys stand out.</td>
+<td style="text-align: left;">Open: match to fire perimeters or screen out farmland (nlcd_exclude_240m.tif).</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_firms.R; PR 39</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">outages</td>
+<td style="text-align: left;">Only detections are listed, so a satellite outage looks the same as a quiet day.</td>
+<td style="text-align: left;">Handled: a day with no detection anywhere in the lower 48 is marked as having no data. That rule is our inference.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/download_firms.R; PR 39</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trends</td>
+<td style="text-align: left;">Satellites and pixel sizes change over the record, so raw counts are not comparable across years.</td>
+<td style="text-align: left;">Compare years within one sensor only.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">catalog/firms.qmd</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">times</td>
+<td style="text-align: left;">Times are UTC, so an evening overpass falls on the next UTC date.</td>
+<td style="text-align: left;">Handled: Arizona time is added (date_local, time_local).</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_firms.R; PR 39</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">matching</td>
+<td style="text-align: left;">Detections are matched to a fire within 750 m of its perimeter, a distance we chose.</td>
+<td style="text-align: left;">Test other distances if results depend on it.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/download_firms.R; PR 39</td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p><code>detections/firms_&lt;SENSOR&gt;_&lt;year&gt;.csv.gz</code> has one row per hot pixel per overpass inside the download box, with UTC and Arizona time, confidence, fire radiative power (FRP, a measure of heat output) and detection type. <code>days/</code> counts detections per satellite and day. The files as served are kept in <code>pieces/</code>.</p>
 <p>A detection is the centre of a pixel (375 m for VIIRS, 1 km for MODIS) that was hot when the satellite passed. It says a fire was active there and then. It doesn’t give a perimeter or burned area, and no detection doesn’t mean no fire: small, short or cloud-covered fires are missed.</p>
 <p>Load the data with <code>read_firms()</code> from <code>R/download_firms.R</code>, which by default drops low-confidence detections and static heat sources.</p>
@@ -401,6 +488,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>            <span class="fu">format</span>(<span class="fu">nrow</span>(det_all), <span class="at">big.mark =</span> <span class="st">","</span>), <span class="fu">format</span>(<span class="fu">nrow</span>(det), <span class="at">big.mark =</span> <span class="st">","</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <p>650,411 detections in the download box; 39,416 in the study area after dropping low confidence and static sources.</p>
+</section>
 <section id="coverage-and-gaps" class="level2">
 <h2 class="anchored" data-anchor-id="coverage-and-gaps">Coverage and gaps</h2>
 <p>FIRMS lists only detections, so a quiet day and an outage look the same inside our box. A day with no detection anywhere in the lower 48 is counted here as a day without data.</p>
@@ -965,7 +1053,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>Cells with very many days are usually farm burning or a static heat source rather than wildfire.</p>
 <hr>
-<p><em>Rendered 2026-12-22 08:25 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:02 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

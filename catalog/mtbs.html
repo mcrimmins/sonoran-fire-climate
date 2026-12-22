@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#sanity-checks" id="toc-sanity-checks" class="nav-link active" data-scroll-target="#sanity-checks">Sanity checks</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#sanity-checks" id="toc-sanity-checks" class="nav-link" data-scroll-target="#sanity-checks">Sanity checks</a></li>
   <li><a href="#link-to-fpa-fod" id="toc-link-to-fpa-fod" class="nav-link" data-scroll-target="#link-to-fpa-fod">Link to FPA FOD</a></li>
   <li><a href="#by-boundary" id="toc-by-boundary" class="nav-link" data-scroll-target="#by-boundary">By boundary</a></li>
   <li><a href="#large-fires-by-year" id="toc-large-fires-by-year" class="nav-link" data-scroll-target="#large-fires-by-year">Large fires by year</a></li>
@@ -372,13 +391,67 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>script ready</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Only fires reported &gt;1000 ac in the West (some smaller ones from other programs); misses most Sonoran fires by count; ignition date as reported; latest year often incomplete; acres = mapped boundary incl.&nbsp;unburned islands; severity rasters not downloaded</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/mtbs</code> (config key <code>datasets: mtbs</code>). <strong>On disk:</strong> 4 files, 473.7 MB; newest file 2026-12-14.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">coverage</td>
+<td style="text-align: left;">In the West only fires of 1,000 acres or more are mapped, so most Sonoran fires are missing by count.</td>
+<td style="text-align: left;">Use for large fires; use FPA FOD for counts.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.mtbs.gov/faqs">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">missed fires</td>
+<td style="text-align: left;">A qualifying fire can be missing when its reported size, date or location was wrong, imagery was poor, or it burned lightly.</td>
+<td style="text-align: left;">Cross-check large fires against FPA FOD.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.mtbs.gov/faqs">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">area</td>
+<td style="text-align: left;">Boundaries don’t cut out unburned islands, so acres can overstate the area burned.</td>
+<td style="text-align: left;">Treat acres as the mapped footprint.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.mtbs.gov/faqs">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">dates</td>
+<td style="text-align: left;">Ignition dates come from agency records and can be wrong.</td>
+<td style="text-align: left;">Compare with the FPA FOD discovery date where the two are linked.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.mtbs.gov/faqs">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">latest year</td>
+<td style="text-align: left;">Fires are added as mapping is finished, so the latest years are often incomplete.</td>
+<td style="text-align: left;">Leave the latest year out of yearly totals.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.mtbs.gov/faqs">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fire types</td>
+<td style="text-align: left;">Prescribed and other fires are included beside wildfires.</td>
+<td style="text-align: left;">Filter on incident type for wildfire analyses.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.mtbs.gov/faqs">link</a></td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>File layout: <code>mtbs_perimeter_data.zip</code> and <code>mtbs_fod_pts_data.zip</code> are the national bulk shapefiles as downloaded; <code>mtbs_perimeters_studybox.gpkg</code> and <code>mtbs_points_studybox.gpkg</code> are the fires that intersect the download box (whole polygons). <code>build_mtbs_fires()</code> writes the analysis table <code>mtbs_fires.gpkg</code> / <code>mtbs_fires.csv</code> (one row per fire: ignition date, acres, incident type, boundary flags, linked FPA FOD cause, discovery and containment dates) and <code>mtbs_fod_link.csv</code> to <code>datasets: mtbs_fires</code> (processed). Both come from <code>R/download_mtbs.R</code>.</p>
 <p>MTBS maps fires reported larger than 1,000 acres in the West, so it is the large-fire record, 1984 on. It complements FPA FOD (all sizes, 1992–2024) with burned-area perimeters and a longer record. Tables and plots below use fires that intersect the study-area polygon unless they say otherwise.</p>
 <details class="code-fold">
@@ -408,6 +481,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>            <span class="fu">format</span>(<span class="fu">nrow</span>(wf), <span class="at">big.mark =</span> <span class="st">","</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <p>1,734 MTBS fires intersect the download box; 246 intersect the study area (225 wildfires).</p>
+</section>
 <section id="sanity-checks" class="level2">
 <h2 class="anchored" data-anchor-id="sanity-checks">Sanity checks</h2>
 <div class="cell">
@@ -1013,7 +1087,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-22 08:27 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:05 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#coverage" id="toc-coverage" class="nav-link active" data-scroll-target="#coverage">Coverage</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#coverage" id="toc-coverage" class="nav-link" data-scroll-target="#coverage">Coverage</a></li>
   <li><a href="#sanity-checks" id="toc-sanity-checks" class="nav-link" data-scroll-target="#sanity-checks">Sanity checks</a>
   <ul class="collapse">
   <li><a href="#gridmet-vs-prism-precipitation" id="toc-gridmet-vs-prism-precipitation" class="nav-link" data-scroll-target="#gridmet-vs-prism-precipitation">gridMET vs PRISM precipitation</a></li>
@@ -344,10 +363,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <tbody>
 <tr class="odd">
 <td><strong>Role</strong></td>
@@ -373,14 +388,76 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>complete 2026-12-11</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>PRISM + NLDAS-2 blend; ERC/BI use NFDRS fuel model G not desert grass; native 1/24 deg grid differs from PRISM; recent days provisional</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/gridmet</code> (config key <code>datasets: gridmet</code>). <strong>On disk:</strong> 720 files, 4.9 GB; newest file 2026-12-11.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">trends</td>
+<td style="text-align: left;">The provider advises against using gridMET for changes in how hard or how often it rains, because its inputs changed over time.</td>
+<td style="text-align: left;">Don’t use for rain trends.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">wind</td>
+<td style="text-align: left;">Wind comes from a 32 km model product, too coarse for wind shaped by terrain.</td>
+<td style="text-align: left;">Use RAWS or other stations for local wind.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">radiation</td>
+<td style="text-align: left;">Solar radiation runs high over much of North America and ignores slope.</td>
+<td style="text-align: left;">Expect the bias to carry into the drought indices we compute from its reference evapotranspiration.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fuel model</td>
+<td style="text-align: left;">ERC and BI are for fuel model G (conifer forest), not desert grass.</td>
+<td style="text-align: left;">Read them as relative dryness; use the station indices for fuel model V (grass).</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">day</td>
+<td style="text-align: left;">A gridMET day runs midnight to midnight MST, unlike PRISM’s 5 am to 5 am.</td>
+<td style="text-align: left;">Allow for the offset when comparing or combining with PRISM.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">recent days</td>
+<td style="text-align: left;">The last 60 days are preliminary.</td>
+<td style="text-align: left;">Handled: the current year is downloaded again on each run.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">grid</td>
+<td style="text-align: left;">The 1/24 degree grid does not line up with PRISM’s.</td>
+<td style="text-align: left;">Resample before combining cell by cell.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_gridmet_daily.R</td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>One NetCDF per variable per year (<code>&lt;var&gt;/gridmet_&lt;var&gt;_daily_&lt;year&gt;.nc</code>), cropped to the download box on the native gridMET grid (1/24°, WGS84). Units as served: temperatures in K, VPD in kPa, RH and fuel moisture in %, ERC and BI for NFDRS fuel model G. Summaries below are for cells inside the study-area polygon.</p>
+</section>
 <section id="coverage" class="level2">
 <h2 class="anchored" data-anchor-id="coverage">Coverage</h2>
 <div class="cell">
@@ -937,7 +1014,7 @@ Days where study-area mean fm100 &gt; fm1000: 6077 of 17,510</code></pre>
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-22 08:26 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:03 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

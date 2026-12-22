@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#how-to-read-it" id="toc-how-to-read-it" class="nav-link active" data-scroll-target="#how-to-read-it">How to read it</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#how-to-read-it" id="toc-how-to-read-it" class="nav-link" data-scroll-target="#how-to-read-it">How to read it</a></li>
   <li><a href="#coverage" id="toc-coverage" class="nav-link" data-scroll-target="#coverage">Coverage</a></li>
   <li><a href="#file-checks" id="toc-file-checks" class="nav-link" data-scroll-target="#file-checks">File checks</a></li>
   <li><a href="#seasonal-cycle" id="toc-seasonal-cycle" class="nav-link" data-scroll-target="#seasonal-cycle">Seasonal cycle</a></li>
@@ -370,13 +389,81 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>complete 2026-12-19</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Composite dates span 16 days (doy band gives each pixel’s observation day); low NDVI range in sparse desert, compare cells with their own history; small Terra-Aqua offset; no land-cover screen yet (irrigated fields and towns show as green); not smoothed or gap-filled; MODIS ends 2026, VIIRS is the continuation</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: modis_ndvi</code>). <strong>On disk:</strong> 1,180 files, 5.8 GB; newest file 2026-12-19.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">dates</td>
+<td style="text-align: left;">Each value is the best view in a 16-day window, and neighbouring pixels can come from different days.</td>
+<td style="text-align: left;">Use the doy band for the day each pixel was seen.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://lpdaac.usgs.gov/documents/621/MOD13_User_Guide_V61.pdf">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">cloud</td>
+<td style="text-align: left;">Some pixels are cloudy or marginal; the raw files keep them.</td>
+<td style="text-align: left;">Handled: the 4 km copies use good and marginal pixels only.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://lpdaac.usgs.gov/documents/621/MOD13_User_Guide_V61.pdf">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">satellite drift</td>
+<td style="text-align: left;">Terra has drifted from its fixed overpass time since 2020 and Aqua since 2021, changing sun angle and shadows. NASA’s assessment of the effect isn’t finished.</td>
+<td style="text-align: left;">Open: check for a drift in NDVI after 2020 before comparing late years with the 2003-2022 reference.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://modis-land.gsfc.nasa.gov/news.html">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">end of record</td>
+<td style="text-align: left;">Terra stopped taking data on 1 December 2026 (NASA notice of 17 November 2026), and Aqua is near its end.</td>
+<td style="text-align: left;">Plan for VIIRS if the record must continue.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;">R/download_modis_ndvi.R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">low signal</td>
+<td style="text-align: left;">In sparse desert NDVI often moves only 0.05-0.15 between brown and green.</td>
+<td style="text-align: left;">Compare each cell with its own history, not one cell with another.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">catalog/modis_ndvi.qmd</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Terra and Aqua</td>
+<td style="text-align: left;">The two satellites differ by a few thousandths of NDVI, seen as a small sawtooth in quiet months.</td>
+<td style="text-align: left;">Compare within one satellite for fine trends.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">catalog/modis_ndvi.qmd</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">farmland and towns</td>
+<td style="text-align: left;">Irrigated fields and towns show as green all year.</td>
+<td style="text-align: left;">Open: turn on the land-cover screen (modis: exclude_mask) before area summaries.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">catalog/modis_ndvi.qmd</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">not smoothed</td>
+<td style="text-align: left;">Values are not smoothed or gap-filled.</td>
+<td style="text-align: left;">Smooth before picking green-up or curing dates.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_modis_ndvi.R</td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>MODIS 16-day vegetation index composites at 250 m from Terra (MOD13Q1) and Aqua (MYD13Q1), Collection 6.1, read by <code>R/download_modis_ndvi.R</code>. The two satellites’ composites are offset by 8 days, so together they give an NDVI value every 8 days from February 2000 (Terra) and July 2002 (Aqua). The record shows <em>when</em> fine fuels greened up and dried out within each season, which yearly and quarterly products (RAP, RPMS) can’t. It is used as published: a greenness input to climate and fire analyses, not something this project models.</p>
 <p>Source: the Microsoft Planetary Computer copy (cloud-optimized GeoTIFFs, no login). Composites missing there (23 of about 1,170 in December 2026, mostly July–November 2025) come from NASA LP DAAC, which needs a NASA Earthdata login. Terra stopped taking new data on 2026-12-01, and Aqua MODIS is near the end of its mission too. VIIRS (500 m, 2012 on) is NASA’s continuation if the record must run past MODIS.</p>
 <p>File layout:</p>
@@ -386,6 +473,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Derived copy (processed, <code>datasets: modis_ndvi_4km</code>): per year, <code>modis_ndvi_4km_&lt;year&gt;.tif</code> (one layer per composite, mean NDVI of screened 250 m pixels on the PRISM 4 km grid, real NDVI), <code>modis_validfrac_4km_&lt;year&gt;.tif</code> (share of the cell’s pixels that passed the screen) and <code>modis_layers_4km_&lt;year&gt;.csv</code> (sensor, start, end and centre date of each layer). Screen: reliability good or marginal, NDVI -0.2 to 1. There is no land-cover screen yet, so irrigated fields and towns are included (<code>modis: exclude_mask</code> in <code>config.yml</code> adds one).</li>
 <li><code>greenness/</code>: relative greenness and NDVI anomalies (below).</li>
 </ul>
+</section>
 <section id="how-to-read-it" class="level2">
 <h2 class="anchored" data-anchor-id="how-to-read-it">How to read it</h2>
 <ul>
@@ -801,7 +889,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Relative greenness reference: 2003-2022 (config <code>modis: reference_years</code>).</p>
 <p><img src="modis_ndvi_files/figure-html/maps-5.png" class="img-fluid" width="672"><img src="modis_ndvi_files/figure-html/maps-6.png" class="img-fluid" width="672"></p>
 <hr>
-<p><em>Rendered 2026-12-22 08:26 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:04 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

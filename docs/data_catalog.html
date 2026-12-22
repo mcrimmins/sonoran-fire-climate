@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -312,6 +330,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#where-data-live-config-not-code" id="toc-where-data-live-config-not-code" class="nav-link active" data-scroll-target="#where-data-live-config-not-code">Where data live: config, not code</a></li>
   <li><a href="#boundaries" id="toc-boundaries" class="nav-link" data-scroll-target="#boundaries">Boundaries</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link" data-scroll-target="#cautions">Cautions</a></li>
   <li><a href="#missing-data" id="toc-missing-data" class="nav-link" data-scroll-target="#missing-data">Missing data</a></li>
   <li><a href="#refreshing-and-publishing-on-nimbus" id="toc-refreshing-and-publishing-on-nimbus" class="nav-link" data-scroll-target="#refreshing-and-publishing-on-nimbus">Refreshing and publishing (on nimbus)</a></li>
   <li><a href="#adding-a-dataset" id="toc-adding-a-dataset" class="nav-link" data-scroll-target="#adding-a-dataset">Adding a dataset</a></li>
@@ -354,6 +373,54 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="boundaries">Boundaries</h2>
 <p>Every catalog map outlines the exploratory polygon (primary domain, solid black) and the official project boundary below 4000 ft (dashed orange) and below 3000 ft (dotted blue), and each page has a “By boundary” summary. The official layers come from <code>R/download_study_boundaries.R</code> (<code>get_study_boundaries()</code>); a boundary whose file isn’t on the machine is left out, and every page shows a “Boundary files missing” warning naming it. The exploratory polygon (<code>Sonoran_Fire_Study_Area.gpkg</code>) is not downloaded by any script: copy it into the <code>datasets: study_area</code> folder on each machine. Helpers: <code>catalog_boundaries()</code>, <code>boundary_layers()</code>, <code>in_boundaries()</code>, <code>region_table()</code>, <code>plot_region_series()</code> in <code>R/catalog.R</code>.</p>
 </section>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<p>What to watch out for in each dataset is kept in <code>docs/data_cautions.csv</code>, one row per caution. Each dataset’s page shows its own rows, and <a href="../catalog/cautions.html">Cautions for every dataset</a> shows them all, with the open ones first. When a check or an analysis turns up something new, add a row.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>key</code></td>
+<td>The dataset’s key in <code>docs/data_manifest.csv</code></td>
+</tr>
+<tr class="even">
+<td><code>topic</code></td>
+<td>One to three words, such as gaps or trends</td>
+</tr>
+<tr class="odd">
+<td><code>caution</code></td>
+<td>What is wrong or easy to misread, in plain words</td>
+</tr>
+<tr class="even">
+<td><code>what_to_do</code></td>
+<td>How to use the data given that. Start with “Handled:” if our scripts already deal with it, or “Open:” if someone still has to</td>
+</tr>
+<tr class="odd">
+<td><code>basis</code></td>
+<td><code>provider</code> = documented by the data provider or in a published paper; <code>found</code> = seen in our own checks or processing; <code>assumed</code> = our judgement, not verified</td>
+</tr>
+<tr class="even">
+<td><code>source</code></td>
+<td>Link to the provider’s page, or the script, check or pull request</td>
+</tr>
+<tr class="odd">
+<td><code>noted</code></td>
+<td>Date it was written down (YYYY-MM-DD)</td>
+</tr>
+</tbody>
+</table>
+<p>When an assumption is tested, change its <code>basis</code> and <code>source</code>. The <code>known_limitations</code> column of the manifest is only a one-line summary, shown when a dataset has no rows here yet.</p>
+<p>The file is public: describe problems, never include raw values from data under restricted terms (Synoptic).</p>
+</section>
 <section id="missing-data" class="level2">
 <h2 class="anchored" data-anchor-id="missing-data">Missing data</h2>
 <p>A page whose files aren’t on the rendering machine shows a “Not available yet” note instead of failing, so the site still builds while downloads (e.g.&nbsp;ERA5) are running.</p>
@@ -378,6 +445,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ol type="1">
 <li>Add a key and folder to <code>config.yml</code> under <code>datasets:</code> and have its download script use <code>data_path("&lt;key&gt;")</code>.</li>
 <li>Add a row to <code>docs/data_manifest.csv</code> with the same <code>key</code> (several rows may share a key).</li>
+<li>Add its cautions to <code>docs/data_cautions.csv</code> (see <a href="#cautions">Cautions</a>).</li>
 <li>Copy <code>catalog/_template.qmd</code> to <code>catalog/&lt;key&gt;.qmd</code>, fill in the checks, tables and maps, and add it to the “Data catalog” list in <code>_quarto.yml</code>.</li>
 <li>Run <code>tools/publish_site.sh</code> on nimbus.</li>
 </ol>
@@ -939,38 +1007,57 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>Every catalog map outlines the exploratory polygon (primary domain, solid black) and the official project boundary below 4000 ft (dashed orange) and below 3000 ft (dotted blue), and each page has a "By boundary" summary. The official layers come from <span class="in">`R/download_study_boundaries.R`</span> (<span class="in">`get_study_boundaries()`</span>); a boundary whose file isn't on the machine is left out, and every page shows a "Boundary files missing" warning naming it. The exploratory polygon (<span class="in">`Sonoran_Fire_Study_Area.gpkg`</span>) is not downloaded by any script: copy it into the <span class="in">`datasets: study_area`</span> folder on each machine. Helpers: <span class="in">`catalog_boundaries()`</span>, <span class="in">`boundary_layers()`</span>, <span class="in">`in_boundaries()`</span>, <span class="in">`region_table()`</span>, <span class="in">`plot_region_series()`</span> in <span class="in">`R/catalog.R`</span>.</span>
 <span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="fu">## Missing data</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="fu">## Cautions</span></span>
 <span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>A page whose files aren't on the rendering machine shows a "Not available yet" note instead of failing, so the site still builds while downloads (e.g. ERA5) are running.</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>What to watch out for in each dataset is kept in <span class="in">`docs/data_cautions.csv`</span>, one row per caution. Each dataset's page shows its own rows, and <span class="co">[</span><span class="ot">Cautions for every dataset</span><span class="co">](../catalog/cautions.qmd)</span> shows them all, with the open ones first. When a check or an analysis turns up something new, add a row.</span>
 <span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="fu">## Refreshing and publishing (on nimbus)</span></span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>The data are only on nimbus, so pages are rendered there and the finished site is pushed to the <span class="in">`gh-pages`</span> branch, which GitHub Pages serves at <span class="ot">&lt;https://mcrimmins.github.io/sonoran-fire-climate/&gt;</span>.</span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="in">```sh</span></span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/sonoran-fire-climate     <span class="co"># wherever the repo is cloned on nimbus</span></span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="ex">tools/publish_site.sh</span></span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Column <span class="pp">|</span> Meaning <span class="pp">|</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`key`</span> <span class="pp">|</span> The dataset's key in <span class="in">`docs/data_manifest.csv`</span> <span class="pp">|</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`topic`</span> <span class="pp">|</span> One to three words, such as gaps or trends <span class="pp">|</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`caution`</span> <span class="pp">|</span> What is wrong or easy to misread, in plain words <span class="pp">|</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`what_to_do`</span> <span class="pp">|</span> How to use the data given that. Start with "Handled:" if our scripts already deal with it, or "Open:" if someone still has to <span class="pp">|</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`basis`</span> <span class="pp">|</span> <span class="in">`provider`</span> = documented by the data provider or in a published paper; <span class="in">`found`</span> = seen in our own checks or processing; <span class="in">`assumed`</span> = our judgement, not verified <span class="pp">|</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`source`</span> <span class="pp">|</span> Link to the provider's page, or the script, check or pull request <span class="pp">|</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`noted`</span> <span class="pp">|</span> Date it was written down (YYYY-MM-DD) <span class="pp">|</span></span>
 <span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>The script renders the site and publishes it. Catalog pages and the home page always re-run (<span class="in">`catalog/_metadata.yml`</span> turns Quarto's "freeze" off for them), so they show the data on disk; analysis pages reuse their last results unless their code changed. Slow summaries are cached in <span class="in">`&lt;processed_dir&gt;/catalog_cache/`</span> and redone only for files that changed, so after the first run a refresh takes minutes.</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>When an assumption is tested, change its <span class="in">`basis`</span> and <span class="in">`source`</span>. The <span class="in">`known_limitations`</span> column of the manifest is only a one-line summary, shown when a dataset has no rows here yet.</span>
 <span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>**One-time setup**</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>The file is public: describe problems, never include raw values from data under restricted terms (Synoptic).</span>
 <span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>On nimbus: install Quarto (<span class="in">`sudo dpkg -i quarto-&lt;version&gt;-linux-amd64.deb`</span> from <span class="ot">&lt;https://quarto.org/docs/download/&gt;</span>) and the extra R packages: <span class="in">`install.packages(c("rmarkdown", "knitr", "data.table", "R.utils", "tidyr", "scales", "maps"))`</span>.</span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>nimbus must be able to push to GitHub (the same credentials as any <span class="in">`git push`</span>). The first run of the script creates the <span class="in">`gh-pages`</span> branch.</span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>On GitHub: repository **Settings &gt; Pages &gt; Build and deployment**: Source "Deploy from a branch", branch <span class="in">`gh-pages`</span>, folder <span class="in">`/ (root)`</span>. The site appears a minute or two after each publish.</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="fu">## Missing data</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>A page whose files aren't on the rendering machine shows a "Not available yet" note instead of failing, so the site still builds while downloads (e.g. ERA5) are running.</span>
 <span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>The repository and the site are public. Pages show summaries only, and paths relative to the data root (never machine paths). Don't put raw data, credentials or station data under restricted terms on a page.</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="fu">## Refreshing and publishing (on nimbus)</span></span>
 <span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a><span class="fu">## Adding a dataset</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>The data are only on nimbus, so pages are rendered there and the finished site is pushed to the <span class="in">`gh-pages`</span> branch, which GitHub Pages serves at <span class="ot">&lt;https://mcrimmins.github.io/sonoran-fire-climate/&gt;</span>.</span>
 <span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Add a key and folder to <span class="in">`config.yml`</span> under <span class="in">`datasets:`</span> and have its download script use <span class="in">`data_path("&lt;key&gt;")`</span>.</span>
-<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Add a row to <span class="in">`docs/data_manifest.csv`</span> with the same <span class="in">`key`</span> (several rows may share a key).</span>
-<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Copy <span class="in">`catalog/_template.qmd`</span> to <span class="in">`catalog/&lt;key&gt;.qmd`</span>, fill in the checks, tables and maps, and add it to the "Data catalog" list in <span class="in">`_quarto.yml`</span>.</span>
-<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Run <span class="in">`tools/publish_site.sh`</span> on nimbus.</span>
-<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>Helpers in <span class="in">`R/catalog.R`</span>: <span class="in">`catalog_dataset()`</span>, <span class="in">`catalog_header()`</span>, <span class="in">`catalog_exit_if_missing()`</span>, <span class="in">`catalog_cache()`</span>, <span class="in">`map_raster()`</span>, <span class="in">`base_layers()`</span>, <span class="in">`in_study_area()`</span>, and for daily gridded yearly files <span class="in">`grid_inventory()`</span>, <span class="in">`summarise_grid_var()`</span>, <span class="in">`grid_checks()`</span>, <span class="in">`grid_climatology()`</span>.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a><span class="in">```sh</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/sonoran-fire-climate     <span class="co"># wherever the repo is cloned on nimbus</span></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a><span class="ex">tools/publish_site.sh</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>The script renders the site and publishes it. Catalog pages and the home page always re-run (<span class="in">`catalog/_metadata.yml`</span> turns Quarto's "freeze" off for them), so they show the data on disk; analysis pages reuse their last results unless their code changed. Slow summaries are cached in <span class="in">`&lt;processed_dir&gt;/catalog_cache/`</span> and redone only for files that changed, so after the first run a refresh takes minutes.</span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>**One-time setup**</span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>On nimbus: install Quarto (<span class="in">`sudo dpkg -i quarto-&lt;version&gt;-linux-amd64.deb`</span> from <span class="ot">&lt;https://quarto.org/docs/download/&gt;</span>) and the extra R packages: <span class="in">`install.packages(c("rmarkdown", "knitr", "data.table", "R.utils", "tidyr", "scales", "maps"))`</span>.</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>nimbus must be able to push to GitHub (the same credentials as any <span class="in">`git push`</span>). The first run of the script creates the <span class="in">`gh-pages`</span> branch.</span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>On GitHub: repository **Settings &gt; Pages &gt; Build and deployment**: Source "Deploy from a branch", branch <span class="in">`gh-pages`</span>, folder <span class="in">`/ (root)`</span>. The site appears a minute or two after each publish.</span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>The repository and the site are public. Pages show summaries only, and paths relative to the data root (never machine paths). Don't put raw data, credentials or station data under restricted terms on a page.</span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a><span class="fu">## Adding a dataset</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Add a key and folder to <span class="in">`config.yml`</span> under <span class="in">`datasets:`</span> and have its download script use <span class="in">`data_path("&lt;key&gt;")`</span>.</span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Add a row to <span class="in">`docs/data_manifest.csv`</span> with the same <span class="in">`key`</span> (several rows may share a key).</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Add its cautions to <span class="in">`docs/data_cautions.csv`</span> (see <span class="co">[</span><span class="ot">Cautions</span><span class="co">](#cautions)</span>).</span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Copy <span class="in">`catalog/_template.qmd`</span> to <span class="in">`catalog/&lt;key&gt;.qmd`</span>, fill in the checks, tables and maps, and add it to the "Data catalog" list in <span class="in">`_quarto.yml`</span>.</span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Run <span class="in">`tools/publish_site.sh`</span> on nimbus.</span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>Helpers in <span class="in">`R/catalog.R`</span>: <span class="in">`catalog_dataset()`</span>, <span class="in">`catalog_header()`</span>, <span class="in">`catalog_exit_if_missing()`</span>, <span class="in">`catalog_cache()`</span>, <span class="in">`map_raster()`</span>, <span class="in">`base_layers()`</span>, <span class="in">`in_study_area()`</span>, and for daily gridded yearly files <span class="in">`grid_inventory()`</span>, <span class="in">`summarise_grid_var()`</span>, <span class="in">`grid_checks()`</span>, <span class="in">`grid_climatology()`</span>.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#coverage" id="toc-coverage" class="nav-link active" data-scroll-target="#coverage">Coverage</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#coverage" id="toc-coverage" class="nav-link" data-scroll-target="#coverage">Coverage</a></li>
   <li><a href="#annual-series" id="toc-annual-series" class="nav-link" data-scroll-target="#annual-series">Annual series</a></li>
   <li><a href="#seasonal-cycle" id="toc-seasonal-cycle" class="nav-link" data-scroll-target="#seasonal-cycle">Seasonal cycle</a></li>
   <li><a href="#by-boundary" id="toc-by-boundary" class="nav-link" data-scroll-target="#by-boundary">By boundary</a></li>
@@ -370,15 +389,77 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>script ready</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>UTC days (1700 to 1700 MST), so evening storms fall on the next date; days with no national data, many in the monsoon (Jun-Sep: 31 in 2020, 10 in 2024, 31 in 2025 incl.&nbsp;all of September); records repeated 2-268x on 36 days (e.g.&nbsp;3x 2018-08-15 to 08-31), undone by the script; detection changed over the years, so no trends from raw counts; daily counts only, no times or polarity</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/lightning</code> (config key <code>datasets: lightning</code>). <strong>On disk:</strong> 40 files, 5.8 MB; newest file 2026-12-22.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">what is counted</td>
+<td style="text-align: left;">Counts are daily totals of cloud-to-ground flashes per 0.1 degree tile. Exact times and places are restricted.</td>
+<td style="text-align: left;">Can’t tie a flash to a fire; use for whether lightning was near on the day.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.ncei.noaa.gov/products/lightning-products">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">day</td>
+<td style="text-align: left;">Days are taken as UTC (5 pm to 5 pm MST) from the column name ZDAY. NCEI’s product page doesn’t say.</td>
+<td style="text-align: left;">Match fires to the discovery date and the day after.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/download_lightning.R; PR 38</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">gaps</td>
+<td style="text-align: left;">Some days have no national data, many in the monsoon. June-September: 31 days in 2020, 10 in 2024, 31 in 2025, including all of September 2025.</td>
+<td style="text-align: left;">Handled: stored as missing, not zero. Totals for those years are still too low; use rates per observed day.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_lightning.R; PR 38</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">repeated records</td>
+<td style="text-align: left;">On 36 days every count in the country is a multiple of one number (for example 3 times on 15-31 August 2018).</td>
+<td style="text-align: left;">Handled: divided by that number and flagged in days/. That the records were repeated is our inference.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_lightning.R; PR 38</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">partial repeats</td>
+<td style="text-align: left;">A day with only some of its records repeated can’t be recognised.</td>
+<td style="text-align: left;">Not handled; treat extreme single days with care.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/download_lightning.R; PR 38</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trends</td>
+<td style="text-align: left;">The network was upgraded in 1995, 2003-04, 2010-12 and 2013, changing how many strokes it catches.</td>
+<td style="text-align: left;">Don’t read trends from raw counts.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.vaisala.com/sites/default/files/documents/Nag%20et%20al-Recent%20Evolution%20of%20the%20U.S.%20National%20Lightning%20Detection%20Network-2014-ILDC-ILMC.pdf">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">period</td>
+<td style="text-align: left;">The 1986 file holds a stray file listing, not lightning data.</td>
+<td style="text-align: left;">Handled: the record starts in 1987.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_lightning.R; PR 38</td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>One NetCDF per year (<code>flashes/lightning_flashes_daily_&lt;year&gt;.nc</code>): cloud-to-ground flashes per 0.1° tile per day, clipped to the download box. The national files as served are kept in <code>national/</code>.</p>
 <p><strong>Days are UTC</strong>: each runs from 5 pm MST the day before to 5 pm MST on the stated date, so evening storms are counted on the next date. When matching to fires, look at the discovery date and the day after. A 0 means no flash was recorded in that tile; a day with no flash anywhere in the national file is stored as missing.</p>
+</section>
 <section id="coverage" class="level2">
 <h2 class="anchored" data-anchor-id="coverage">Coverage</h2>
 <div class="cell">
@@ -954,7 +1035,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-22 08:26 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:04 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

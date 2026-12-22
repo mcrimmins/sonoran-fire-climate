@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -330,8 +348,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Last updated 2026-12-22 08:26 MST</em></p>
-<p>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</p>
+<p><em>Last updated 2026-12-22 10:04 MST</em></p>
+<p>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; what to watch out for in each dataset is in <a href="../catalog/cautions.html">Cautions for every dataset</a>; how to refresh pages or add a dataset is in <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -366,6 +384,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">2026-12-14</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;"><a href="../catalog/prism_monthly.html">PRISM monthly 4 km</a></td>
+<td style="text-align: left;">Long record: how unusual wet and dry spells are against 130 years, ENSO and PDO, long-baseline SPI</td>
+<td style="text-align: left;">1895-present</td>
+<td style="text-align: left;">4 km monthly</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">38 files, 12.1 MB</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/fpa_fod.html">FPA FOD 7th ed.</a></td>
 <td style="text-align: left;">Fire records backbone</td>
 <td style="text-align: left;">1992-2024</td>
@@ -374,7 +401,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">2 files, 292.0 MB</td>
 <td style="text-align: left;">2026-12-14</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/ics209.html">ICS-209-PLUS incident status reports</a></td>
 <td style="text-align: left;">How larger fires grew and what was sent to them (size, containment, crews, aircraft, cost by report), for fire event summaries; linked to FPA FOD and MTBS</td>
 <td style="text-align: left;">1999-2020</td>
@@ -383,7 +410,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">3 files, 453.7 MB</td>
 <td style="text-align: left;">2026-12-22</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/mtbs.html">MTBS burned area boundaries and fire points</a></td>
 <td style="text-align: left;">Large-fire perimeters, ignition dates and acres; linked to FPA FOD by MTBS_ID</td>
 <td style="text-align: left;">1984-latest completed year</td>
@@ -391,6 +418,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">script ready</td>
 <td style="text-align: left;">4 files, 473.7 MB</td>
 <td style="text-align: left;">2026-12-14</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="../catalog/fired.html">FIRED fire events and daily growth</a></td>
+<td style="text-align: left;">How large fires grew day by day, to line up with hourly weather; matched to MTBS wildfires</td>
+<td style="text-align: left;">2001-11 to 2021-03 as labelled (box holds burn dates 2000-12 to 2021-05)</td>
+<td style="text-align: left;">polygons from ~500 m pixels, one per event and day</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">3 files, 245.2 MB</td>
+<td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><a href="../catalog/firms.html">NASA FIRMS active fire detections</a></td>
@@ -434,7 +470,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">station period of record (from 1997)</td>
 <td style="text-align: left;">points 5 min to hourly</td>
 <td style="text-align: left;">script ready</td>
-<td style="text-align: left;">571 files, 109.5 MB</td>
+<td style="text-align: left;">2,320 files, 516.2 MB</td>
 <td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="odd">
@@ -452,7 +488,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.1 deg hourly</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">2,064 files, 127.4 GB</td>
+<td style="text-align: left;">2,071 files, 127.7 GB</td>
 <td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="odd">
@@ -461,7 +497,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.25 deg; 6-hourly synoptic domain, hourly regional box</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">2,064 files, 127.4 GB</td>
+<td style="text-align: left;">2,071 files, 127.7 GB</td>
 <td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="even">
@@ -551,8 +587,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1985-2025</td>
 <td style="text-align: left;">30 m annual</td>
 <td style="text-align: left;">script ready</td>
-<td style="text-align: left;">none found</td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;">29 files, 796.5 MB</td>
+<td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><a href="../catalog/geo_layers.html">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</a></td>
@@ -560,8 +596,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">one map (2025)</td>
 <td style="text-align: left;">30 m</td>
 <td style="text-align: left;">script ready</td>
-<td style="text-align: left;">none found</td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;">4 files, 303.3 MB</td>
+<td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><a href="../catalog/geo_layers.html">Wildland-urban interface and housing density</a></td>
@@ -623,8 +659,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">NLCD 1985-2025; others fixed</td>
 <td style="text-align: left;">4 km cells; FPA FOD points</td>
 <td style="text-align: left;">script ready</td>
-<td style="text-align: left;">none found</td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;">8 files, 61.4 MB</td>
+<td style="text-align: left;">2026-12-22</td>
 </tr>
 </tbody>
 </table>
@@ -632,7 +668,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><em>“On disk” is what the rendering machine found in each dataset’s folder; “Manifest status” comes from <code>docs/data_manifest.csv</code>. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).</em></p>
 <hr>
-<p><em>Rendered 2026-12-22 08:26 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:04 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
@@ -1172,7 +1208,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>*Last updated `r format(Sys.time(), "%Y-%m-%d %H:%M", tz = "America/Phoenix")` MST*</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in <span class="co">[</span><span class="ot">Data catalog: how it works</span><span class="co">](../docs/data_catalog.md)</span>.</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; what to watch out for in each dataset is in <span class="co">[</span><span class="ot">Cautions for every dataset</span><span class="co">](cautions.qmd)</span>; how to refresh pages or add a dataset is in <span class="co">[</span><span class="ot">Data catalog: how it works</span><span class="co">](../docs/data_catalog.md)</span>.</span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: setup</span></span>

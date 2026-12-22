@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link active">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#boundaries-and-the-download-box" id="toc-boundaries-and-the-download-box" class="nav-link active" data-scroll-target="#boundaries-and-the-download-box">Boundaries and the download box</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#boundaries-and-the-download-box" id="toc-boundaries-and-the-download-box" class="nav-link" data-scroll-target="#boundaries-and-the-download-box">Boundaries and the download box</a></li>
   <li><a href="#how-the-boundaries-differ" id="toc-how-the-boundaries-differ" class="nav-link" data-scroll-target="#how-the-boundaries-differ">How the boundaries differ</a></li>
   <li><a href="#map" id="toc-map" class="nav-link" data-scroll-target="#map">Map</a></li>
   <li><a href="#exploratory-polygon-attributes" id="toc-exploratory-polygon-attributes" class="nav-link" data-scroll-target="#exploratory-polygon-attributes">Exploratory polygon attributes</a></li>
@@ -369,16 +388,43 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>script ready</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Official layers are Arizona only, two elevation cutoffs (3000/4000 ft); exploratory polygon = Brown &amp; Lowe desertscrub clipped to EPA L3 Sonoran + Mojave, AZ + CA</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/boundaries</code> (config key <code>datasets: study_area</code>). <strong>On disk:</strong> 3 files, 2.6 MB; newest file 2026-12-16.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 3%">
+<col style="width: 37%">
+<col style="width: 43%">
+<col style="width: 4%">
+<col style="width: 11%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">coverage</td>
+<td style="text-align: left;">The official boundary covers Arizona only, in two versions (land below 3000 ft and below 4000 ft).</td>
+<td style="text-align: left;">Use the exploratory polygon (Arizona and California) as the main domain and the official layers to subset results.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_study_boundaries.R</td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>The <strong>official project boundary</strong> (from the project manager, December 2026) is the Arizona part of EPA Level III ecoregion 81, <em>Sonoran Basin and Range</em>, minus land above an elevation cutoff, in two versions: <strong>below 3000 ft</strong> and <strong>below 4000 ft</strong>. Both are downloaded by <code>R/download_study_boundaries.R</code>.</p>
 <p>The <strong>primary analysis domain</strong> stays the larger <strong>exploratory</strong> polygon (Brown &amp; Lowe Sonoran desertscrub, Arizona and California). The official boundaries are used to refine analyses: subset or mask results to the official area (<code>study_area_sf("official", 3000)</code> or <code>study_area_sf("official", 4000)</code> in <code>R/setup.R</code>).</p>
 <p><strong>Primary domain used by the catalog and analyses:</strong> <code>Sonoran_Fire_Study_Area.gpkg</code> (config.yml <code>study_area: boundary: exploratory</code>, <code>elevation_cutoff_ft: 4000</code>).</p>
+</section>
 <section id="boundaries-and-the-download-box" class="level2">
 <h2 class="anchored" data-anchor-id="boundaries-and-the-download-box">Boundaries and the download box</h2>
 <div class="cell">
@@ -608,7 +654,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-22 08:28 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:07 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

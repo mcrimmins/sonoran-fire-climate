@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -538,6 +556,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Ownership from the BLM Surface Management Agency layer, not PAD-US</td>
 <td>Claude (open to change)</td>
 <td>PAD-US’s ownership layer has almost no tribal land in the box</td>
+</tr>
+<tr class="odd">
+<td>2026-12-22</td>
+<td>Add FIRED daily fire growth (Nov 2001 - Mar 2021), used for growth of large fires, not for counting fires; matched to MTBS wildfires by overlap and date, ignoring FIRED event ids</td>
+<td>Mike asked for the data and the MTBS check; matching proposed, pending Mike</td>
+<td>Daily burned area lines up with hourly weather; the newer US release (to July 2024) has no daily polygons</td>
+</tr>
+<tr class="even">
+<td>2026-12-22</td>
+<td>Track every dataset’s cautions in one file, docs/data_cautions.csv, shown on each catalog page and on one page for all; each marked as documented by the provider, found in our checks, or assumed</td>
+<td>Mike asked for the tracking; format proposed, pending Mike</td>
+<td>Cautions were scattered over scripts, pages and notes, and assumptions looked the same as facts</td>
+</tr>
+<tr class="odd">
+<td>2026-12-22</td>
+<td>Add PRISM monthly grids back to January 1895: the same six elements, 4 km grid and box as the daily data</td>
+<td>Mike</td>
+<td>Puts wet and dry spells, ENSO and PDO in a 130-year context; does not extend the fire analysis (MTBS from 1984, FOD from 1992); humidity before the 1940s is mostly estimated</td>
 </tr>
 </tbody>
 </table>
@@ -1113,7 +1149,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add NASA FIRMS active fire detections (MODIS 1 km from 2000; VIIRS 375 m from S-NPP, NOAA-20 and NOAA-21), standard data with near-real-time after; requested for the lower 48 and clipped to the download box; every detection kept with type and confidence, Arizona time added <span class="pp">|</span> Mike asked for the data; sensors and handling proposed, pending Mike <span class="pp">|</span> Shows when a fire was active, for matching to hourly weather; the wider request tells satellite outages from days without fire <span class="pp">|</span></span>
 <span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add station weather from the Synoptic Weather API for seven non-RAWS networks (airports, AZMet, Maricopa County flood control, SRP, Yuma Proving Ground, ADOT, JE Fuller), full record; stations with wind within 25 km of the exploratory study area and at or below 5000 ft; files stay off the public site <span class="pp">|</span> Mike chose the full record of seven networks; station filter proposed, pending Mike <span class="pp">|</span> Fills gaps between RAWS in the low desert; the full record gives each station's normals, including windy days without fire; Synoptic terms limit sharing <span class="pp">|</span></span>
 <span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add land layers (Annual NLCD, LANDFIRE 2025, WUI, roads, power lines, railroads, terrain, ownership) and one table of them per PRISM cell <span class="pp">|</span> Mike (power lines and railroads his addition); sources chosen by Claude <span class="pp">|</span> Explain places with fuel but no fire, screen out farmland and towns, show where people start fires <span class="pp">|</span></span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Ownership from the BLM Surface Management Agency layer, not PAD-US <span class="pp">|</span> Claude (open to change) <span class="pp">|</span> PAD-US's ownership layer has almost no tribal land in the box <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Ownership from the BLM Surface Management Agency layer, not PAD-US <span class="pp">|</span> Claude (open to change) <span class="pp">|</span> PAD-US's ownership layer has almost no tribal land in the box <span class="pp">|</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add FIRED daily fire growth (Nov 2001 - Mar 2021), used for growth of large fires, not for counting fires; matched to MTBS wildfires by overlap and date, ignoring FIRED event ids <span class="pp">|</span> Mike asked for the data and the MTBS check; matching proposed, pending Mike <span class="pp">|</span> Daily burned area lines up with hourly weather; the newer US release (to July 2024) has no daily polygons <span class="pp">|</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Track every dataset's cautions in one file, docs/data_cautions.csv, shown on each catalog page and on one page for all; each marked as documented by the provider, found in our checks, or assumed <span class="pp">|</span> Mike asked for the tracking; format proposed, pending Mike <span class="pp">|</span> Cautions were scattered over scripts, pages and notes, and assumptions looked the same as facts <span class="pp">|</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Add PRISM monthly grids back to January 1895: the same six elements, 4 km grid and box as the daily data <span class="pp">|</span> Mike <span class="pp">|</span> Puts wet and dry spells, ENSO and PDO in a 130-year context; does not extend the fire analysis (MTBS from 1984, FOD from 1992); humidity before the 1940s is mostly estimated <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

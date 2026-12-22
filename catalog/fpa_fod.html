@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#sanity-checks" id="toc-sanity-checks" class="nav-link active" data-scroll-target="#sanity-checks">Sanity checks</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#sanity-checks" id="toc-sanity-checks" class="nav-link" data-scroll-target="#sanity-checks">Sanity checks</a></li>
   <li><a href="#by-boundary" id="toc-by-boundary" class="nav-link" data-scroll-target="#by-boundary">By boundary</a></li>
   <li><a href="#fires-by-year-and-cause" id="toc-fires-by-year-and-cause" class="nav-link" data-scroll-target="#fires-by-year-and-cause">Fires by year and cause</a></li>
   <li><a href="#seasonality" id="toc-seasonality" class="nav-link" data-scroll-target="#seasonality">Seasonality</a></li>
@@ -341,10 +360,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <tbody>
 <tr class="odd">
 <td><strong>Role</strong></td>
@@ -370,13 +385,60 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>script ready</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Location precision ~1 mi2; reporting changes over time; discovery time completeness varies</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>&lt;raw&gt;/fpa_fod</code> (config key <code>datasets: fpa_fod</code>). <strong>On disk:</strong> 1 files, 64.8 MB; newest file 2026-12-14.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">location</td>
+<td style="text-align: left;">Fires are located only to about a square mile (one survey section).</td>
+<td style="text-align: left;">Don’t read fine-scale values (slope, land cover, distance to road) at a single fire; use many fires together or shares of the 4 km cell.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.fs.usda.gov/rds/archive/products/RDS-2013-0009.7/_metadata_RDS-2013-0009.7.html">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">completeness</td>
+<td style="text-align: left;">State and local records were not available for every state and year, so counts can be low in some places and years. Area burned is affected less than counts.</td>
+<td style="text-align: left;">Check fires per year and by agency for steps before reading any trend in counts.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.fs.usda.gov/rds/archive/products/RDS-2013-0009.7/_metadata_RDS-2013-0009.7.html">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">reporting change</td>
+<td style="text-align: left;">Federal records come from new reporting systems (IRWIN, then InFORM) from 2020, and other sources end in different years.</td>
+<td style="text-align: left;">Test whether results hold on 1992-2019 alone.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://www.fs.usda.gov/rds/archive/products/RDS-2013-0009.7/_metadata_RDS-2013-0009.7.html">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">cause</td>
+<td style="text-align: left;">In Mike’s Growing Season Index work, fires of unknown cause rose and lightning-fire counts fell after 2019 in several western regions. Not checked for the Sonoran study area.</td>
+<td style="text-align: left;">Check cause by year here before comparing lightning and human fires across 2020.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;"><a href="https://github.com/mcrimmins/gsi-pheno-regions">link</a> (step 60)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">discovery time</td>
+<td style="text-align: left;">How complete discovery time is varies between records.</td>
+<td style="text-align: left;">See the share filled in on this page before using the hour of discovery.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">docs/data_manifest.csv</td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>Records clipped to the download box (<code>fpa_fod_studybox.gpkg</code>). Tables and plots below use fires inside the study-area polygon unless they say otherwise.</p>
 <div class="cell">
 <details class="code-fold">
@@ -403,6 +465,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <pre><code>168,294 records in the download box; 52,480 inside the study area.</code></pre>
 </div>
 </div>
+</section>
 <section id="sanity-checks" class="level2">
 <h2 class="anchored" data-anchor-id="sanity-checks">Sanity checks</h2>
 <div class="cell">
@@ -726,7 +789,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-22 08:25 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:03 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

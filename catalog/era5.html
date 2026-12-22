@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#download-progress" id="toc-download-progress" class="nav-link active" data-scroll-target="#download-progress">Download progress</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#download-progress" id="toc-download-progress" class="nav-link" data-scroll-target="#download-progress">Download progress</a></li>
   <li><a href="#file-size-check" id="toc-file-size-check" class="nav-link" data-scroll-target="#file-size-check">File size check</a></li>
   <li><a href="#quick-look" id="toc-quick-look" class="nav-link" data-scroll-target="#quick-look">Quick look</a></li>
   </ul>
@@ -369,10 +388,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>downloading</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>~9 km, misses terrain detail; desert precipitation weak; accumulations are running totals since 00 UTC; soil moisture is modelled; needs CDS token</td>
-</tr>
 </tbody>
 </table>
 <p><strong>ERA5 pressure and single levels</strong></p>
@@ -406,14 +421,83 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>downloading</td>
 </tr>
+</tbody>
+</table>
+<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 2,071 files, 127.7 GB; newest file 2026-12-22.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
 <tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>~31 km; for patterns and timing, not local amounts; recent months ERA5T; needs CDS token</td>
+<td style="text-align: left;">accumulations</td>
+<td style="text-align: left;">ERA5-Land rain, radiation and evaporation are running totals since 00 UTC, and the 00 UTC value is the previous day’s total. ERA5 is not the same: its values cover one hour.</td>
+<td style="text-align: left;">Take differences between hours for ERA5-Land only.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://confluence.ecmwf.int/spaces/CKB/pages/140385202/ERA5-Land%2Bdata%2Bdocumentation">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">soil moisture</td>
+<td style="text-align: left;">ERA5-Land soil moisture is modelled, with no direct use of observations.</td>
+<td style="text-align: left;">Treat as a relative wetness signal, not a measurement.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://confluence.ecmwf.int/spaces/CKB/pages/140385202/ERA5-Land%2Bdata%2Bdocumentation">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">potential evaporation</td>
+<td style="text-align: left;">ERA5-Land potential evaporation is for open water; ERA5’s is for well-watered farmland.</td>
+<td style="text-align: left;">Never mix the two, or either with gridMET’s grass reference.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://confluence.ecmwf.int/spaces/CKB/pages/140385202/ERA5-Land%2Bdata%2Bdocumentation">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">evaporation parts</td>
+<td style="text-align: left;">Three ERA5-Land evaporation components (bare soil, open water, plants) have their values swapped in the source.</td>
+<td style="text-align: left;">Not in our download. Unswap them if ever added.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://confluence.ecmwf.int/spaces/CKB/pages/140385202/ERA5-Land%2Bdata%2Bdocumentation">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">recent months</td>
+<td style="text-align: left;">The latest two to three months are preliminary and can change.</td>
+<td style="text-align: left;">Handled: recent months are downloaded again on each run.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">resolution</td>
+<td style="text-align: left;">Cells are about 9 km (ERA5-Land) and 0.25 degree (ERA5), too coarse for canyons and ridges.</td>
+<td style="text-align: left;">Use for patterns and timing, stations for local values.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://confluence.ecmwf.int/spaces/CKB/pages/140385202/ERA5-Land%2Bdata%2Bdocumentation">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">desert rain</td>
+<td style="text-align: left;">Rain amounts are probably poor in the desert, especially in the monsoon.</td>
+<td style="text-align: left;">Use PRISM for amounts. Not tested yet.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">docs/era5_urma_download_plan.md</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">mixed file format</td>
+<td style="text-align: left;">Regional hourly files mix two GRIB versions, and R’s terra skips the K index and Total Totals without an error.</td>
+<td style="text-align: left;">Read those two with cfgrib or eccodes.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">PR 37</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: era5</code>). <strong>On disk:</strong> 2,064 files, 127.4 GB; newest file 2026-12-22.</p>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>One file per product, variable group and month (<code>&lt;product&gt;/&lt;year&gt;/era5_&lt;product&gt;_&lt;group&gt;_&lt;YYYY&gt;-&lt;MM&gt;.grib</code>; months split to get under the CDS request limit are saved as <code>_pNN</code> pieces). Products, domains and variables are set in <code>config.yml</code> (<code>era5: products</code>). The download is still running, so gaps below are expected until it finishes.</p>
+</section>
 <section id="download-progress" class="level2">
 <h2 class="anchored" data-anchor-id="download-progress">Download progress</h2>
 <div class="cell">
@@ -476,23 +560,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">instant</td>
-<td style="text-align: right;">403</td>
+<td style="text-align: right;">406</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">2023-04</td>
-<td style="text-align: right;">403</td>
-<td style="text-align: left;">25.9 GB</td>
+<td style="text-align: left;">2023-05</td>
+<td style="text-align: right;">406</td>
+<td style="text-align: left;">26.1 GB</td>
 <td style="text-align: right;">575</td>
-<td style="text-align: right;">70</td>
+<td style="text-align: right;">71</td>
 <td style="text-align: left;">FALSE</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">land</td>
 <td style="text-align: left;">accum</td>
-<td style="text-align: right;">401</td>
+<td style="text-align: right;">404</td>
 <td style="text-align: left;">1979-01</td>
 <td style="text-align: left;">2023-04</td>
-<td style="text-align: right;">401</td>
-<td style="text-align: left;">15.1 GB</td>
+<td style="text-align: right;">404</td>
+<td style="text-align: left;">15.2 GB</td>
 <td style="text-align: right;">575</td>
 <td style="text-align: right;">70</td>
 <td style="text-align: left;">FALSE</td>
@@ -560,11 +644,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">regional_sl</td>
 <td style="text-align: left;">accum</td>
-<td style="text-align: right;">36</td>
+<td style="text-align: right;">37</td>
 <td style="text-align: left;">1979-01</td>
-<td style="text-align: left;">1981-12</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: left;">256.4 MB</td>
+<td style="text-align: left;">1982-01</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: left;">263.6 MB</td>
 <td style="text-align: right;">575</td>
 <td style="text-align: right;">6</td>
 <td style="text-align: left;">FALSE</td>
@@ -665,7 +749,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-22 08:23 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:01 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

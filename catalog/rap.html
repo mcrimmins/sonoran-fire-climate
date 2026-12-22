@@ -164,6 +164,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/cautions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cautions for every dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/study_area.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Study area boundary</span></a>
   </div>
@@ -188,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fired.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FIRED daily fire growth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/firms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">FIRMS satellite fire detections</span></a>
   </div>
@@ -196,6 +208,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/prism.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">PRISM daily 4 km</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/prism_monthly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PRISM monthly 4 km, 1895 on</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -310,7 +328,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#coverage" id="toc-coverage" class="nav-link active" data-scroll-target="#coverage">Coverage</a></li>
+  <li><a href="#cautions" id="toc-cautions" class="nav-link active" data-scroll-target="#cautions">Cautions</a></li>
+  <li><a href="#coverage" id="toc-coverage" class="nav-link" data-scroll-target="#coverage">Coverage</a></li>
   <li><a href="#file-checks" id="toc-file-checks" class="nav-link" data-scroll-target="#file-checks">File checks</a></li>
   <li><a href="#maps" id="toc-maps" class="nav-link" data-scroll-target="#maps">Maps</a></li>
   <li><a href="#annual-cover-and-production-by-boundary" id="toc-annual-cover-and-production-by-boundary" class="nav-link" data-scroll-target="#annual-cover-and-production-by-boundary">Annual cover and production by boundary</a></li>
@@ -371,10 +390,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>complete 2026-12-17</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Use as published; least certain in sparse low desert; not masked for cropland/development; Landsat 7 SLC-off and sensor changes add noise; buffelgrass not mapped as its own class</td>
-</tr>
 </tbody>
 </table>
 <p><strong>RAP v3 annual production</strong></p>
@@ -407,10 +422,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td><strong>Status</strong></td>
 <td>complete 2026-12-17</td>
-</tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>That year’s growth only (no carryover of standing dead fuel); least certain in sparse desert; not masked for cropland/development</td>
 </tr>
 </tbody>
 </table>
@@ -445,13 +456,81 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><strong>Status</strong></td>
 <td>complete 2026-12-17</td>
 </tr>
-<tr class="odd">
-<td><strong>Known limitations</strong></td>
-<td>Gridded 16-day data only in Earth Engine; API returns area means (its internal resolution for large polygons is not documented); cropland/development/water masked</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Folder:</strong> <code>(separate disk; path set in config)</code> (config key <code>datasets: rap</code>). <strong>On disk:</strong> 83 files, 31.3 GB; newest file 2026-12-17.</p>
+<section id="cautions" class="level2">
+<h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">new growth only</td>
+<td style="text-align: left;">Production is the year’s new growth, not standing or dead grass left from earlier years.</td>
+<td style="text-align: left;">Add earlier years when looking at carryover fuel.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://giscenter.isu.edu/pdf/PDF_NASA_SPARC/RAP_Biomass_README.pdf">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">farmland and towns</td>
+<td style="text-align: left;">The maps are not masked for cropland, development or water, and production there is not to be used.</td>
+<td style="text-align: left;">Mask with NLCD before area summaries. The 16-day values from the RAP service are already masked.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://giscenter.isu.edu/pdf/PDF_NASA_SPARC/RAP_Biomass_README.pdf">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">accuracy</td>
+<td style="text-align: left;">Cover errors average 2.6 points (trees) to 10.2 points (perennial grasses and forbs), and no uncertainty is given per pixel.</td>
+<td style="text-align: left;">An error of that size can exceed the total grass cover of a desert cell; rely on year-to-year change over many cells.</td>
+<td style="text-align: left;">Provider</td>
+<td style="text-align: left;"><a href="https://rangelands.app/products/rapV3/">link</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">sparse desert</td>
+<td style="text-align: left;">Estimates are probably least certain in the sparse low desert.</td>
+<td style="text-align: left;">Open: compare with RPMS and any field plots partners can share.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">docs/data_manifest.csv</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">satellite changes</td>
+<td style="text-align: left;">Landsat 7 striping and changes of satellite probably add noise from year to year.</td>
+<td style="text-align: left;">Check for steps when Landsat satellites change before reading trends.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">docs/data_manifest.csv</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">buffelgrass</td>
+<td style="text-align: left;">Buffelgrass is not its own class; it falls under perennial grasses.</td>
+<td style="text-align: left;">Don’t read perennial grass as native grass.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">catalog/rap.qmd</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">revisions</td>
+<td style="text-align: left;">RAP revises past years (2024-2025 production changed on 1 October 2026).</td>
+<td style="text-align: left;">Run rap_check_updates() before a final analysis.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_rap.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">16-day averages</td>
+<td style="text-align: left;">The 16-day data are averages over 0.25 degree cells or whole areas; how RAP averages large areas isn’t documented.</td>
+<td style="text-align: left;">Use for timing, not local amounts.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/download_rap.R; PR 21</td>
+</tr>
+</tbody>
+</table>
+<p><em>Basis: Provider = documented by the data provider or in a published paper; Our checks = seen in our own checks or processing; Assumed = our judgement, not verified. <a href="../catalog/cautions.html">All datasets</a></em></p>
 <p>File layout (from <code>R/download_rap.R</code>):</p>
 <ul>
 <li><code>cover/rap_cover_v3_&lt;year&gt;.tif</code>: bands AFG, BGR, LTR, PFG, SHR, TRE (% cover, uint8, nodata 255).</li>
@@ -462,6 +541,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Derived copies (processed): <code>datasets: rap_4km</code>, the 30 m data averaged onto the PRISM 4 km grid (plus <code>valid_frac</code>), and <code>datasets: rap_16day_grid</code>, the 0.25° cells as map stacks (<code>rap_production16day_&lt;afg|pfg|her&gt;_0.25deg.nc</code>, one layer per 16-day period).</li>
 </ul>
 <p>RAP is used as published: it is the fine-fuel response we relate climate to, not something this project models. AFG = annual forbs and grasses (incl.&nbsp;red brome, Schismus, Mediterranean grass), PFG = perennial forbs and grasses (incl.&nbsp;buffelgrass, which is not a separate class), HER = AFG + PFG. To keep rendering fast, this page reads the 30 m files’ headers only; values, maps and summaries come from the 4 km copy and the 16-day tables.</p>
+</section>
 <section id="coverage" class="level2">
 <h2 class="anchored" data-anchor-id="coverage">Coverage</h2>
 <details class="code-fold">
@@ -868,7 +948,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </details>
 <p><img src="rap_files/figure-html/sixteen-maps-1.png" class="img-fluid" width="672"><img src="rap_files/figure-html/sixteen-maps-2.png" class="img-fluid" width="672"></p>
 <hr>
-<p><em>Rendered 2026-12-22 08:27 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-22 10:06 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
