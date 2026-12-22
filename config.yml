@@ -27,6 +27,7 @@ default:
     gridmet:    { dir: "gridmet" }
     raws:       { dir: "raws" }          # hourly/, nfdrs/, stations.csv
     lightning:  { dir: "lightning" }     # national/ (NCEI files as served, ~500 MB), flashes/ (clipped yearly NetCDF), days/ (daily flags)
+    firms:      { dir: "firms" }         # pieces/ (FIRMS files as served, lower 48), detections/ (box, per sensor-year), days/ (data gaps)
     urma:       { dir: "urma" }
     era5:       { dir: null }            # null = era5: out_dir below if set, else <raw_dir>/era5
     rap:        { dir: "rap" }           # ~26 GB for 1986-2025 (exploratory domain); ~90 GB with domain: bbox.
@@ -116,6 +117,20 @@ default:
     undo_repeats: true   # divide days whose records are repeated in the source (e.g. 3x on 2018-08-15 to 08-31)
     pause_seconds: 1
     retries: 3
+
+  # NASA FIRMS active fire detections, MODIS 1 km and VIIRS 375 m (R/download_firms.R): when and
+  # where a fire was burning. Needs a free FIRMS_MAP_KEY in ~/.Renviron (never in git).
+  firms:
+    api_url: "https://firms.modaps.eosdis.nasa.gov/api"
+    sensors: ["VIIRS_SNPP", "VIIRS_NOAA20", "VIIRS_NOAA21", "MODIS"]   # downloaded in this order
+    # Requested area = lower 48, so a day without data can be told from a day without fire in our
+    # box. Same box and window as gsi-pheno-regions step 62, so its pieces can be reused.
+    area: { xmin: -125.1, ymin: 24, xmax: -66.4, ymax: 50 }
+    window_days: 5       # FIRMS allows at most 5 days per request
+    pause_seconds: 1
+    timeout_seconds: 300
+    retries: 4
+    retry_wait_seconds: 30
 
   # RAWS hourly weather from the FEMS read-only GraphQL API (R/download_raws_hourly.R).
   # Needs FEMS_USER and FEMS_KEY in ~/.Renviron (never in git; this repo is public).

@@ -10,7 +10,8 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    install.packages("renv")
    renv::init(bare = TRUE)
    install.packages(c("here", "config", "terra", "sf", "dplyr", "ncdf4", "ggplot2", "arrow", "quarto",
-                      "rmarkdown", "knitr", "data.table", "R.utils", "readxl", "tidyr", "scales", "maps"))
+                      "rmarkdown", "knitr", "data.table", "R.utils", "httr", "readxl",
+                      "tidyr", "scales", "maps"))
    renv::snapshot()
    ```
 3. Optional: create `config_local.yml` (not in git) to point at shared data, e.g.
@@ -35,6 +36,8 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_gridmet_download.R                 # all variables in config.yml, 1979-present
    Rscript R/run_lightning_download.R 2024 2024     # daily lightning tiles (NCEI): one year first
    Rscript R/run_lightning_download.R               # lightning, 1987-present (minutes, ~500 MB)
+   Rscript R/run_firms_download.R 2024 2024 VIIRS_SNPP   # satellite fire detections: one sensor-year first (needs key, below)
+   Rscript R/run_firms_download.R                   # FIRMS, all sensors, 2000-present
    Rscript R/run_raws_download.R 21202 2024 2024    # RAWS: one station-year first (needs FEMS key, below)
    Rscript R/run_raws_download.R                    # RAWS: all stations in the box, full record
    Rscript R/run_raws_download.R nfdrs              # RAWS NFDRS outputs (fuel models V, Y), same stations
@@ -51,6 +54,9 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    chmod 600 ~/.Renviron
    ```
    Restart R afterwards. `Rscript R/run_raws_download.R stations` lists the stations it will fetch.
+
+   **FIRMS (map key).** Request a free key at <https://firms.modaps.eosdis.nasa.gov/api/map_key/> and add
+   `FIRMS_MAP_KEY=your-key` to `~/.Renviron` the same way.
 
    **ERA5 / ERA5-Land (CDS token) and URMA.** See `docs/era5_urma_download_plan.md`. ERA5 needs
    `install.packages("ecmwfr")`, a free Copernicus CDS account, the licence accepted on the CDS
