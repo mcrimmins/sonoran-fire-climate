@@ -196,6 +196,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/lightning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lightning (NCEI daily tiles)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/raws.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">RAWS hourly weather and NFDRS (FEMS)</span></a>
   </div>
@@ -488,10 +494,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="gotchas-for-analyses" class="level2">
 <h2 class="anchored" data-anchor-id="gotchas-for-analyses">Gotchas for analyses</h2>
 <ul>
-<li>ERA5-Land accumulations (precip, radiation, evaporation) are running totals since 00 UTC: difference consecutive hours; the 00 UTC value is the previous day’s total. ERA5 single-level accumulations are per hour. Precip and evaporation are in metres.</li>
-<li>Recent months are ERA5T (preliminary); the script re-downloads the last 3 months on each run.</li>
-<li>URMA/RTMA days are local standard-time days (Arizona MST, UTC-7): local day D = 07 UTC on D to 06 UTC on D+1. Layers are labelled with UTC valid times. GUST is missing before ~2014.</li>
-<li>URMA/RTMA lean on the model first guess where stations are sparse, so low-desert RH and wind extremes are smoothed. Compare with RAWS before trusting extremes.</li>
+<li><p><code>regional_sl</code> instant files mix GRIB editions: K index and Total Totals are GRIB2 messages inside a GRIB1 file. <code>terra::rast()</code> skips them (“different geometry”); read them with Python cfgrib/xarray or eccodes, or extract them with <code>grib_copy -w shortName=kx/totalx</code>.</p></li>
+<li><p>ERA5-Land accumulations (precip, radiation, evaporation) are running totals since 00 UTC: difference consecutive hours; the 00 UTC value is the previous day’s total. ERA5 single-level accumulations are per hour. Precip and evaporation are in metres.</p></li>
+<li><p>Recent months are ERA5T (preliminary); the script re-downloads the last 3 months on each run.</p></li>
+<li><p>URMA/RTMA days are local standard-time days (Arizona MST, UTC-7): local day D = 07 UTC on D to 06 UTC on D+1. Layers are labelled with UTC valid times. GUST is missing before ~2014.</p></li>
+<li><p>URMA/RTMA lean on the model first guess where stations are sparse, so low-desert RH and wind extremes are smoothed. Compare with RAWS before trusting extremes.</p></li>
 </ul>
 </section>
 <section id="open-questions" class="level2">
@@ -1134,23 +1141,27 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas for analyses</span></span>
 <span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>ERA5-Land accumulations (precip, radiation, evaporation) are running totals since 00 UTC:</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>  difference consecutive hours; the 00 UTC value is the previous day's total. ERA5 single-level</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>  accumulations are per hour. Precip and evaporation are in metres.</span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Recent months are ERA5T (preliminary); the script re-downloads the last 3 months on each run.</span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>URMA/RTMA days are local standard-time days (Arizona MST, UTC-7): local day D = 07 UTC on D to</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>  06 UTC on D+1. Layers are labelled with UTC valid times. GUST is missing before ~2014.</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>URMA/RTMA lean on the model first guess where stations are sparse, so low-desert RH and wind</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>  extremes are smoothed. Compare with RAWS before trusting extremes.</span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a><span class="fu">## Open questions</span></span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>~~Synoptic domain and resolution~~ Decided 2026-12-12 (Mike): 140-90 W, 15-50 N at 0.25°, 6-hourly.</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Start year: 1979 matches gridMET. ERA5 and ERA5-Land go back to 1950 if we want more</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>   pre-FOD context (FOD starts 1992); one config change.</span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Fire-date list for URMA: which fires (all FOD fires in the study area? size threshold?) and the</span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>   window (default the day before to the day after).</span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>~~Free space~~ nimbus has ~209 GB: core (~80 GB) goes there; extras wait for an external drive.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`regional_sl`</span> instant files mix GRIB editions: K index and Total Totals are GRIB2 messages</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>  inside a GRIB1 file. <span class="in">`terra::rast()`</span> skips them ("different geometry"); read them with</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>  Python cfgrib/xarray or eccodes, or extract them with <span class="in">`grib_copy -w shortName=kx/totalx`</span>.</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>ERA5-Land accumulations (precip, radiation, evaporation) are running totals since 00 UTC:</span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>  difference consecutive hours; the 00 UTC value is the previous day's total. ERA5 single-level</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>  accumulations are per hour. Precip and evaporation are in metres.</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Recent months are ERA5T (preliminary); the script re-downloads the last 3 months on each run.</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>URMA/RTMA days are local standard-time days (Arizona MST, UTC-7): local day D = 07 UTC on D to</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>  06 UTC on D+1. Layers are labelled with UTC valid times. GUST is missing before ~2014.</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>URMA/RTMA lean on the model first guess where stations are sparse, so low-desert RH and wind</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>  extremes are smoothed. Compare with RAWS before trusting extremes.</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a><span class="fu">## Open questions</span></span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>~~Synoptic domain and resolution~~ Decided 2026-12-12 (Mike): 140-90 W, 15-50 N at 0.25°, 6-hourly.</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Start year: 1979 matches gridMET. ERA5 and ERA5-Land go back to 1950 if we want more</span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>   pre-FOD context (FOD starts 1992); one config change.</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Fire-date list for URMA: which fires (all FOD fires in the study area? size threshold?) and the</span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>   window (default the day before to the day after).</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>~~Free space~~ nimbus has ~209 GB: core (~80 GB) goes there; extras wait for an external drive.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

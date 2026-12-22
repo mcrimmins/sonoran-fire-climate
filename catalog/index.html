@@ -194,6 +194,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/lightning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lightning (NCEI daily tiles)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/raws.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">RAWS hourly weather and NFDRS (FEMS)</span></a>
   </div>
@@ -306,7 +312,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Last updated 2026-12-19 14:59 MST</em></p>
+<p><em>Last updated 2026-12-21 19:41 MST</em></p>
 <p>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Each dataset has its own page with sanity checks, summary tables and maps. Pages are rendered on the project server, where the data are; how to refresh them or add a dataset is in <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -401,8 +407,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.1 deg hourly</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">1,804 files, 116.1 GB</td>
-<td style="text-align: left;">2026-12-19</td>
+<td style="text-align: left;">2,020 files, 125.5 GB</td>
+<td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><a href="../catalog/era5.html">ERA5 pressure and single levels</a></td>
@@ -410,8 +416,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.25 deg; 6-hourly synoptic domain, hourly regional box</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">1,804 files, 116.1 GB</td>
-<td style="text-align: left;">2026-12-19</td>
+<td style="text-align: left;">2,020 files, 125.5 GB</td>
+<td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><a href="../catalog/rap.html">RAP v3 annual cover</a></td>
@@ -450,13 +456,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">2026-12-18</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">NCEI SWDI lightning tiles</td>
-<td style="text-align: left;">Daily CG flash counts</td>
-<td style="text-align: left;">TBD</td>
-<td style="text-align: left;">0.1 deg daily</td>
-<td style="text-align: left;">planned</td>
-<td style="text-align: left;">none found</td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><a href="../catalog/lightning.html">NCEI SWDI lightning tiles</a></td>
+<td style="text-align: left;">Daily cloud-to-ground flash counts: separates lightning from human ignitions, and dry lightning days (with PRISM) across the whole landscape</td>
+<td style="text-align: left;">1987-present</td>
+<td style="text-align: left;">0.1 deg daily (UTC days)</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">131 files, 478.6 MB</td>
+<td style="text-align: left;">2026-12-22</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Derived drought indices (SPI, SPEI, EDDI)</td>
@@ -500,7 +506,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><em>“On disk” is what the rendering machine found in each dataset’s folder; “Manifest status” comes from <code>docs/data_manifest.csv</code>. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land).</em></p>
 <hr>
-<p><em>Rendered 2026-12-19 14:59 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-21 19:41 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
