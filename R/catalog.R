@@ -486,7 +486,7 @@ plot_monthly_cycle <- function(daily, ylab) {
   m <- daily |>
     mutate(month = as.integer(format(date, "%m"))) |>
     group_by(year, month) |> summarise(v = mean(mean, na.rm = TRUE), .groups = "drop")
-  clim <- m |> group_by(month) |> summarise(v = mean(v), .groups = "drop")
+  clim <- m |> group_by(month) |> summarise(v = mean(v, na.rm = TRUE), .groups = "drop")
   ggplot(m, aes(month, v, group = year)) +
     geom_line(colour = "grey75", linewidth = 0.3) +
     geom_line(data = clim, aes(group = 1), colour = "black", linewidth = 1) +

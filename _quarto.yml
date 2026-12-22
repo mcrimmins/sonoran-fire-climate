@@ -22,6 +22,7 @@ website:
           - catalog/mtbs.qmd
           - catalog/prism.qmd
           - catalog/gridmet.qmd
+          - catalog/lightning.qmd
           - catalog/raws.qmd
           - catalog/urma.qmd
           - catalog/era5.qmd

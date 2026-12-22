@@ -1,0 +1,101 @@
+---
+title: "Lightning (NCEI daily tiles)"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("lightning", pattern = "\\.nc$")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+One NetCDF per year (`flashes/lightning_flashes_daily_<year>.nc`): cloud-to-ground flashes per 0.1° tile per day, clipped to the download box. The national files as served are kept in `national/`.
+
+**Days are UTC**: each runs from 5 pm MST the day before to 5 pm MST on the stated date, so evening storms are counted on the next date. When matching to fires, look at the discovery date and the day after. A 0 means no flash was recorded in that tile; a day with no flash anywhere in the national file is stored as missing.
+
+## Coverage
+
+```{r}
+#| label: checks
+inv <- grid_inventory("lightning", "flashes")
+summ <- list(flashes = summarise_grid_var("lightning", "flashes", inv, annual = "sum"))
+checks <- grid_checks(summ$flashes, "flashes", list(flashes = c(0, 10000)))
+flags <- bind_rows(lapply(ds_files("lightning", "\\.csv$", sub = "days")$path, read.csv)) |>
+  mutate(date = as.Date(date), year = as.integer(format(date, "%Y")), warm = format(date, "%m") %in% c("06", "07", "08", "09"))
+by_year <- flags |> group_by(year) |>
+  summarise(no_data_jun_sep = sum(national_tiles == 0 & warm), repeats_undone = sum(repeat_factor > 1), .groups = "drop")
+checks |>
+  left_join(by_year, by = "year") |>
+  transmute(year = as.character(year), days, no_data_days = all_na_days, no_data_jun_sep, repeats_undone,
+            out_of_range_days, max_tile_count = max) |>
+  kable_df(caption = "Study-area tiles. No-data days have no flash anywhere in the national file; repeats undone = days whose counts were divided by a common factor.")
+```
+
+**Gaps matter most in the monsoon.** Annual totals for years with many no-data days (2020, 2024 and 2025 especially) are too low, so compare rates per observed day or leave those years out.
+
+**Repeated records.** On these days every count in the national file was a multiple of the same number, so the script divided by it. The original files are kept.
+
+```{r}
+#| label: repeats
+flags |> filter(repeat_factor > 1) |>
+  group_by(year, repeat_factor) |>
+  summarise(days = n(), first = min(date), last = max(date), .groups = "drop") |>
+  mutate(year = as.character(year)) |> kable_df()
+```
+
+## Annual series
+
+Detection has changed as the network was upgraded, and some years have no-data days (above), so steps between years are not necessarily changes in storms.
+
+```{r}
+#| label: annual
+#| fig-height: 3.5
+plot_annual_series(summ$flashes$daily, "sum", "Flashes per tile per year")
+```
+
+## Seasonal cycle
+
+```{r}
+#| label: monthly
+#| fig-height: 3.5
+plot_monthly_cycle(summ$flashes$daily, "Flashes per tile per day")
+```
+
+## By boundary
+
+```{r}
+#| label: by-boundary
+#| results: asis
+#| fig-height: 3.5
+tab <- region_table(summ)
+if (is.null(tab)) {
+  cat("No boundary files or full years found on this machine.\n")
+} else {
+  print(kable_df(tab, caption = sprintf("Mean flashes per tile per year, %d–%d", attr(tab, "years")[1], attr(tab, "years")[2])))
+  print(plot_region_series(summ))
+}
+```
+
+## Map
+
+```{r}
+#| label: map
+r <- grid_climatology(summ$flashes, unlist(cfg$catalog$climatology_years))
+y <- attr(r, "years")
+map_raster(r, sprintf("Mean annual cloud-to-ground flashes per 0.1° tile, %d–%d", y[1], y[2]), "Flashes", "inferno")
+```
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

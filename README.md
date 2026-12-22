@@ -32,6 +32,8 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_prism_download.R
    Rscript R/run_gridmet_download.R erc 2024 2024   # test one file first
    Rscript R/run_gridmet_download.R                 # all variables in config.yml, 1979-present
+   Rscript R/run_lightning_download.R 2024 2024     # daily lightning tiles (NCEI): one year first
+   Rscript R/run_lightning_download.R               # lightning, 1987-present (minutes, ~500 MB)
    Rscript R/run_raws_download.R 21202 2024 2024    # RAWS: one station-year first (needs FEMS key, below)
    Rscript R/run_raws_download.R                    # RAWS: all stations in the box, full record
    Rscript R/run_raws_download.R nfdrs              # RAWS NFDRS outputs (fuel models V, Y), same stations
