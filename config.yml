@@ -44,6 +44,7 @@ default:
     modis_ndvi_4km: { dir: "modis_ndvi_4km", in: processed }   # PRISM 4 km stacks + relative greenness
     rcmap_eag:  { dir: "rcmap_eag" }     # weekly green, senesced and exotic annual grass cover, 30 m (~45 GB); nimbus: Seagate in config_local.yml
     rcmap_eag_4km: { dir: "rcmap_eag_4km", in: processed }   # the same on the PRISM 4 km grid
+    eag_phenology: { dir: "eag_phenology" }   # start, peak and end of the exotic annual grass season, 30 m; zips saved by hand (54 GB), nimbus: Seagate
     nlcd:       { dir: "nlcd" }          # yearly land cover, 30 m, clipped to the box
     landfire:   { dir: "landfire" }      # vegetation type and fuel model, 30 m, one version
     wui:        { dir: "wui" }           # census blocks with WUI class and housing density, 1990-2020

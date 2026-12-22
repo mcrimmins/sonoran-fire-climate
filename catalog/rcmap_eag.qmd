@@ -46,6 +46,10 @@ Total grass and forb cover is green plus senesced at every pixel, so it isn't do
 - **Error is large next to desert cover.** USGS reports typical errors (RMSE) of 12.7 percentage points for total herbaceous and 8.5 for exotic annual grass, over all its test sites. Compare a place with its own other years, and prefer area averages to single pixels.
 - **Eleven years** is short for statistics. MODIS NDVI goes back to 2000; this record is best for checking what MODIS says about curing.
 
+## Related: timing of annual grass growth
+
+USGS also maps the week the exotic annual grass season starts, peaks and ends each year, 2017–2025 ([doi:10.5066/P14BDGFR](https://doi.org/10.5066/P14BDGFR)). Only about 46% of the study area was mapped in 2025, least in the west. The files have to be downloaded by hand; `R/clip_eag_phenology.R` then clips them. See `eag_phenology` in [Cautions for every dataset](cautions.qmd).
+
 ## Coverage
 
 ```{r}
