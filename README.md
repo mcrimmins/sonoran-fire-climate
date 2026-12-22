@@ -10,7 +10,7 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    install.packages("renv")
    renv::init(bare = TRUE)
    install.packages(c("here", "config", "terra", "sf", "dplyr", "ncdf4", "ggplot2", "arrow", "quarto",
-                      "rmarkdown", "knitr", "data.table", "R.utils", "tidyr", "scales", "maps"))
+                      "rmarkdown", "knitr", "data.table", "R.utils", "readxl", "tidyr", "scales", "maps"))
    renv::snapshot()
    ```
 3. Optional: create `config_local.yml` (not in git) to point at shared data, e.g.
@@ -23,6 +23,7 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
 4. Download first datasets:
    ```r
    source("R/download_fpa_fod.R"); fod <- get_fpa_fod()
+   source("R/download_ics209.R"); get_ics209(); build_ics209()      # incident status reports, 1999-2020
    source("R/download_mtbs.R"); get_mtbs(); build_mtbs_fires()      # MTBS large fires, linked to FOD
    source("R/download_prism_daily.R"); get_prism_year("ppt", 2024)   # test one year first
    source("R/download_gridmet_daily.R"); get_gridmet_year("erc", 2024)
