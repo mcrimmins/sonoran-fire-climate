@@ -8,15 +8,16 @@ active: "draft-2"
 
 versions:
   "draft-2":
-    status: "proposed, not yet approved"
+    status: "whole-month dates chosen by Mike, fire year proposed"
     note: >
-      Three seasons. Mike asked (2026-12-22) to lump draft-1's short fall season (Sep 21 to Nov 4) into
-      another one. Most of it joins the cool season, which now starts Oct 1 with the fire year and the
-      water year; its first 10 days join the monsoon. The best three-way split of the full PRISM record starts Apr 11, Jun 30 and Oct 13.
+      Three seasons in whole months, as Mike asked (2026-12-22): April to June, July to September, October
+      to March. draft-1's short fall season (Sep 21 to Nov 4) goes mostly to the cool season, and its first
+      10 days to the monsoon. The cool season starts with the fire year and the water year. The best
+      three-way split of the full PRISM record starts Apr 11, Jun 30 and Oct 13.
     fire_year_start: "10-01"
     # Calendar definition: each season runs from its start to the day before the next one. MM-DD, in calendar order.
     seasons:
-      - { key: foresummer, name: "Dry foresummer", start: "04-06", colour: "#eda100" }
+      - { key: foresummer, name: "Dry foresummer", start: "04-01", colour: "#eda100" }
       - { key: monsoon,    name: "Monsoon",        start: "07-01", colour: "#008300" }
       - { key: cool,       name: "Cool season",    start: "10-01", colour: "#2a78d6" }
     # Year-specific starts: the first day between from and to when the study-area mean of var goes above
