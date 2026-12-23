@@ -136,7 +136,7 @@ if (nrow(f4)) {
 ```{r}
 #| label: seasonal
 #| results: asis
-#| fig-height: 4.5
+#| fig-height: 8
 if (nrow(f4) && length(catalog_boundaries())) {
   bb <- catalog_cache("modis_by_boundary", c(f4$path, boundary_files()), {
     b <- catalog_boundaries()
@@ -152,24 +152,105 @@ if (nrow(f4) && length(catalog_boundaries())) {
   })
   bb$mid <- as.Date(bb$mid)
   bb$boundary <- factor(bb$boundary, levels = names(boundary_style$colour))
-  ex <- filter(bb, boundary == "Exploratory")
-  ex$day <- as.integer(format(ex$mid, "%j"))
-  rng <- ex |> filter(year >= ref_years[1], year <= ref_years[2]) |> group_by(day = 8 * round(day / 8)) |>
+  bb$day <- as.integer(format(bb$mid, "%j"))
+  bb$bin <- pmin(8 * round(bb$day / 8), 360)
+  refd <- filter(bb, year >= ref_years[1], year <= ref_years[2])
+  if (!nrow(refd)) refd <- bb   # reference years not built on this machine: use what is there
+  rng <- refd |> group_by(boundary, bin) |>
     summarise(lo = quantile(ndvi, 0.1, na.rm = TRUE), med = median(ndvi, na.rm = TRUE),
               hi = quantile(ndvi, 0.9, na.rm = TRUE), .groups = "drop")
-  recent <- ex |> filter(year >= max(year) - 2)
-  print(ggplot() + geom_ribbon(data = rng, aes(day, ymin = lo, ymax = hi), fill = "grey85") +
-          geom_line(data = rng, aes(day, med), colour = "grey40") +
-          geom_line(data = recent, aes(day, ndvi, colour = factor(year))) +
-          scale_x_continuous(breaks = c(1, 60, 121, 182, 244, 305), labels = c("Jan", "Mar", "May", "Jul", "Sep", "Nov")) +
-          labs(x = NULL, y = "NDVI (mean of 4 km cells)", colour = NULL,
-               title = "Exploratory polygon: seasonal NDVI cycle",
-               subtitle = sprintf("Grey: %d-%d median and 10th-90th percentile; lines: recent years", ref_years[1], ref_years[2])))
+  recent <- bb |> filter(year >= max(year) - 2)
+  mbreaks <- c(1, 60, 121, 182, 244, 305)
+  mlabels <- c("Jan", "Mar", "May", "Jul", "Sep", "Nov")
+  note("Each panel is one boundary. The grey band is the typical range (10th to 90th percentile of the ",
+       sprintf("%d-%d years) for each 8-day step, and the dark line the median year. ", ref_years[1], ref_years[2]),
+       "Coloured lines are the most recent years. A year above the band is unusually green for the date, below it unusually brown.\n")
+  print(ggplot() + geom_ribbon(data = rng, aes(bin, ymin = lo, ymax = hi), fill = "grey85") +
+          geom_line(data = rng, aes(bin, med), colour = "grey30") +
+          geom_line(data = recent, aes(day, ndvi, colour = factor(year)), linewidth = 0.4) +
+          facet_wrap(~boundary, ncol = 1, scales = "free_y") +
+          scale_x_continuous(breaks = mbreaks, labels = mlabels) +
+          labs(x = NULL, y = "NDVI (mean of 4 km cells)", colour = NULL, title = "Seasonal greenness cycle",
+               subtitle = sprintf("Grey: typical range %d-%d; lines: recent years", ref_years[1], ref_years[2])) +
+          theme(legend.position = "bottom"))
+  # Typical regional timing, read off each year's curve (whole boundary)
+  pk <- refd |> mutate(half = ifelse(as.integer(format(mid, "%m")) <= 6, "Spring peak (Jan-Jun)", "Monsoon/fall peak (Jul-Dec)")) |>
+    group_by(boundary, year, half) |> filter(n() >= 15) |>
+    summarise(peak_day = day[which.max(ndvi)], rise = max(ndvi, na.rm = TRUE) - min(ndvi, na.rm = TRUE), .groups = "drop") |>
+    group_by(boundary, half) |>
+    summarise(`typical peak` = format(as.Date("2001-01-01") + median(peak_day) - 1, "%b %d"),
+              `earliest-latest` = paste(format(as.Date("2001-01-01") + range(peak_day) - 1, "%b %d"), collapse = " to "),
+              `typical rise (NDVI)` = round(median(rise), 3), years = n(), .groups = "drop")
+  show_tab(kable_df(pk, caption = paste("Date of the highest composite in each half-year, from the boundary-mean curve,",
+                                        sprintf("%d-%d.", ref_years[1], ref_years[2]),
+                                        "Rise = that peak minus the half-year's lowest value: how big the green-up was.")))
   print(ggplot(bb, aes(mid, ndvi, colour = boundary)) + geom_line(linewidth = 0.3) +
           scale_colour_manual(values = boundary_style$colour, name = NULL) +
           labs(x = NULL, y = "NDVI", title = "NDVI within each boundary") +
           theme(legend.position = "bottom"))
 } else note("Needs the 4 km stacks and the boundary files.\n")
+```
+
+## Typical timing of peak greenness
+
+When does greenness usually peak in each place? For every 4 km cell and year, the composite with the highest NDVI is found separately in January–June (winter–spring growth) and in July–December (monsoon and fall growth). The maps show the median of those dates over the reference years, how much that date moves from year to year, and how big the typical green-up is. Cells where the season's green-up is tiny (median rise below 0.02 NDVI) are left blank on the timing maps: there is no real peak to time there. This is a description of the record, not a season definition, so it doesn't depend on the seasons analysis.
+
+```{r}
+#| label: peak-timing
+#| results: asis
+#| fig-height: 5
+if (nrow(f4)) {
+  ty <- unwrap(catalog_cache("modis_peak_timing", f4$path, {
+    yrs <- as.integer(sub(".*_([0-9]{4})\\.tif$", "\\1", f4$path))
+    use <- which(yrs >= ref_years[1] & yrs <= ref_years[2])
+    if (!length(use)) use <- seq_along(yrs)   # fewer years on disk: use what is there
+    per_year <- lapply(use, function(i) {
+      lay <- utils::read.csv(file.path(d4, sprintf("modis_layers_4km_%d.csv", yrs[i])), stringsAsFactors = FALSE)
+      r <- terra::rast(f4$path[i])
+      v <- terra::rast(file.path(d4, sprintf("modis_validfrac_4km_%d.tif", yrs[i])))
+      r <- terra::ifel(v >= min_vf, r, NA)
+      day <- as.integer(format(as.Date(lay$mid), "%j"))
+      first <- as.integer(format(as.Date(lay$mid), "%m")) <= 6
+      out <- lapply(list(spring = which(first), monsoon = which(!first)), function(k) {
+        if (length(k) < 15) return(NULL)   # half-year mostly missing
+        x <- r[[k]]
+        idx <- terra::which.lyr(x == terra::app(x, "max", na.rm = TRUE))
+        pd <- terra::classify(idx, cbind(seq_along(k), day[k]))
+        rise <- terra::app(x, "max", na.rm = TRUE) - terra::app(x, "min", na.rm = TRUE)
+        c(pd, rise)
+      })
+      out
+    })
+    res <- lapply(c("spring", "monsoon"), function(h) {
+      l <- Filter(Negate(is.null), lapply(per_year, `[[`, h))
+      if (!length(l)) return(NULL)
+      pdays <- terra::rast(lapply(l, `[[`, 1)); rises <- terra::rast(lapply(l, `[[`, 2))
+      x <- c(terra::app(pdays, "median", na.rm = TRUE),
+             if (terra::nlyr(pdays) > 1) diff(terra::quantile(pdays, c(0.25, 0.75), na.rm = TRUE)) else pdays * 0,
+             terra::app(rises, "median", na.rm = TRUE))
+      names(x) <- paste0(h, c("_peak_day", "_peak_iqr", "_rise"))
+      x
+    })
+    terra::wrap(terra::rast(Filter(Negate(is.null), res)))
+  }))
+  nyr <- sum(between(as.integer(sub(".*_([0-9]{4})\\.tif$", "\\1", f4$path)), ref_years[1], ref_years[2]))
+  if (nyr < 5) note("Only ", nyr, " reference year(s) at 4 km on this machine, so these maps are a preview.\n")
+  daylab <- function(b) format(as.Date("2001-01-01") + b - 1, "%b %d")
+  for (h in c("spring", "monsoon")) {
+    if (!paste0(h, "_peak_day") %in% names(ty)) next
+    lab <- if (h == "spring") "January-June" else "July-December"
+    weak <- ty[[paste0(h, "_rise")]] < 0.02
+    pd <- terra::mask(ty[[paste0(h, "_peak_day")]], weak, maskvalues = 1)
+    iq <- terra::mask(ty[[paste0(h, "_peak_iqr")]], weak, maskvalues = 1)
+    suppressMessages(print(map_raster(pd, paste("Typical date of peak greenness,", lab), "Date") +
+            scale_fill_viridis_c(labels = daylab, name = "Date") +
+            labs(subtitle = "Median over the reference years; blank where the green-up is tiny")))
+    print(map_raster(iq, paste("Year-to-year spread of that date,", lab), "Days") +
+            labs(subtitle = "Interquartile range: half of years peak within this many days of each other"))
+    print(map_raster(terra::clamp(ty[[paste0(h, "_rise")]], 0, 0.3), paste("Typical size of the green-up,", lab), "NDVI rise") +
+            labs(subtitle = "Median of (highest minus lowest NDVI in the half-year); capped at 0.3"))
+  }
+}
 ```
 
 ## Maps
