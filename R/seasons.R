@@ -34,6 +34,7 @@ load_seasons <- function(version = NULL, file = seasons_file()) {
   v$table <- d
   v$version <- version
   v$analysis <- s$analysis
+  v$analysis$n_seasons <- nrow(d)                # the best split is found for as many seasons as this version has
   v
 }
 
@@ -166,6 +167,9 @@ segment_year <- function(X, k, min_bins = 6) {
   }
   list(starts = as.integer(best$starts), explained = 1 - best$value / total)
 }
+
+# 5-day period (1..73) that begins nearest to a day of year
+nearest_pentad <- function(doy) as.integer(round((doy - 1) / 5) %% 73) + 1L
 
 # Share of the variance of X (bins x variables) that lies between seasons with these first bins
 split_explained <- function(X, starts) {
