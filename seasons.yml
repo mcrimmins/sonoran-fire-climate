@@ -4,27 +4,44 @@
 # To change a definition: copy a version, give it a new name, edit it, and point "active" to it. Keep
 # the old one, so earlier results can be repeated and compared. Then: Rscript R/run_seasons.R dates
 
-active: "draft-1"
+active: "draft-2"
 
 versions:
-  "draft-1":
-    status: "proposed, not yet approved"
+  "draft-2":
+    status: "whole-month dates chosen by Mike, fire year proposed"
     note: >
-      First dates, from daily records at Phoenix, Tucson and Blythe (1981-2025) before the run on the
-      full PRISM record. Rounded breaks of the best four-way split of the year.
+      Three seasons in whole months, as Mike asked (2026-12-22): April to June, July to September, October
+      to March. draft-1's short fall season (Sep 21 to Nov 4) goes mostly to the cool season, and its first
+      10 days to the monsoon. The cool season starts with the fire year and the water year. The best
+      three-way split of the full PRISM record starts Apr 11, Jun 30 and Oct 13.
     fire_year_start: "10-01"
     # Calendar definition: each season runs from its start to the day before the next one. MM-DD, in calendar order.
     seasons:
-      - { key: foresummer, name: "Dry foresummer", start: "04-06", colour: "#eda100" }
+      - { key: foresummer, name: "Dry foresummer", start: "04-01", colour: "#eda100" }
       - { key: monsoon,    name: "Monsoon",        start: "07-01", colour: "#008300" }
-      - { key: fall,       name: "Fall",           start: "09-21", colour: "#e87ba4" }
-      - { key: cool,       name: "Cool season",    start: "11-05", colour: "#2a78d6" }
+      - { key: cool,       name: "Cool season",    start: "10-01", colour: "#2a78d6" }
     # Year-specific starts: the first day between from and to when the study-area mean of var goes above
     # (up) or below (down) a threshold and stays there for hold days.
     #   smooth: days in a centred running mean (1 = daily values)
     #   threshold: a number, or "start" = the normal value of var on the calendar start, or
     #              { frac: x } = that far from the lowest to the highest point of the normal year
     # A year that never crosses keeps the calendar date.
+    moving:
+      foresummer: { var: vpdmax, direction: up,   smooth: 11, hold: 5, threshold: "start",       from: "02-20", to: "05-20" }
+      monsoon:    { var: tdmean, direction: up,   smooth: 1,  hold: 3, threshold: { frac: 0.8 }, from: "06-01", to: "08-15" }
+      cool:       { var: tmax,   direction: down, smooth: 11, hold: 5, threshold: "start",       from: "09-01", to: "11-15" }
+
+  "draft-1":
+    status: "replaced by draft-2, kept for comparison"
+    note: >
+      First dates, from daily records at Phoenix, Tucson and Blythe (1981-2025) before the run on the
+      full PRISM record. Rounded breaks of the best four-way split of the year.
+    fire_year_start: "10-01"
+    seasons:
+      - { key: foresummer, name: "Dry foresummer", start: "04-06", colour: "#eda100" }
+      - { key: monsoon,    name: "Monsoon",        start: "07-01", colour: "#008300" }
+      - { key: fall,       name: "Fall",           start: "09-21", colour: "#e87ba4" }
+      - { key: cool,       name: "Cool season",    start: "11-05", colour: "#2a78d6" }
     moving:
       foresummer: { var: vpdmax, direction: up,   smooth: 11, hold: 5, threshold: "start",       from: "02-20", to: "05-20" }
       monsoon:    { var: tdmean, direction: up,   smooth: 1,  hold: 3, threshold: { frac: 0.8 }, from: "06-01", to: "08-15" }
@@ -38,8 +55,7 @@ analysis:
   # Finding the seasons: the year is split where these change most (dataset key: variables)
   define_from: { prism: ["ppt", "tdmean", "tmax", "vpdmax"] }
   smooth_days: 25          # running mean over the normal year before splitting it
-  n_seasons: 4             # number used in the detailed results
-  n_seasons_tried: [2, 3, 4, 5, 6]
+  n_seasons_tried: [2, 3, 4, 5, 6]   # the detailed results use as many seasons as the active version has
   min_season_days: 30
   bootstrap: 200           # resamples of the years, for the uncertainty of each break
   split_periods:           # do the breaks move between parts of the record?

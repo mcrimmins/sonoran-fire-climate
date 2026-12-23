@@ -80,7 +80,7 @@ X <- normal_X(cube)
 bin_day <- function(b) doy_md(pentad_start(b))
 fit <- lapply(setNames(a$n_seasons_tried, a$n_seasons_tried), function(n) segment_year(X, n, min_bins))
 best <- fit[[as.character(a$n_seasons)]] %||% segment_year(X, a$n_seasons, min_bins)
-adopted <- split_explained(X, (k$doy - 1) %/% 5 + 1)
+adopted <- split_explained(X, nearest_pentad(k$doy))
 # match each break found to the nearest adopted start, for tables
 nearest <- function(doy) k$key[which.min(abs(doy_diff(k$doy, doy)))]
 
@@ -151,6 +151,41 @@ show_tab(data.frame(Seasons = as.integer(names(fit)), `Season starts` = vapply(f
          caption = "Best split for each number of seasons. The gain from adding a season shrinks as seasons are added.")
 ```
 
+### What do the dates in use give up?
+
+Dates in use can differ from the best split to keep them simple or to line them up with something else, such as the fire year. The chart moves one start at a time and keeps the others in place. A flat top means the exact date matters little.
+
+```{r}
+#| label: date-choice
+#| fig-height: 3.6
+moved <- do.call(rbind, lapply(seq_len(nrow(k)), function(i) {
+  d0 <- (k$doy[i] + seq(-60, 60, by = 5) - 1) %% 365 + 1
+  others <- k$doy[-i]                                  # keep every season at least the shortest length allowed
+  d0 <- d0[vapply(d0, function(d) min(abs(doy_diff(others, d))) >= a$min_season_days, TRUE)]
+  b <- nearest_pentad(d0)
+  data.frame(key = k$key[i], shift = doy_diff(pentad_start(b), k$doy[i]),
+             explained = vapply(b, function(j) split_explained(X, c(nearest_pentad(k$doy[-i]), j)), 0))
+}))
+moved$name <- factor(sprintf("%s, from %s", season_names[moved$key], doy_md(k$doy)[match(moved$key, k$key)]),
+                     levels = sprintf("%s, from %s", k$name, doy_md(k$doy)))
+ggplot(moved, aes(shift, 100 * explained, colour = key)) + geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
+  geom_line(linewidth = 0.8) + facet_wrap(~name) + scale_colour_manual(values = season_cols, guide = "none") +
+  labs(x = "Days earlier (-) or later (+) than the date in use", y = "% of swing explained", title = "How much each start date matters", subtitle = "Dashed line: date in use")
+```
+
+```{r}
+#| label: version-fit
+#| results: asis
+fit_row <- function(name, starts, bins) data.frame(Seasons = name, Starts = starts, `All four` = pct(split_explained(X, bins)),
+  t(setNames(vapply(def, function(x) pct(split_explained(X[, x, drop = FALSE], bins)), ""), sub(" \\(.*", "", unlist(vars)[def]))), check.names = FALSE)
+all_v <- names(yaml::read_yaml(seasons_file())$versions)
+t5 <- do.call(rbind, c(
+  lapply(all_v, function(x) { t <- load_seasons(x)$table; fit_row(paste0(x, if (x == v$version) " (in use)" else "", ", ", nrow(t), " seasons"), paste(doy_md(t$doy), collapse = ", "), nearest_pentad(t$doy)) }),
+  lapply(sort(unique(vapply(all_v, function(x) nrow(load_seasons(x)$table), 0L))), function(n) { s <- (fit[[as.character(n)]] %||% segment_year(X, n, min_bins))$starts
+    fit_row(paste0("Best split, ", n, " seasons"), paste(bin_day(s), collapse = ", "), s) })))
+show_tab(t5, caption = "Share of the yearly swing that each set of seasons explains, for all four variables together and one at a time.")
+```
+
 ### How sure are the breaks?
 
 ```{r}
@@ -174,7 +209,7 @@ if (is.null(boot)) note("Fewer than 10 years are on this machine, so the breaks 
 row_for <- function(name, group, d) {
   X1 <- normal_X(as_cube(d)); s <- segment_year(X1, a$n_seasons, min_bins)
   data.frame(Tested = group, Case = name, `Best season starts` = paste(bin_day(s$starts), collapse = ", "), `Best split explains` = pct(s$explained),
-             `Dates in use explain` = pct(split_explained(X1, (k$doy - 1) %/% 5 + 1)), check.names = FALSE)
+             `Dates in use explain` = pct(split_explained(X1, nearest_pentad(k$doy))), check.names = FALSE)
 }
 tab <- do.call(rbind, lapply(zones, function(z) row_for(z, "Area", D[D$zone == z, ])))
 for (p in names(a$split_periods)) {
@@ -184,7 +219,7 @@ for (p in names(a$split_periods)) {
 for (x in def) {                                    # leave one variable out
   X1 <- X[, setdiff(def, x)]; s <- segment_year(X1, a$n_seasons, min_bins)
   tab <- rbind(tab, data.frame(Tested = "Without", Case = unlist(vars)[[x]], `Best season starts` = paste(bin_day(s$starts), collapse = ", "),
-    `Best split explains` = pct(s$explained), `Dates in use explain` = pct(split_explained(X1, (k$doy - 1) %/% 5 + 1)), check.names = FALSE))
+    `Best split explains` = pct(s$explained), `Dates in use explain` = pct(split_explained(X1, nearest_pentad(k$doy))), check.names = FALSE))
 }
 show_tab(tab, caption = "The same split for other areas, other periods and fewer variables. If the last two columns are close, the dates in use fit that case too.")
 ```
@@ -238,14 +273,14 @@ if (have_cells && all(file.exists(vapply(def, function(x) season_normal_file("pr
     s <- segment_year(X1, a$n_seasons, min_bins)
     data.frame(`Third of the study area` = l, `Monsoon share of rain` = paste(pct(range(mon[which(g == l)]))  , collapse = " to "),
                `Best season starts` = paste(bin_day(s$starts), collapse = ", "), `Best split explains` = pct(s$explained),
-               `Dates in use explain` = pct(split_explained(X1, (k$doy - 1) %/% 5 + 1)), check.names = FALSE) }))
+               `Dates in use explain` = pct(split_explained(X1, nearest_pentad(k$doy))), check.names = FALSE) }))
   show_tab(t2, caption = "Grid cells grouped by how much of their rain falls in the monsoon.")
 } else note("The 5-day grids are not on this machine yet.")
 ```
 
 ## Fixed dates or each year's own?
 
-Each season can also start when that year's weather says so. The rules are in `seasons.yml` (`moving`): the monsoon starts on the first of three days in a row with a humid study-area mean dew point, and the other seasons start when VPD, dew point or temperature passes its normal value for the calendar start.
+Each season can also start when that year's weather says so. The rules are in `seasons.yml` (`moving`): the monsoon starts on the first of three days in a row with a humid study-area mean dew point, and the other seasons start when one variable passes its normal value for the calendar start. The table shows which.
 
 ```{r}
 #| label: yearly-dates
@@ -435,12 +470,11 @@ if (length(sets)) {
 ```{r}
 #| label: versions
 #| results: asis
-all_v <- names(yaml::read_yaml(seasons_file())$versions)
 base <- season_index(1:365, k$doy)
 tv <- do.call(rbind, lapply(all_v, function(x) { q <- load_seasons(x); t <- q$table
-  dif <- if (setequal(t$key, k$key)) as.character(sum(t$key[season_index(1:365, t$doy)] != k$key[base])) else "other seasons"
+  dif <- sum(t$key[season_index(1:365, t$doy)] != k$key[base])
   data.frame(Version = paste0(x, if (x == v$version) " (in use)" else ""), Status = q$status, Seasons = paste(sprintf("%s %s", t$name, doy_md(t$doy)), collapse = "; "),
-             `Fire year` = doy_md(md_doy(q$fire_year_start)), `Swing explained` = pct(split_explained(X, (t$doy - 1) %/% 5 + 1)), `Days that differ` = dif, check.names = FALSE) }))
+             `Fire year` = doy_md(md_doy(q$fire_year_start)), `Swing explained` = pct(split_explained(X, nearest_pentad(t$doy))), `Days that differ` = dif, check.names = FALSE) }))
 show_tab(tv)
 ```
 
