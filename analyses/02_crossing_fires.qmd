@@ -1,0 +1,235 @@
+---
+title: "02. Fires that cross the desert's edge"
+date: today
+execute:
+  freeze: false   # re-run on every render, so new data show up
+---
+
+## Question
+
+How many large fires burn both inside the study area and in the higher country above it, how much of each burns on either side, where do they start, and when?
+
+**Decision it informs:** whether these fires need their own analysis, apart from the main desert one, and how acres are counted in the desert analysis.
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_crossing_fires.R"))
+knitr::opts_chunk$set(fig.width = 9, dpi = 110)
+s <- cfg$crossing_fires; k <- load_seasons()$table
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+show_tab <- function(x, ...) { print(knitr::kable(x, row.names = FALSE, format.args = list(big.mark = ","), ...)); cat("\n\n") }
+pct <- function(x, d = 0) sprintf(paste0("%.", d, "f%%"), 100 * x)
+num <- function(x) format(round(x), big.mark = ",", trim = TRUE)
+ac <- function(x) ifelse(x >= 1e6, sprintf("%.2f million acres", x / 1e6), paste(num(signif(x, 3)), "acres"))
+nice <- function(x) tools::toTitleCase(tolower(x))
+side_cols <- c(inside = "#eb6834", outside = "#2a78d6"); side_names <- c(inside = "Inside the desert boundary", outside = "Outside it")
+kind_names <- c(uphill = "Uphill", level = "Level edge", river = "River bottom")
+kind_cols <- c(uphill = "#2a78d6", level = "#e87ba4", river = "#008300")
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
+
+need <- crossing_inputs(cfg); core <- need[c("mtbs", "elevation", "study_area")]
+ready <- all(file.exists(core))
+```
+
+```{r}
+#| label: not-ready
+#| results: asis
+#| echo: false
+if (!ready) {
+  note("::: {.callout-warning}\n## Not run yet on this machine\n\nMissing: ", paste(names(core)[!file.exists(core)], collapse = ", "),
+       ". This page needs the MTBS fire table (`R/download_mtbs.R`), the 30 m elevation map (`R/run_geo_layers.R terrain`) and the study area polygon.\n:::")
+  knitr::knit_exit()
+}
+```
+
+```{r}
+#| label: data
+#| include: false
+out <- c(crossing_file("crossing_fires", cfg), crossing_file("crossing_elevation", cfg))
+from <- c(need[file.exists(need)], here::here(c("config.yml", "seasons.yml", "R/build_crossing_fires.R")))
+if (!all(file.exists(out)) || min(file.mtime(out)) < max(file.mtime(from))) build_crossing_fires(cfg)
+d <- read.csv(out[1], stringsAsFactors = FALSE); bands <- read.csv(out[2])
+d$ig_date <- as.Date(d$ig_date)
+d$season <- factor(k$name[match(d$season, k$key)], levels = k$name)
+x <- d[d$group == "crossing", ]; up <- x[x$kind == "uphill", ]
+years <- range(d$year)
+up_bands <- merge(bands, up[c("event_id", "state")])
+above <- function(ft) sum(up_bands$acres[up_bands$band_ft >= ft & up_bands$side == "outside"]) / sum(up_bands$acres[up_bands$side == "outside"])
+by_fy <- sort(tapply(up$acres, up$fire_year, sum), decreasing = TRUE)
+known <- up[up$origin_side != "unknown", ]
+```
+
+## Summary
+
+```{r}
+#| label: summary
+#| results: asis
+#| echo: false
+n_side <- function(v) sum(known$origin_side == v)
+note("- **", nrow(d), " large wildfires touched the study area in ", years[1], "–", years[2], ", and ", nrow(x), " of them crossed its edge**, with at least ", pct(s$min_share),
+     " of their acres on each side. The crossing fires hold ", pct(sum(x$acres) / sum(d$acres)), " of the acres.\n",
+     "- **Counting whole fires overstates desert burning.** All ", nrow(d), " fires add up to ", ac(sum(d$acres)), ", but only ", ac(sum(d$acres_inside)), " (", pct(sum(d$acres_inside) / sum(d$acres)), ") burned inside the boundary.\n",
+     "- **Not every crossing goes uphill.** ", nrow(up), " of the ", nrow(x), " burned into land at least ", s$min_rise_ft, " ft higher, ", sum(up$state == "AZ"), " of them in Arizona and ", sum(up$state == "CA"),
+     " in California. The rest are river-bottom fires (", sum(x$kind == "river"), ") or fires where the edge runs through land of similar height (", sum(x$kind == "level"), ").\n",
+     "- **The uphill fires burned mostly above the desert:** ", ac(sum(up$acres_outside)), " outside and ", ac(sum(up$acres_inside)), " inside. ", pct(above(4000)), " of the outside acres are above 4,000 ft.\n",
+     "- **A few years dominate.** Fire years ", paste(names(by_fy)[1:3], collapse = ", "), " hold ", pct(sum(by_fy[1:3]) / sum(by_fy)), " of the uphill fires' acres.\n",
+     "- **Where they started:** of ", nrow(known), " uphill fires with a usable start location, ", n_side("desert"), " started in the desert, ", n_side("outside"), " outside it, and ", n_side("near the edge"),
+     " too close to the edge to tell.\n",
+     "- **Season:** ", paste(sprintf("%d started in the %s", as.integer(table(up$season)), tolower(names(table(up$season))))[table(up$season) > 0], collapse = " and "), ".")
+```
+
+## The three groups
+
+Fires are MTBS wildfires, which in the West means about 1,000 acres or more. The boundary is the exploratory polygon, the project's main study area.
+
+```{r}
+#| label: groups
+#| results: asis
+g_names <- c(desert = "Desert", crossing = "Crossing", edge = "Touches the edge")
+g_def <- c(desert = sprintf("at least %s inside", pct(1 - s$min_share)), crossing = sprintf("at least %s on each side", pct(s$min_share)), edge = sprintf("less than %s inside", pct(s$min_share)))
+d |> mutate(group = factor(group, names(g_names))) |> group_by(group) |>
+  summarise(Fires = n(), `Acres inside` = round(sum(acres_inside)), `Acres outside` = round(sum(acres_outside)), `Median size (acres)` = round(median(acres)), .groups = "drop") |>
+  mutate(Group = g_names[as.character(group)], Meaning = g_def[as.character(group)], .before = 1) |> select(-group) |>
+  show_tab(caption = "Wildfires that touch the study area, grouped by how much of each burned inside it.")
+```
+
+The `r pct(s$min_share)` cutoff is a starting point, not a settled choice. At any of these cutoffs the crossing fires burned more outside than inside, but a stricter one drops some of the largest fires, because their desert share is small (see the list of the largest fires below).
+
+```{r}
+#| label: cutoffs
+#| results: asis
+bind_rows(lapply(c(0.01, 0.05, 0.10, 0.20), function(m) {
+  g <- crossing_group(d$share_inside, m); y <- d[g == "crossing", ]
+  data.frame(`Least share on each side` = pct(m), `Crossing fires` = nrow(y), `of these uphill` = sum(y$rise_ft >= s$min_rise_ft),
+             `Acres inside` = round(sum(y$acres_inside)), `Acres outside` = round(sum(y$acres_outside)), check.names = FALSE)
+})) |> show_tab(caption = "Crossing fires under other cutoffs.")
+```
+
+## Which crossings go uphill?
+
+The desert boundary also ends at river bottoms and at land of about the same height, so "outside" doesn't always mean "above". Comparing the middle (median) elevation of each fire's inside and outside parts separates three kinds.
+
+```{r}
+#| label: kinds
+#| results: asis
+kind_def <- c(uphill = sprintf("Outside part at least %d ft higher", s$min_rise_ft), level = "Outside part at a similar height",
+              river = sprintf("Both parts below %s ft and nearly level", num(s$river_max_ft)))
+x |> mutate(kind = factor(kind, names(kind_names))) |> group_by(kind) |>
+  summarise(Arizona = sum(state == "AZ"), California = sum(state == "CA"), `Acres inside` = round(sum(acres_inside)), `Acres outside` = round(sum(acres_outside)), .groups = "drop") |>
+  mutate(Kind = kind_names[as.character(kind)], Meaning = kind_def[as.character(kind)], .before = 1) |> select(-kind) |>
+  show_tab(caption = "Crossing fires by kind. State columns count fires.")
+```
+
+```{r}
+#| label: map
+#| fig-height: 6
+p <- sf::st_read(need[["mtbs"]], quiet = TRUE); p <- p[p$event_id %in% x$event_id, "event_id"] |> sf::st_transform(4326)
+p$kind <- factor(kind_names[x$kind[match(p$event_id, x$event_id)]], kind_names)
+desert <- sf::st_sf(geometry = sf::st_transform(catalog_boundaries()$Exploratory, 4326))
+lab <- up[up$state == "AZ", ] |> head(6) |> arrange(lon)      # names go in the empty corner, with a line to each fire
+lab$name <- sub(" Complex$", "", nice(lab$fire_name)); lab$y <- seq(35.45, 34.45, length.out = nrow(lab))
+ggplot() + geom_sf(data = desert, fill = "#f3ead9", colour = "grey55", linewidth = 0.25) +
+  geom_sf(data = p, aes(fill = kind, colour = kind), linewidth = 0.25, alpha = 0.85) +
+  scale_fill_manual(values = setNames(kind_cols, kind_names), name = NULL) + scale_colour_manual(values = setNames(kind_cols, kind_names), name = NULL) +
+  (if (!is.null(state_lines())) geom_sf(data = state_lines(), fill = NA, colour = "grey40", linewidth = 0.3)) +
+  geom_segment(data = lab, aes(x = lon, y = lat, xend = -110.55, yend = y), linewidth = 0.3, colour = "grey25") +
+  geom_point(data = lab, aes(lon, lat), size = 0.9, colour = "grey10") +
+  geom_text(data = lab, aes(-110.48, y, label = name), size = 3.1, hjust = 0, colour = "grey10") +
+  coord_sf(xlim = c(-117.2, -109.2), ylim = c(31.2, 35.7), expand = FALSE) +
+  labs(x = NULL, y = NULL, title = "Fires that cross the edge of the study area", subtitle = "Shaded: study area. The six largest uphill fires in Arizona are named.")
+```
+
+The uphill fires are the ones this page follows from here on.
+
+## How high did they burn?
+
+```{r}
+#| label: elevation
+#| fig-height: 4.5
+up_bands |> group_by(side, band_ft) |> summarise(acres = sum(acres), .groups = "drop") |>
+  ggplot(aes(band_ft + s$band_ft / 2, acres / 1000, fill = side)) +
+  geom_col(width = s$band_ft * 0.92, position = position_stack(reverse = TRUE), colour = "white", linewidth = 0.3) +
+  scale_fill_manual(values = side_cols, labels = side_names, name = NULL) +
+  scale_x_continuous(breaks = seq(0, 12000, 1000), labels = scales::comma) + scale_y_continuous(labels = scales::comma) +
+  labs(x = "Elevation (ft)", y = "Thousand acres", title = "Acres burned by uphill crossing fires", subtitle = sprintf("%d fires, %d-ft bands", nrow(up), s$band_ft)) +
+  theme(panel.grid.major.x = element_blank())
+```
+
+```{r}
+#| label: elevation-table
+#| results: asis
+zone <- c("Below 3,000 ft", "3,000 to 4,000 ft", "4,000 to 5,000 ft", "5,000 to 6,000 ft", "Above 6,000 ft")
+up_bands |> mutate(Elevation = cut(band_ft, c(-Inf, 3000, 4000, 5000, 6000, Inf), zone, right = FALSE)) |>
+  group_by(Elevation) |> summarise(i = sum(acres[side == "inside"]), o = sum(acres[side == "outside"]), .groups = "drop") |>
+  mutate(Share = pct((i + o) / sum(i + o)), i = round(i), o = round(o)) |>
+  rename(`Acres inside` = i, `Acres outside` = o, `Share of all acres` = Share) |>
+  show_tab(caption = "The same acres in broader bands. The 3,000 and 4,000 ft lines are the cutoffs of the official project boundary.")
+```
+
+## Where did they start?
+
+```{r}
+#| label: starts
+#| results: asis
+side_txt <- c(desert = "In the desert", `near the edge` = sprintf("Within %.0f mile of the edge", s$near_edge_km / 1.609), outside = "Outside the desert", unknown = "No usable location")
+up |> mutate(origin_side = factor(origin_side, names(side_txt))) |> group_by(origin_side, .drop = FALSE) |>
+  summarise(Arizona = sum(state == "AZ"), California = sum(state == "CA"), Acres = round(sum(acres)),
+            ft = if (all(is.na(origin_ft)) || origin_side[1] %in% "unknown") "–" else num(median(origin_ft, na.rm = TRUE)), .groups = "drop") |>
+  mutate(Start = side_txt[as.character(origin_side)], .before = 1) |> select(-origin_side) |> rename(`Median start elevation (ft)` = ft) |>
+  show_tab(caption = "Start locations of uphill crossing fires. State columns count fires.")
+src <- table(factor(known$origin_source, c("FPA FOD", "MTBS Event_ID")))
+note("Start locations come from the linked FPA FOD record (", src[[1]], " fires) or, where there is none, from the MTBS fire ID (", src[[2]], "). They are good to about a mile, so a fire that began close to the edge can't be placed on either side. ",
+     "FPA FOD begins in 1992, so earlier fires have no start location", if (!file.exists(need[["fpa_fod"]])) ", and FPA FOD is not on the machine that made this page" else "", ".")
+```
+
+## When did they start?
+
+```{r}
+#| label: season
+#| results: asis
+who <- bind_rows(cbind(d[d$group == "desert", ], set = "Desert fires"), cbind(up, set = "Uphill crossing fires"))
+who |> group_by(set, season, .drop = FALSE) |> summarise(n = n(), a = sum(acres), .groups = "drop_last") |>
+  mutate(cell = sprintf("%d (%s)", n, pct(n / sum(n))), acell = pct(a / sum(a))) |> ungroup() |>
+  transmute(Fires = set, Season = season, `Number (share)` = cell, `Share of acres` = acell) |>
+  show_tab(caption = paste0("Fires by season of ignition, seasons version ", load_seasons()$version, "."))
+```
+
+```{r}
+#| label: months
+#| fig-height: 4
+who |> mutate(month = factor(format(ig_date, "%m"), sprintf("%02d", 1:12), month.abb)) |> count(set, season, month) |>
+  group_by(set) |> mutate(share = 100 * n / sum(n)) |>
+  ggplot(aes(month, share, fill = season)) + geom_col(width = 0.75) + facet_wrap(~set, ncol = 1) +
+  scale_fill_manual(values = setNames(k$colour, k$name), name = NULL, drop = FALSE) + scale_x_discrete(drop = FALSE) +
+  labs(x = NULL, y = "% of fires", title = "Month of ignition") + theme(panel.grid.major.x = element_blank())
+```
+
+## The largest uphill fires
+
+```{r}
+#| label: largest
+#| results: asis
+up |> head(15) |> transmute(Fire = nice(fire_name), Started = format(ig_date), Acres = round(acres), `Inside` = pct(share_inside),
+  `Middle elevation, inside (ft)` = round(elev_inside_ft), `outside (ft)` = round(elev_outside_ft), `Started where` = side_txt[origin_side],
+  Cause = if ("fod_cause" %in% names(up)) coalesce(fod_cause, "–") else "–") |> show_tab(caption = "Cause is from FPA FOD, where a record is linked.")
+near <- d[d$group == "edge", ] |> head(3)
+note("Fires with less than ", pct(s$min_share), " inside aren't in this list. The largest are ", paste(sprintf("%s (%s, %s acres, %s inside)", nice(near$fire_name), format(near$ig_date, "%Y"), num(near$acres), pct(near$share_inside, 1)), collapse = ", "), ".")
+```
+
+## Cautions
+
+```{r}
+#| label: cautions
+#| results: asis
+#| echo: false
+moved <- d[d$date_source != "MTBS", ]
+note("- **The boundary is a generalized vegetation map.** Its line can be off by some distance on the ground, so shares for fires that only clip the edge are rough. It is also cut at ecoregion lines, so land just outside can still be desert.\n",
+     "- **Acres are the mapped footprint** and include unburned islands. The split between inside and outside applies each fire's mapped share to its MTBS acres.\n",
+     "- **Large fires only.** Fires under about 1,000 acres aren't mapped by MTBS, and the latest years are incomplete.\n",
+     "- **The start of a fire isn't its path.** A start in the desert and acres above it suggest an uphill run, but daily growth (FIRED, FIRMS) is needed to show it.\n",
+     "- **The MTBS fire ID is not always a start location.** For many fires before ", s$event_id_from, " it holds the middle of the burned area, so it is used only from then on.\n",
+     "- **Complexes** are several fires mapped as one. Their start is the location of the largest linked FPA FOD record.\n",
+     if (nrow(moved)) paste0("- **Dates:** ", nrow(moved), " fire", if (nrow(moved) > 1) "s", " got the FPA FOD discovery date because the MTBS date was more than ", s$date_gap_days, " days off (", paste(nice(moved$fire_name), collapse = ", "), ")."))
+```

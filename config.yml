@@ -106,6 +106,19 @@ default:
     days_before: 5
     days_after: 60
 
+  # Fires that cross the edge of the exploratory polygon (R/build_crossing_fires.R, analyses/02)
+  crossing_fires:
+    min_share: 0.05        # crossing = at least this share of the acres on each side of the edge
+    band_ft: 500           # elevation bands
+    min_rise_ft: 500       # "uphill" = the outside part's median elevation is at least this much higher
+    river_max_ft: 1000     # river bottoms: both sides lower than this ...
+    river_flat_ft: 100     # ... and this close in elevation
+    date_gap_days: 30      # use the FPA FOD discovery date when MTBS's date is farther off than this
+    near_edge_km: 1.6      # fire locations are good to about a mile: closer than this to the edge, no side is given
+    origin_max_km: 5       # a start location farther than this from the perimeter is not used
+    event_id_from: 2011    # MTBS Event_ID location used as the start from this year, when FPA FOD has none ...
+    event_id_min_km: 0.3   # ... and only if at least this far from the middle of the burned area
+
   # ICS-209-PLUS incident status reports, 1999-2020 (R/download_ics209.R), from figshare, no login.
   ics209:
     figshare_id: 19858927
