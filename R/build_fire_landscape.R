@@ -76,7 +76,11 @@ build_fire_landscape <- function(cfg = load_config()) {
   save(count(cl[inside, ], distance, elevation, slope, type, name = "acres") |> mutate(acres = acres * ac), "land_acres.csv")
 
   m <- sf::st_read(p[["mtbs"]], quiet = TRUE)
-  m <- sf::st_transform(m[m$incid_type %in% "Wildfire" & m$in_exploratory %in% TRUE, ], terra::crs(g))
+  # Test the perimeters themselves: in_exploratory is empty in tables built before the study area file was there
+  m <- sf::st_make_valid(sf::st_transform(m[m$incid_type %in% "Wildfire", ], 5070))
+  m <- m[lengths(sf::st_intersects(m, sf::st_union(study_area_sf("exploratory", cfg = cfg)))) > 0, ]
+  if (!nrow(m)) stop("No MTBS wildfires inside the study area: check ", p[["mtbs"]])
+  m <- sf::st_transform(m, terra::crs(g))
   k <- terra::cells(g[[1]], terra::vect(m)); k <- k[inside[k[, 2]], ]
   save(cbind(event_id = m$event_id[k[, 1]], year = m$year[k[, 1]], cl[k[, 2], ]) |>
          count(event_id, year, distance, elevation, slope, type, name = "acres") |> mutate(acres = acres * ac), "burned_acres.csv")
