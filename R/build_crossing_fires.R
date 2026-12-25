@@ -158,9 +158,3 @@ build_crossing_fires <- function(cfg = load_config(), write = TRUE) {
   message(nrow(d), " wildfires touch the study area: ", paste(names(table(d$group)), table(d$group), collapse = ", "))
   invisible(list(fires = d, bands = bands))
 }
-
-# Group from the share of a fire inside the desert polygon
-crossing_group <- function(share_inside, min_share) {
-  factor(ifelse(share_inside >= 1 - min_share, "desert", ifelse(share_inside >= min_share, "crossing", "edge")),
-         levels = c("desert", "crossing", "edge"))
-}

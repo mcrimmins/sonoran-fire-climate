@@ -20,7 +20,7 @@ catalog_exit_if_missing(ds)
 
 File layout: `mtbs_perimeter_data.zip` and `mtbs_fod_pts_data.zip` are the national bulk shapefiles as downloaded; `mtbs_perimeters_studybox.gpkg` and `mtbs_points_studybox.gpkg` are the fires that intersect the download box (whole polygons). `build_mtbs_fires()` writes the analysis table `mtbs_fires.gpkg` / `mtbs_fires.csv` (one row per fire: ignition date, acres, incident type, boundary flags, linked FPA FOD cause, discovery and containment dates) and `mtbs_fod_link.csv` to `datasets: mtbs_fires` (processed). Both come from `R/download_mtbs.R`.
 
-MTBS maps fires reported larger than 1,000 acres in the West, so it is the large-fire record, 1984 on. It complements FPA FOD (all sizes, 1992–2024) with burned-area perimeters and a longer record. Tables and plots below use fires that intersect the study-area polygon unless they say otherwise.
+MTBS maps fires reported larger than 1,000 acres in the West, so it is the large-fire record, 1984 on. It complements FPA FOD (all sizes, 1992–2024) with burned-area perimeters and a longer record. Tables and plots below use fires that intersect the study-area polygon unless they say otherwise. Many of these fires also burned outside it, so acres are split into inside and outside the boundary. [Fires that cross the desert's edge](../analyses/02_crossing_fires.qmd) looks at them in detail.
 
 ```{r}
 #| label: read
@@ -39,6 +39,9 @@ if (file.exists(proc)) {
   link <- attr(fires_all, "fod_link")
 }
 fires_all$ig_date <- as.Date(fires_all$ig_date)
+# Tables made before 2026-12-25 lack the acres inside each boundary
+if (!"acres_in_exploratory" %in% names(fires_all))
+  fires_all <- catalog_cache("mtbs_fires_inside", c(if (file.exists(proc)) proc else src, boundary_files(), here::here("config.yml")), add_mtbs_inside(fires_all))
 area <- study_area()
 fires <- fires_all[in_study_area(fires_all, area), ]
 wf <- fires[fires$incid_type %in% "Wildfire", ]
@@ -124,13 +127,29 @@ if ("fod_size_ac" %in% names(wf) && any(!is.na(wf$fod_size_ac))) {
 }
 ```
 
+## Fires at the study area's edge
+
+A fire is marked **crossing** when at least `r sprintf("%.0f%%", 100 * cfg$crossing_fires$min_share)` of its acres lie on each side of the study area boundary. The processed table carries this mark (`edge_group`) and the acres inside each boundary.
+
+```{r}
+#| label: edge
+grp <- c(desert = "Inside", crossing = "Crossing the edge", edge = "Almost all outside")
+wd <- sf::st_drop_geometry(wf) |> mutate(where = factor(grp[edge_group], grp))
+e <- wd |> group_by(where) |> summarise(wildfires = n(), whole = sum(acres), inside = sum(acres_in_exploratory), .groups = "drop")
+bind_rows(e, summarise(e, where = "All", across(-where, sum))) |>
+  transmute(`Where they burned` = where, Wildfires = wildfires, `Whole-fire acres` = round(whole), `Acres inside` = round(inside), `Acres outside` = round(whole - inside),
+            `Share inside` = sprintf("%.0f%%", 100 * inside / whole)) |>
+  kable_df(caption = "Wildfires that touch the study area")
+```
+
 ## By boundary
 
-Fires in the exploratory polygon (primary domain) and the official project boundary at both elevation cutoffs, from all fires in the download box (a fire counts if its perimeter touches the boundary; acres are whole-fire acres).
+Fires in the exploratory polygon (primary domain) and the official project boundary at both elevation cutoffs, from all fires in the download box (a fire counts if its perimeter touches the boundary; acres are given for the part inside and for the whole fire).
 
 ```{r}
 #| label: by-boundary
 inb <- in_boundaries(fires_all)
+inside_col <- c(Exploratory = "acres_in_exploratory", `Official <4000 ft` = "acres_in_official_4000", `Official <3000 ft` = "acres_in_official_3000")
 if (ncol(inb) == 0) {
   cat("No boundary files found on this machine.\n")
 } else {
@@ -141,7 +160,8 @@ if (ncol(inb) == 0) {
     w <- x[x$incid_type %in% "Wildfire", ]
     data.frame(boundary = b, fires = nrow(x), wildfires = nrow(w),
                wildfires_per_year = round(nrow(w) / n_years, 1),
-               wildfire_acres_per_year = round(sum(w$acres, na.rm = TRUE) / n_years),
+               acres_inside_per_year = round(sum(w[[inside_col[[b]]]], na.rm = TRUE) / n_years),
+               whole_fire_acres_per_year = round(sum(w$acres, na.rm = TRUE) / n_years),
                fires_over_10000_ac = sum(w$acres > 10000, na.rm = TRUE),
                pct_lightning_linked = if ("fod_cause" %in% names(w))
                  round(100 * mean(w$fod_cause[!is.na(w$fod_cause)] == "Natural")) else NA,
@@ -156,13 +176,13 @@ if (ncol(inb) == 0) {
 #| fig-height: 3.5
 if (ncol(inb) > 0) {
   bind_rows(lapply(names(inb), function(b) sf::st_drop_geometry(fires_all)[inb[[b]], ] |>
-                     filter(incid_type %in% "Wildfire") |> mutate(boundary = b))) |>
-    group_by(boundary, year) |> summarise(acres = sum(acres, na.rm = TRUE), .groups = "drop") |>
+                     filter(incid_type %in% "Wildfire") |> mutate(boundary = b, inside = .data[[inside_col[[b]]]]))) |>
+    group_by(boundary, year) |> summarise(acres = sum(inside, na.rm = TRUE), .groups = "drop") |>
     mutate(boundary = factor(boundary, levels = names(boundary_style$colour))) |>
     ggplot(aes(year, acres, colour = boundary)) + geom_line() + geom_point(size = 0.8) +
     scale_colour_manual(values = boundary_style$colour, name = NULL) +
     scale_y_continuous(labels = scales::comma) +
-    labs(x = NULL, y = "Acres", title = "Wildfire area burned (MTBS) by boundary") +
+    labs(x = NULL, y = "Acres", title = "Wildfire acres burned inside each boundary (MTBS)") +
     theme(legend.position = "bottom")
 }
 ```
@@ -178,11 +198,11 @@ ggplot(fy, aes(factor(year, levels = all_years), fill = type)) + geom_bar() +
   scale_x_discrete(drop = FALSE, breaks = as.character(all_years[all_years %% 5 == 0])) +
   scale_fill_manual(values = type_cols, name = NULL) +
   labs(x = NULL, y = "Fires", title = "MTBS fires by ignition year, study area")
-fy |> group_by(year, type) |> summarise(acres = sum(acres, na.rm = TRUE), .groups = "drop") |>
+fy |> group_by(year, type) |> summarise(acres = sum(acres_in_exploratory, na.rm = TRUE), .groups = "drop") |>
   ggplot(aes(year, acres, fill = type)) + geom_col() +
   scale_fill_manual(values = type_cols, name = NULL) +
   scale_y_continuous(labels = scales::comma) +
-  labs(x = NULL, y = "Acres", title = "MTBS area burned by ignition year, study area")
+  labs(x = NULL, y = "Acres", title = "MTBS acres burned inside the study area, by ignition year")
 ```
 
 ```{r}
@@ -200,11 +220,11 @@ fy |> mutate(size_class = factor(cut(acres, c(-Inf, 1000, 5000, 10000, 50000, In
 #| fig-height: 3.5
 sw <- sf::st_drop_geometry(wf) |> mutate(month = factor(month.abb[month], levels = month.abb),
                                          cause = if ("fod_cause" %in% names(wf)) coalesce(fod_cause, "No FOD link") else "No FOD link")
-ggplot(sw, aes(month, acres, fill = cause)) + geom_col() +
+ggplot(sw, aes(month, acres_in_exploratory, fill = cause)) + geom_col() +
   scale_fill_manual(values = c(Natural = "#E69F00", Human = "#0072B2", Mixed = "#CC79A7",
                                `Missing/undetermined` = "grey60", `No FOD link` = "grey80"), name = "FOD cause") +
   scale_x_discrete(drop = FALSE) + scale_y_continuous(labels = scales::comma) +
-  labs(x = NULL, y = "Acres", title = "Wildfire area burned by ignition month, study area")
+  labs(x = NULL, y = "Acres", title = "Wildfire acres burned inside the study area, by ignition month")
 ```
 
 ## Largest fires
@@ -213,12 +233,13 @@ ggplot(sw, aes(month, acres, fill = cause)) + geom_col() +
 #| label: largest
 top <- sf::st_drop_geometry(wf) |> arrange(desc(acres)) |> head(20)
 tab <- data.frame(Fire = tools::toTitleCase(tolower(top$fire_name)), Ignition = format(top$ig_date),
-                  Acres = round(top$acres), check.names = FALSE)
+                  Acres = round(top$acres), `Acres inside` = round(top$acres_in_exploratory),
+                  `Where it burned` = unname(grp[top$edge_group]), check.names = FALSE)
 if ("fod_cause" %in% names(top)) {
   tab$`FOD cause` <- top$fod_cause
   tab$`Days to containment (FOD)` <- top$fod_duration_days
 }
-kable_df(tab, caption = "20 largest wildfires in the study area (MTBS acres)")
+kable_df(tab, caption = "20 largest wildfires that touch the study area (MTBS acres)")
 ```
 
 ## Map
