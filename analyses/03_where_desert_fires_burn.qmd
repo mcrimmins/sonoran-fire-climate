@@ -1,0 +1,171 @@
+---
+title: "03. Where in the desert fires burn"
+date: today
+execute:
+  freeze: false   # re-run on every render, so new data show up
+---
+
+## Question
+
+Do most Sonoran Desert fires burn near the uplands, where desert meets grassland and chaparral, rather than in the flat, less productive open desert? Or does the open desert have many fires that stay small?
+
+**Decision it informs:** whether the main desert analysis should treat the desert as one place or split it.
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_fire_landscape.R"))
+knitr::opts_chunk$set(fig.width = 9, dpi = 110)
+s <- cfg$fire_landscape
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+show_tab <- function(x, ...) { print(knitr::kable(x, row.names = FALSE, format.args = list(big.mark = ","), ...)); cat("\n\n") }
+pct <- function(x, d = 0) sprintf(paste0("%.", d, "f%%"), 100 * x)
+num <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
+need <- landscape_inputs(cfg); core <- need[c("mtbs", "elevation", "study_area")]
+ready <- all(file.exists(core))
+```
+
+```{r}
+#| label: not-ready
+#| results: asis
+#| echo: false
+if (!ready) {
+  note("::: {.callout-warning}\n## Not run yet on this machine\n\nMissing: ", paste(names(core)[!file.exists(core)], collapse = ", "), ". See the header of `R/build_fire_landscape.R`.\n:::")
+  knitr::knit_exit()
+}
+```
+
+```{r}
+#| label: data
+#| include: false
+have_fod <- file.exists(need[["fpa_fod"]])
+out <- landscape_file(c("landscape_240m.tif", "land_acres.csv", "burned_acres.csv", if (have_fod) "starts.csv"), cfg)
+from <- c(need[file.exists(need)], here::here(c("config.yml", "R/build_fire_landscape.R")))
+if (!all(file.exists(out)) || min(file.mtime(out[-1])) < max(file.mtime(from))) build_fire_landscape(cfg)
+land <- read.csv(out[2]); burned <- read.csv(out[3]); starts <- if (have_fod) read.csv(out[4]) else NULL
+lev <- list(distance = band_labels(as.numeric(unlist(s$distance_mi))), elevation = band_labels(as.numeric(unlist(s$elevation_ft))),
+            slope = band_labels(as.numeric(unlist(s$slope_deg))), type = c("Arizona Upland", "Lower Colorado River"))
+what <- c(distance = "Miles from the uplands", elevation = "Elevation (ft)", slope = "Slope (degrees)", type = "Desert type")
+yrs <- min(burned$year):max(burned$year)
+by_class <- function(x, k) { a <- tapply(x$acres, factor(x[[k]], lev[[k]]), sum); a[is.na(a)] <- 0; a }
+# Resample whole years, because a few years hold much of the burning
+set.seed(1)
+by_year <- function(k) { m <- xtabs(acres ~ factor(year, yrs) + factor(get(k), lev[[k]]), burned); matrix(m, nrow(m), dimnames = list(yrs, lev[[k]])) }
+boot <- function(k) { m <- by_year(k); replicate(s$bootstrap, colSums(m[sample(nrow(m), replace = TRUE), ])) }
+burn_table <- function(k) {
+  a <- by_class(land, k); b <- by_class(burned, k); q <- apply(apply(boot(k), 2, function(v) v / sum(v)), 1, quantile, c(.05, .95))
+  n <- tapply(burned$event_id, factor(burned[[k]], lev[[k]]), function(v) length(unique(v)))
+  data.frame(class = factor(lev[[k]], lev[[k]]), land = a / sum(a), burn = b / sum(b), lo = q[1, ], hi = q[2, ], rate = b / a / length(yrs), fires = as.integer(n))
+}
+B <- lapply(setNames(names(lev), names(lev)), burn_table)
+top_year <- function(k, i) { v <- by_year(k)[, i]; list(year = names(which.max(v)), share = max(v) / sum(v)) }
+far <- length(lev$distance)
+```
+
+## Summary
+
+```{r}
+#| label: summary
+#| results: asis
+#| echo: false
+D <- B$distance; Ty <- B$type; f1 <- top_year("distance", far); n1 <- top_year("distance", 1)
+note("- **Large fires favor the land near the uplands.** The ", pct(D$land[1]), " of the desert within ", s$distance_mi[[2]], " miles of the uplands holds ", pct(D$burn[1]), " of the desert acres burned in large fires, ", yrs[1], "–", max(yrs),
+     " (90% range ", pct(D$lo[1]), " to ", pct(D$hi[1]), ").\n",
+     "- **But not all of it.** Land ", s$distance_mi[[far]], " miles or more away holds ", pct(D$burn[far]), " of the acres on ", pct(D$land[far]), " of the desert. ", if (f1$share > 0.5) paste0("Fires that began in ", f1$year, " alone account for ", pct(f1$share), " of those acres.") else "", "\n",
+     "- **Desert type tells the same story:** Arizona Upland burns at ", num(Ty$rate[1] / Ty$rate[2], 1), " times the yearly rate of the drier Lower Colorado River desert.\n")
+if (have_fod) {
+  z <- starts |> group_by(near = distance == lev$distance[1], open = distance == lev$distance[far]) |> summarise(n = n(), big = mean(acres >= 1000), small = mean(acres < 10), .groups = "drop")
+  a <- by_class(land, "distance") / 640 / 1000; ny <- diff(range(starts$year)) + 1
+  nr <- z[z$near, ]; op <- z[z$open, ]
+  note("- **Small and large fires together (FPA FOD, ", min(starts$year), "–", max(starts$year), "):** near the uplands, ", num(nr$n / a[1] / ny, 1), " fires a year start per 1,000 square miles, and ", pct(nr$big, 1), " of them reach 1,000 acres. In the open desert it is ",
+       num(op$n / a[far] / ny, 1), " fires, and ", pct(op$big, 1), " reach 1,000 acres. Fires under 10 acres make up ", pct(nr$small), " and ", pct(op$small), ".")
+} else note("- **Small fires:** not shown, because FPA FOD is not on the machine that made this page. MTBS maps only fires of about 1,000 acres or more.")
+```
+
+"Uplands" here means land outside the study area at or above `r num(s$upland_ft)` ft, including mountains surrounded by desert. "Open desert" is land `r s$distance_mi[[far]]` miles or more from it.
+
+## Large fires: where the acres burned
+
+Only the part of each fire inside the desert boundary is counted.
+
+```{r}
+#| label: burned
+#| fig-height: 5.5
+P <- bind_rows(lapply(names(B), function(k) cbind(B[[k]], set = factor(what[[k]], what))))
+long <- bind_rows(transmute(P, class, set, value = land, lo = NA, hi = NA, of = "Share of the desert"), transmute(P, class, set, value = burn, lo, hi, of = "Share of acres burned"))
+ggplot(long, aes(100 * value, class, fill = factor(of, c("Share of acres burned", "Share of the desert")))) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.72) +
+  geom_linerange(aes(xmin = 100 * lo, xmax = 100 * hi), position = position_dodge(width = 0.8), colour = "grey25", linewidth = 0.4, na.rm = TRUE) +
+  facet_wrap(~set, scales = "free_y", ncol = 2) + scale_y_discrete(limits = rev) +
+  scale_fill_manual(values = c(`Share of the desert` = "grey75", `Share of acres burned` = "#eb6834"), name = NULL, guide = guide_legend(reverse = TRUE)) +
+  labs(x = "%", y = NULL, title = "Where large fires burn, against how much land there is", caption = "Lines: 90% range from resampling the years.") +
+  theme(panel.grid.major.y = element_blank())
+```
+
+```{r}
+#| label: burned-table
+#| results: asis
+bind_rows(lapply(names(B), function(k) { b <- B[[k]]; y <- lapply(seq_along(b$class), function(i) top_year(k, i))
+  data.frame(Split = what[[k]], Class = as.character(b$class), `Share of desert` = pct(b$land), `Share of burned acres` = sprintf("%s (%s–%s)", pct(b$burn), pct(b$lo), pct(b$hi)),
+             `Burned per year` = pct(b$rate, 2), `Fires` = b$fires, `Year with most acres` = vapply(y, function(v) sprintf("%s (%s)", v$year, pct(v$share)), ""), check.names = FALSE) })) |>
+  show_tab(caption = "Large wildfires (MTBS), acres inside the desert. Fires counts every fire that burned there, so one fire can count in several rows. The last column gives that year's share of the row's acres.")
+```
+
+These splits overlap: land near the uplands is also higher, steeper and mostly Arizona Upland. The table can't say which of them matters most.
+
+## Small and large fires: more, or just smaller?
+
+```{r}
+#| label: starts
+#| results: asis
+if (!have_fod) note("FPA FOD is not on the machine that made this page, so this part is empty.") else {
+  sb <- as.numeric(unlist(s$size_ac)); ny <- diff(range(starts$year)) + 1
+  tab <- function(x, k) { g <- factor(x[[k]], lev[[k]]); a <- by_class(land, k) / 640 / 1000; n <- as.integer(table(g))
+    data.frame(Split = what[[k]], Class = lev[[k]], Fires = n, `Share of fires` = pct(n / sum(n)), `Per year per 1,000 sq mi` = num(n / a / ny, 1),
+               `Median acres` = num(tapply(x$acres, g, median), 1), `Reach 100 acres` = pct(tapply(x$acres >= 100, g, mean), 1), `Reach 1,000 acres` = pct(tapply(x$acres >= 1000, g, mean), 1), check.names = FALSE) }
+  bind_rows(tab(starts, "distance"), tab(starts, "type")) |> show_tab(caption = sprintf("All fires that started inside the desert, FPA FOD %d–%d. The rate per 1,000 square miles allows for how much land each class has.", min(starts$year), max(starts$year)))
+  l <- starts[starts$cause == "Lightning", ]
+  if (nrow(l) >= 50) tab(l, "distance") |> show_tab(caption = "Lightning fires only. Where people start fires depends on roads and towns, so this is the fairer test of the land itself.")
+}
+```
+
+```{r}
+#| label: starts-figure
+#| fig-height: 3.8
+if (have_fod) {
+  labs_size <- paste(band_labels(as.numeric(unlist(s$size_ac))), "acres")
+  a <- by_class(land, "distance") / 640 / 1000; ny <- diff(range(starts$year)) + 1
+  starts |> mutate(size = factor(paste(band(acres, s$size_ac), "acres"), labs_size), distance = factor(distance, lev$distance)) |> filter(!is.na(acres)) |>
+    count(size, distance, .drop = FALSE) |> mutate(rate = n / a[as.character(distance)] / ny) |>
+    ggplot(aes(distance, rate)) + geom_col(fill = "#2a78d6", width = 0.7) + facet_wrap(~size, nrow = 1, scales = "free_y") +
+    labs(x = "Miles from the uplands", y = "Fires a year per 1,000 sq mi", title = "Fire starts by size and distance from the uplands", subtitle = "Each panel has its own scale.") +
+    theme(panel.grid.major.x = element_blank(), axis.text.x = element_text(angle = 30, hjust = 1))
+}
+```
+
+## Map
+
+```{r}
+#| label: map
+#| fig-height: 5.5
+g <- terra::rast(out[1])[["distance_mi"]] |> terra::aggregate(6, "mean", na.rm = TRUE) |> terra::project("EPSG:4326")
+m <- as.data.frame(g, xy = TRUE, na.rm = TRUE); m$band <- factor(band(m$distance_mi, s$distance_mi), lev$distance)
+p <- sf::st_read(need[["mtbs"]], quiet = TRUE); p <- sf::st_transform(p[p$event_id %in% burned$event_id, "event_id"], 5070)
+p <- suppressWarnings(sf::st_intersection(sf::st_make_valid(p), catalog_boundaries()$Exploratory)) |> sf::st_transform(4326)
+ggplot() + geom_raster(data = m, aes(x, y, fill = band)) +
+  scale_fill_manual(values = setNames(c("#8a5a2b", "#c29a66", "#e3cda6", "#f5ecd9"), lev$distance), name = "Miles from the uplands") +
+  geom_sf(data = p, fill = "#eb6834", colour = "#a83c10", linewidth = 0.15) +
+  (if (!is.null(state_lines())) geom_sf(data = state_lines(), fill = NA, colour = "grey40", linewidth = 0.3)) +
+  coord_sf(xlim = c(-117.2, -109.2), ylim = c(31.2, 35.7), expand = FALSE) +
+  labs(x = NULL, y = NULL, title = "Large fires inside the desert boundary", subtitle = sprintf("Orange: burned by MTBS wildfires, %d–%d", yrs[1], max(yrs)))
+```
+
+## Cautions
+
+- **Near the uplands is not the same as productive.** Elevation, slope and desert type stand in for plant growth here. Rainfall or RAP production would test it directly.
+- **Fire locations in FPA FOD are good to about a mile**, so fires near a class limit can be in the wrong class. The bands are several miles wide for that reason.
+- **People start many fires near roads and towns.** Counts of small fires partly map people, which is why lightning fires are shown separately.
+- **FPA FOD sizes are for the whole fire,** including any part that burned outside the desert. MTBS acres on this page are only the part inside.
+- **Reporting changes over time** in FPA FOD, so read the counts as a comparison between places, not a trend.

@@ -100,6 +100,13 @@ study_area_sf <- function(boundary = NULL, cutoff = NULL, fallback = TRUE, cfg =
   a
 }
 
+# Where a fire lies, from the share of its acres inside the study area: desert (almost all inside), crossing (at
+# least min_share on both sides) or edge (almost all outside). min_share: config.yml crossing_fires.
+crossing_group <- function(share_inside, min_share = load_config()$crossing_fires$min_share) {
+  factor(ifelse(share_inside >= 1 - min_share, "desert", ifelse(share_inside >= min_share, "crossing", "edge")),
+         levels = c("desert", "crossing", "edge"))
+}
+
 # Write a README next to downloaded data recording where it came from.
 write_data_readme <- function(dir, dataset, source_url, version, notes = "", call = "") {
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)

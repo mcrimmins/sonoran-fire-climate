@@ -18,6 +18,9 @@
 #   month, acres (MTBS burned area boundary acres), map_prog, asmnt_type, irwin_id,
 #   lon, lat (MTBS point), in_exploratory, in_official_4000, in_official_3000 (polygon
 #   intersects the boundary; NA when that boundary file is not on the machine),
+#   acres_in_exploratory, acres_in_official_4000, acres_in_official_3000 (the part of acres inside each
+#   boundary), edge_group (desert, crossing or edge: crossing_group() in R/setup.R; NA for fires that don't touch
+#   the exploratory polygon),
 #   and from FPA FOD (NA when no FOD record names this fire):
 #   n_fod, fod_ids, fod_cause (Human, Natural, Mixed, Missing/undetermined),
 #   fod_discovery_date (earliest), fod_cont_date (latest containment date),
@@ -157,6 +160,26 @@ fod_cause_class <- function(x) {
   if (length(u) == 0) "Missing/undetermined" else if (length(u) == 1) u else "Mixed"
 }
 
+# Add the acres inside each boundary and edge_group. The mapped share inside is applied to the MTBS acres.
+add_mtbs_inside <- function(fires, cfg = load_config()) {
+  fp <- sf::st_make_valid(sf::st_transform(sf::st_geometry(fires), 5070))
+  m2 <- function(g) as.numeric(sf::st_area(g))
+  share <- function(boundary, cutoff = NULL) {
+    a <- tryCatch(study_area_sf(boundary, cutoff, fallback = FALSE, cfg = cfg), error = function(e) NULL)
+    if (is.null(a)) return(rep(NA_real_, length(fp)))
+    a <- sf::st_union(a)
+    out <- numeric(length(fp))
+    for (i in which(lengths(sf::st_intersects(fp, a)) > 0)) out[i] <- min(1, sum(m2(sf::st_intersection(fp[i], a))) / m2(fp[i]))
+    out
+  }
+  s <- share("exploratory")
+  fires$acres_in_exploratory <- fires$acres * s
+  fires$acres_in_official_4000 <- fires$acres * share("official", 4000)
+  fires$acres_in_official_3000 <- fires$acres * share("official", 3000)
+  fires$edge_group <- ifelse(s > 0, as.character(crossing_group(s)), NA)
+  fires
+}
+
 # write = FALSE returns the table without writing it (used by the catalog page when the
 # processed files are not there yet).
 build_mtbs_fires <- function(fod_file = data_path("fpa_fod", "fpa_fod_studybox.gpkg"), write = TRUE) {
@@ -203,6 +226,7 @@ build_mtbs_fires <- function(fod_file = data_path("fpa_fod", "fpa_fod_studybox.g
   fires$in_exploratory <- flag("exploratory")
   fires$in_official_4000 <- flag("official", 4000)
   fires$in_official_3000 <- flag("official", 3000)
+  fires <- add_mtbs_inside(fires, cfg)
 
   # FPA FOD link via MTBS_ID
   link <- NULL
