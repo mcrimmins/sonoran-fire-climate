@@ -322,6 +322,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">01. Defining seasons and the fire year from data</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/02_crossing_fires.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">02. Fires that cross the desert’s edge</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/03_where_desert_fires_burn.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">03. Where in the desert fires burn</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1065,6 +1077,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Compare with the FPA FOD discovery date where the two are linked.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://www.mtbs.gov/faqs">link</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">start location</td>
+<td style="text-align: left;">The location inside the Event_ID is often the middle of the burned area, not the start, for fires before 2011. From 2011 on it mostly matches the FPA FOD location.</td>
+<td style="text-align: left;">Handled: analyses/02 takes starts from FPA FOD, and from the Event_ID only from 2011 on.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/build_crossing_fires.R; compared with the FPA FOD locations quoted in ICS-209-PLUS (1999-2020)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">edge fires</td>
+<td style="text-align: left;">Fires are kept whole. Of the acres of all wildfires touching the exploratory study area, only about 30% burned inside it.</td>
+<td style="text-align: left;">Handled: the fire table gives the acres inside each boundary (acres_in_…) and marks fires that cross the edge (edge_group). Use those for desert acres.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">analyses/02_crossing_fires.qmd</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">latest year</td>

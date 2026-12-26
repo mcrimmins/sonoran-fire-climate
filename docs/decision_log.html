@@ -322,6 +322,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">01. Defining seasons and the fire year from data</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/02_crossing_fires.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">02. Fires that cross the desert’s edge</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/03_where_desert_fires_burn.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">03. Where in the desert fires burn</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -654,6 +666,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Seasons in whole months, version draft-2 (active): dry foresummer April-June, monsoon July-September, cool season October-March; fire year stays at Oct 1; draft-1 kept for comparison</td>
 <td>Mike (whole months); Oct 1 fire year proposed, pending Mike</td>
 <td>Simple to use and explain; the cool season, fire year and water year start together; the best three-way split of the full PRISM record starts Apr 11, Jun 30 and Oct 13</td>
+</tr>
+<tr class="odd">
+<td>2026-12-23</td>
+<td>Look at fires that cross the study area’s edge on their own page (analyses/02), leaning toward a separate analysis from the main desert one</td>
+<td>Mike</td>
+<td>They burn up a complex elevation gradient through mixed fuels</td>
+</tr>
+<tr class="even">
+<td>2026-12-23</td>
+<td>In analyses/02 a fire crosses the edge when at least 5% of its acres lie on each side, and goes uphill when its outside part is at least 500 ft higher (medians); settings in config.yml <code>crossing_fires</code></td>
+<td>Proposed, pending Mike</td>
+<td>The edge also ends at river bottoms and level ground, so “outside” is not always “above”</td>
+</tr>
+<tr class="odd">
+<td>2026-12-25</td>
+<td>The MTBS page gives acres inside each boundary beside whole-fire acres, and marks fires that share acres across the study area’s edge (<code>edge_group</code>, <code>acres_in_...</code>)</td>
+<td>Mike</td>
+<td>Only 30% of the acres of fires touching the study area burned inside it</td>
+</tr>
+<tr class="even">
+<td>2026-12-25</td>
+<td>In analyses/03, “uplands” are land outside the study area at or above 3,000 ft, and distance to them is split at 3, 10 and 25 miles; settings in config.yml <code>fire_landscape</code></td>
+<td>Proposed, pending Mike</td>
+<td>A simple way to compare the desert’s edge with the open desert</td>
 </tr>
 </tbody>
 </table>
@@ -1239,7 +1275,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Seasons defined from PRISM daily rain, dew point, maximum temperature and VPD, then checked against MODIS greenness, gridMET ERC and fires; definitions, year-to-year rules and the fire year kept as named versions in <span class="in">`seasons.yml`</span>, which every analysis reads <span class="pp">|</span> Mike asked for a flexible setup; data roles and layout proposed, pending Mike <span class="pp">|</span> Seasons aren't tuned to the fire record; definitions can change as data arrive, and results can be repeated under an earlier version <span class="pp">|</span></span>
 <span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Season version draft-1: dry foresummer from Apr 6, monsoon from Jul 1, fall from Sep 21, cool season from Nov 5; fire year from Oct 1 <span class="pp">|</span> Proposed, pending the full PRISM run and Mike <span class="pp">|</span> Rounded breaks of the best four-way split of daily records at Phoenix, Tucson and Blythe, 1981-2025 <span class="pp">|</span></span>
 <span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> No separate fall season: draft-1's short fall (Sep 21 to Nov 4) is lumped into another season <span class="pp">|</span> Mike <span class="pp">|</span> Too short to stand on its own; 8% of fires and 3% of acres <span class="pp">|</span></span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Seasons in whole months, version draft-2 (active): dry foresummer April-June, monsoon July-September, cool season October-March; fire year stays at Oct 1; draft-1 kept for comparison <span class="pp">|</span> Mike (whole months); Oct 1 fire year proposed, pending Mike <span class="pp">|</span> Simple to use and explain; the cool season, fire year and water year start together; the best three-way split of the full PRISM record starts Apr 11, Jun 30 and Oct 13 <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-22 <span class="pp">|</span> Seasons in whole months, version draft-2 (active): dry foresummer April-June, monsoon July-September, cool season October-March; fire year stays at Oct 1; draft-1 kept for comparison <span class="pp">|</span> Mike (whole months); Oct 1 fire year proposed, pending Mike <span class="pp">|</span> Simple to use and explain; the cool season, fire year and water year start together; the best three-way split of the full PRISM record starts Apr 11, Jun 30 and Oct 13 <span class="pp">|</span></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-23 <span class="pp">|</span> Look at fires that cross the study area's edge on their own page (analyses/02), leaning toward a separate analysis from the main desert one <span class="pp">|</span> Mike <span class="pp">|</span> They burn up a complex elevation gradient through mixed fuels <span class="pp">|</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-23 <span class="pp">|</span> In analyses/02 a fire crosses the edge when at least 5% of its acres lie on each side, and goes uphill when its outside part is at least 500 ft higher (medians); settings in config.yml <span class="in">`crossing_fires`</span> <span class="pp">|</span> Proposed, pending Mike <span class="pp">|</span> The edge also ends at river bottoms and level ground, so "outside" is not always "above" <span class="pp">|</span></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-25 <span class="pp">|</span> The MTBS page gives acres inside each boundary beside whole-fire acres, and marks fires that share acres across the study area's edge (<span class="in">`edge_group`</span>, <span class="in">`acres_in_...`</span>) <span class="pp">|</span> Mike <span class="pp">|</span> Only 30% of the acres of fires touching the study area burned inside it <span class="pp">|</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-25 <span class="pp">|</span> In analyses/03, "uplands" are land outside the study area at or above 3,000 ft, and distance to them is split at 3, 10 and 25 miles; settings in config.yml <span class="in">`fire_landscape`</span> <span class="pp">|</span> Proposed, pending Mike <span class="pp">|</span> A simple way to compare the desert's edge with the open desert <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
