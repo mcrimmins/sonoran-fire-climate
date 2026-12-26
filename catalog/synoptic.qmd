@@ -1,0 +1,71 @@
+---
+title: "Synoptic station weather (non-RAWS networks)"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+ds <- catalog_dataset("synoptic", pattern = "^synoptic_.+_[0-9]{4}\\.csv\\.gz$")
+```
+
+::: {.callout-important}
+## No data shown here
+
+[Synoptic's terms](https://synopticdata.com/tcs) limit use of these data to internal purposes unless Synoptic agrees in writing, and this site is public. This page therefore describes the dataset but shows no station maps, values or completeness results. Those stay on the project server.
+:::
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+Weather stations outside the RAWS network, to fill gaps in the low desert. RAWS come from FEMS and have [their own page](raws.qmd).
+
+## What was requested
+
+```{r}
+#| label: request
+#| echo: false
+s <- cfg$synoptic
+data.frame(
+  Setting = c("Networks", "Stations", "Variables", "Years"),
+  Value = c(paste(names(s$networks), collapse = ", "),
+            sprintf("Measure wind, within %s km of the exploratory study area, at or below %s ft",
+                    s$buffer_km, format(s$max_elevation_ft, big.mark = ",")),
+            paste(gsub("_", " ", unlist(s$vars)), collapse = ", "),
+            sprintf("Each station's full record, from %s at the earliest", s$start_year))) |>
+  knitr::kable()
+```
+
+One file per station and UTC year: `obs/<station>/synoptic_<station>_<year>.csv.gz`. Values are metric (°C, %, m/s, W/m², mm) and times are UTC. A year without data is a file with only a header. Read them with `read_synoptic()` in `R/download_synoptic.R`.
+
+## Completeness
+
+Networks report at different intervals, and the intervals change over the years, so numbers of rows can't be compared. `R/check_synoptic.R` instead counts the hours with at least one report, for wind, temperature and humidity, by station and year:
+
+```sh
+Rscript R/check_synoptic.R
+```
+
+It writes these files to `<processed>/synoptic_check/` on the project server:
+
+| File | Contents |
+|---|---|
+| `station_years.csv` | One row per station and year: % of hours with each variable, longest gap, reporting interval, and a flag for thin years |
+| `stations.csv` | One row per station: years on record, thin and empty years, nearly full years |
+| `completeness.pdf` | One heatmap of stations by year for each network |
+
+Use `station_years.csv` to leave out thin years before computing normals.
+
+*Data aggregated by [Synoptic](https://synopticdata.com).*
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
