@@ -72,21 +72,71 @@ bilinear_apply <- function(m, wt, cells) {
   out
 }
 
-# Cut the daily files into blocks of cells: scratch/<var>_<block>.bin, 4-byte numbers, one day after another.
-# Returns the grid, the cells with rain data, the blocks and each variable's dates.
-drought_blocks <- function(src, scratch, block_cells) {
-  dir.create(scratch, recursive = TRUE, showWarnings = FALSE)
+# ---- Temporary files --------------------------------------------------------------------------
+
+scratch_file <- function(scratch, name, b) file.path(scratch, sprintf("%s_%d.bin", name, b))
+
+# R only warns when a write fails, for example on a full disk, and carries on. Stop at once instead.
+scratch_failed <- function(scratch) {
+  free <- free_gb(scratch)
+  stop("could not write the temporary files in ", scratch, if (!is.na(free)) sprintf(" (%.1f GB free there now)", free),
+       ". If the disk is full, make room or set drought: scratch_dir in config_local.yml to a folder on a larger disk", call. = FALSE)
+}
+write_scratch <- function(x, con, size, scratch) withCallingHandlers(writeBin(x, con, size = size), warning = function(w) scratch_failed(scratch))
+check_scratch <- function(scratch, name, b, bytes) if (!isTRUE(file.size(scratch_file(scratch, name, b)) == bytes)) scratch_failed(scratch)
+
+# Free space (GB) on the disk that holds `dir`; NA where df isn't available (Windows)
+free_gb <- function(dir) {
+  x <- tryCatch(suppressWarnings(system2("df", c("-Pk", shQuote(dir)), stdout = TRUE, stderr = FALSE)), error = function(e) character())
+  if (length(x) < 2) return(NA_real_)
+  as.numeric(strsplit(x[length(x)], " +")[[1]][4]) / 1024^2
+}
+same_disk <- function(a, b) {
+  disk <- function(d) tail(suppressWarnings(system2("df", c("-Pk", shQuote(d)), stdout = TRUE, stderr = FALSE)), 1)
+  identical(sub(".*% +", "", disk(a)), sub(".*% +", "", disk(b)))
+}
+
+# Space (GB) for n_cells cells: temporary files, and at most this much for the finished files (they are compressed)
+drought_space <- function(src, s, n_cells) {
+  days <- vapply(src, function(d) 365.25 * nrow(d), 0)
+  idx <- sum(ifelse(s$indices == "eddi", days[["pet"]], days[["ppt"]])) * length(s$windows) * 2
+  c(scratch = n_cells * (sum(days) * 4 + idx), output = n_cells * idx) / 1024^3
+}
+
+# Stop before starting when the disk is too small. Returns what the check found, as text.
+check_space <- function(need_gb, dir, what) {
+  free <- free_gb(dir)
+  txt <- sprintf("%s: up to %.1f GB in %s, %s", what, need_gb, dir, if (is.na(free)) "free space unknown" else sprintf(if (free < 10) "%.1f GB free" else "%.0f GB free", free))
+  if (!is.na(free) && free < need_gb) stop("Not enough disk space. ", txt, ". Make room, or set drought: scratch_dir in config_local.yml to a folder on a larger disk", call. = FALSE)
+  txt
+}
+
+# Where the temporary files go. Not R's own temporary folder: that is often small, or in memory.
+drought_scratch <- function(s, name = "scratch") {
+  top <- s$scratch_dir %||% data_path("drought")
+  dir.create(top, recursive = TRUE, showWarnings = FALSE)
+  file.path(top, name)
+}
+
+# The PRISM grid, its cells with rain data, and those cells in blocks
+drought_cells <- function(src, block_cells) {
   grid <- terra::rast(terra::rast(src$ppt$file[1]), nlyrs = 1)
+  cells <- which(rowSums(!is.na(read_daily_matrix(src$ppt$file[1]))) > 0)
+  list(grid = grid, cells = cells, blocks = split(cells, (seq_along(cells) - 1) %/% block_cells + 1))
+}
+
+# Cut the daily files into blocks of cells: scratch/<var>_<block>.bin, 4-byte numbers, one day after another.
+# k is from drought_cells(); `only` = the block numbers to write (the test needs just one). Returns k with each variable's
+# dates, and the seconds spent on the blocks themselves (the rest of the time is reading, the same for any number of blocks).
+drought_blocks <- function(k, src, scratch, only = seq_along(k$blocks)) {
+  dir.create(scratch, recursive = TRUE, showWarnings = FALSE)
+  out <- k; grid <- k$grid; blocks <- k$blocks; out$block_seconds <- 0
   same_grid <- function(r) isTRUE(all.equal(as.vector(terra::ext(r)), as.vector(terra::ext(grid)), tolerance = 1e-7)) &&
     all(dim(r)[1:2] == dim(grid)[1:2])
-  first <- read_daily_matrix(src$ppt$file[1])
-  cells <- which(rowSums(!is.na(first)) > 0)
-  blocks <- split(cells, (seq_along(cells) - 1) %/% block_cells + 1)
-  out <- list(grid = grid, cells = cells, blocks = blocks)
   gm <- terra::rast(src$pet$file[1]); gm_ext <- as.vector(terra::ext(gm))
   wt <- bilinear_weights(gm, grid)
   for (var in c("ppt", "pet")) {
-    con <- lapply(seq_along(blocks), function(b) file(file.path(scratch, sprintf("%s_%d.bin", var, b)), "wb"))
+    con <- lapply(only, function(b) file(scratch_file(scratch, var, b), "wb"))
     dates <- list()
     tryCatch(for (i in seq_len(nrow(src[[var]]))) {
       r <- terra::rast(src[[var]]$file[i]); y <- src[[var]]$year[i]
@@ -96,20 +146,27 @@ drought_blocks <- function(src, scratch, block_cells) {
       m <- read_daily_matrix(src[[var]]$file[i], r)
       # every day of the year up to the file's last one; days left out of the file are missing values
       all_days <- seq(as.Date(sprintf("%d-01-01", y)), if (i < nrow(src[[var]])) as.Date(sprintf("%d-12-31", y)) else max(d), by = "day")
-      if (length(d) < length(all_days)) drought_log(var, " ", y, ": ", length(all_days) - length(d), " day(s) missing from the file")
+      gap <- format(all_days[!all_days %in% d])
+      if (length(gap)) drought_log(var, " ", y, ": ", length(gap), " day(s) missing from the file: ",
+                                   paste(utils::head(gap, 5), collapse = ", "), if (length(gap) > 5) ", ...")
       m <- m[, match(all_days, d), drop = FALSE]
-      for (b in seq_along(blocks))
-        writeBin(as.numeric(if (var == "ppt") m[blocks[[b]], ] else bilinear_apply(m, wt, blocks[[b]])), con[[b]], size = 4)
+      t0 <- proc.time()[["elapsed"]]
+      for (j in seq_along(only)) {
+        cells <- blocks[[only[j]]]
+        write_scratch(as.numeric(if (var == "ppt") m[cells, ] else bilinear_apply(m, wt, cells)), con[[j]], 4, scratch)
+      }
+      out$block_seconds <- out$block_seconds + proc.time()[["elapsed"]] - t0
       dates[[i]] <- all_days
-    }, finally = lapply(con, close))
+    }, finally = suppressWarnings(lapply(con, close)))
     out[[var]] <- do.call(c, dates)
+    for (b in only) check_scratch(scratch, var, b, length(blocks[[b]]) * length(out[[var]]) * 4)
     drought_log(var, " read, ", format(min(out[[var]])), " to ", format(max(out[[var]])))
   }
   out
 }
 
 read_block <- function(scratch, var, b, n_cells, n_days) {
-  v <- readBin(file.path(scratch, sprintf("%s_%d.bin", var, b)), "numeric", n_cells * n_days, size = 4)
+  v <- readBin(scratch_file(scratch, var, b), "numeric", n_cells * n_days, size = 4)
   if (length(v) != n_cells * n_days) stop("scratch file for ", var, " block ", b, " is incomplete")
   v[is.nan(v)] <- NA
   matrix(v, n_cells)
@@ -133,7 +190,9 @@ drought_block <- function(b, k, s, scratch) {
     for (w in s$windows) {
       z <- round(1000 * drought_index(ix, x, days[[ix]], w, s$baseline_years, s$pool_days))
       z[is.na(z)] <- missing_int
-      writeBin(as.integer(z), file.path(scratch, sprintf("%s_%d.bin", drought_name(ix, w), b)), size = 2)
+      name <- drought_name(ix, w); con <- file(scratch_file(scratch, name, b), "wb")
+      tryCatch(write_scratch(as.integer(z), con, 2, scratch), finally = suppressWarnings(close(con)))
+      check_scratch(scratch, name, b, length(z) * 2)
       rm(z)
     }
   }
@@ -149,7 +208,7 @@ collect_year <- function(name, k, dates, year, scratch) {
   m <- matrix(NA_real_, terra::ncell(k$grid), length(j))
   for (b in seq_along(k$blocks)) {
     n <- length(k$blocks[[b]])
-    con <- file(file.path(scratch, sprintf("%s_%d.bin", name, b)), "rb")
+    con <- file(scratch_file(scratch, name, b), "rb")
     seek(con, (j[1] - 1) * n * 2)
     v <- readBin(con, "integer", n * length(j), size = 2); close(con)
     v[v == missing_int] <- NA
@@ -182,6 +241,13 @@ write_drought_nc <- function(m, grid, dates, file, name, longname) {
 
 drought_label <- function(ix, w, s) sprintf("%s, %d days ending on the date, baseline %d-%d", toupper(ix), w, s$baseline_years[1], s$baseline_years[2])
 
+# Room for the full run, on the disk with the temporary files and the one with the results
+check_full_space <- function(src, s, k) {
+  gb <- drought_space(src, s, length(k$cells)); top <- dirname(drought_scratch(s)); out <- data_path("drought")
+  if (is.na(free_gb(top)) || same_disk(top, out)) return(check_space(sum(gb), top, "Space for the full run"))
+  c(check_space(gb[["scratch"]], top, "Space for the temporary files"), "; ", check_space(gb[["output"]], out, "for the results"))
+}
+
 # ---- The build -----------------------------------------------------------------------------------------
 
 build_drought <- function(overwrite = FALSE, years = NULL) {
@@ -203,16 +269,21 @@ build_drought <- function(overwrite = FALSE, years = NULL) {
   }
   unlink(sf)                                           # written last, so an interrupted run starts over
 
-  scratch <- file.path(s$scratch_dir %||% out_dir, "scratch")
+  scratch <- drought_scratch(s)
   unlink(scratch, recursive = TRUE); on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
-  k <- drought_blocks(src, scratch, s$block_cells)
+  k <- drought_cells(src, s$block_cells)
   drought_log(length(k$cells), " cells in ", length(k$blocks), " blocks")
+  drought_log(check_full_space(src, s, k))
+  k <- drought_blocks(k, src, scratch)
   workers <- if (.Platform$OS.type == "windows") 1 else min(s$workers, length(k$blocks))
   one <- function(b) { r <- drought_block(b, k, s, scratch); drought_log("  block ", b, " of ", length(k$blocks)); r }
   ok <- parallel::mclapply(seq_along(k$blocks), one, mc.cores = workers, mc.preschedule = FALSE)
   bad <- !vapply(ok, isTRUE, TRUE)
-  if (any(bad)) stop("block ", which(bad)[1], " failed: ", paste(as.character(ok[[which(bad)[1]]]), collapse = " "),
-                     " (out of memory? lower drought: workers or block_cells in config_local.yml)")
+  if (any(bad)) {
+    why <- trimws(paste(as.character(ok[[which(bad)[1]]]), collapse = " "))
+    memory <- why %in% c("", "NULL") || grepl("allocate", why)      # a worker killed by the system returns nothing
+    stop("block ", which(bad)[1], " failed: ", why, if (memory) " (out of memory? lower drought: workers or block_cells in config_local.yml)")
+  }
 
   zc <- season_zone_cells(k$grid)
   dir.create(file.path(out_dir, "zones"), showWarnings = FALSE)
