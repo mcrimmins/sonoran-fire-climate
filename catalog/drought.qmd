@@ -1,0 +1,148 @@
+---
+title: "Drought indices: SPI, SPEI and EDDI"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_drought.R"))
+ds <- catalog_dataset("drought", pattern = "\\.nc$")
+s <- drought_settings()
+names_all <- as.vector(outer(s$windows, s$indices, function(w, i) drought_name(i, w)))
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+A value for every day and every PRISM 4 km cell. Each says how unusual the last `r paste(s$windows, collapse = ", ")` days were for that place and time of year, against `r s$baseline_years[1]`–`r s$baseline_years[2]`. 0 is the middle of the baseline years, and beyond ±1 is about one year in six on each side.
+
+| Index | Compares | Wet is | Dry is |
+|---|---|---|---|
+| SPI | Rain | positive | negative |
+| SPEI | Rain minus reference evapotranspiration | positive | negative |
+| EDDI | Reference evapotranspiration alone (how thirsty the air is) | negative | **positive** |
+
+Files: `<index>_<window>d/<index>_<window>d_<year>.nc`, and daily means by area in `zones/`. In R, `drought_at(lon, lat, date)` (`R/build_drought.R`) gives every index at a fire's location for the day before it started.
+
+**Matching the seasons:** the 91-day value on June 30 covers April to June. The 91-day value on September 30 covers July to September, except July 1. The 182-day value on March 31 covers October to March (one day short in leap years).
+
+## Coverage
+
+```{r}
+#| label: coverage
+inv <- grid_inventory("drought", names_all)
+zones <- setNames(lapply(names_all, function(n) {
+  f <- data_path("drought", "zones", paste0(n, ".csv"))
+  if (!file.exists(f)) return(NULL)
+  z <- read.csv(f); z$date <- as.Date(z$date); z[z$zone == "Study area", ]
+}), names_all)
+zones <- Filter(Negate(is.null), zones)
+bind_rows(lapply(names(zones), function(n) {
+  z <- zones[[n]]; w <- as.integer(sub(".*_([0-9]+)d$", "\\1", n)); v <- z[z$date >= min(z$date) + w - 1, ]
+  data.frame(Index = n, Files = sum(inv$var == n), `First value` = format(min(v$date[!is.na(v$mean)])), `Last value` = format(max(v$date[!is.na(v$mean)])),
+             `Days without a value (%)` = round(100 * mean(is.na(v$mean)), 1), Lowest = min(v$mean, na.rm = TRUE), Highest = max(v$mean, na.rm = TRUE), check.names = FALSE)
+})) |> kable_df(caption = "Study-area mean. A day has no value when most cells are too dry for an SPI: fewer than 10 of the baseline years had rain in the window.")
+```
+
+## Sanity checks
+
+```{r}
+#| label: checks
+# Every cell in the baseline years on four dates: mean near 0, spread near 1
+chk <- catalog_cache("drought_checks", inv$path[inv$year %in% s$baseline_years[1]:s$baseline_years[2]], {
+  bind_rows(lapply(names_all, function(n) {
+    v <- unlist(lapply(s$baseline_years[1]:s$baseline_years[2], function(y) {
+      f <- inv$path[inv$var == n & inv$year == y]; r <- terra::rast(f)
+      j <- match(as.Date(paste0(y, c("-03-31", "-06-30", "-09-30", "-12-31"))), file_dates(r, y))
+      as.vector(terra::values(r[[j]]))
+    }))
+    data.frame(Index = n, Mean = round(mean(v, na.rm = TRUE), 2), Spread = round(sd(v, na.rm = TRUE), 2),
+               `At the limit of 3 (%)` = round(100 * mean(abs(v) >= 2.999, na.rm = TRUE), 2), check.names = FALSE)
+  }))
+})
+kable_df(chk, caption = "All cells on March 31, June 30, September 30 and December 31 of the baseline years. Mean should be near 0 and spread (standard deviation) near 1. EDDI's is 0.95 by design, because it uses ranks.")
+```
+
+```{r}
+#| label: agree
+pair <- function(a, b) { x <- inner_join(a, b, by = "date"); round(cor(x$mean.x, x$mean.y, use = "complete.obs"), 2) }
+bind_rows(lapply(s$windows, function(w) {
+  z <- zones[drought_name(c("spi", "spei", "eddi"), w)]
+  if (any(vapply(z, is.null, TRUE))) return(NULL)
+  data.frame(Days = w, `SPI and SPEI` = pair(z[[1]], z[[2]]), `SPI and EDDI` = pair(z[[1]], z[[3]]), `SPEI and EDDI` = pair(z[[2]], z[[3]]), check.names = FALSE)
+})) |> kable_df(caption = "Correlation between the indices, daily study-area means. SPI and SPEI should agree. EDDI should run the other way.")
+```
+
+## Through time
+
+```{r}
+#| label: fig-series
+#| fig-cap: "Study-area mean of the 182-day indices. EDDI is drawn upside down, so dry is down in every panel."
+#| fig-width: 8
+#| fig-height: 6
+w <- if (182 %in% s$windows) 182 else s$windows[ceiling(length(s$windows) / 2)]
+x <- bind_rows(lapply(s$indices, function(i) { z <- zones[[drought_name(i, w)]]; if (is.null(z)) NULL else
+  mutate(z, index = if (i == "eddi") "EDDI (upside down)" else toupper(i), value = if (i == "eddi") -mean else mean) }))
+x$index <- factor(x$index, unique(x$index))
+ggplot(x[!is.na(x$value), ], aes(date, value)) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_linerange(aes(ymin = pmin(value, 0), ymax = pmax(value, 0), colour = value < 0), linewidth = 0.15) +
+  scale_colour_manual(values = c(`FALSE` = "#2a78d6", `TRUE` = "#eb6834"), labels = c("Wetter than normal", "Drier than normal"), name = NULL) +
+  guides(colour = guide_legend(override.aes = list(linewidth = 3))) +
+  facet_wrap(~index, ncol = 1) + scale_x_date(date_breaks = "5 years", date_labels = "%Y") +
+  labs(x = NULL, y = NULL) + theme(legend.position = "top", panel.grid.minor = element_blank(), strip.text = element_text(hjust = 0))
+```
+
+```{r}
+#| label: season-ends
+ends <- season_windows(sort(unique(inv$year))); ends <- ends[ends$season == "cool", ]
+z <- zones[[drought_name("spi", 182)]]
+if (!is.null(z)) {
+  z <- data.frame(year = ends$season_year, spi = z$mean[match(ends$end, z$date)]) |> filter(!is.na(spi)) |> arrange(spi)
+  data.frame(Driest = as.character(head(z$year, 8)), SPI = sprintf("%.1f", head(z$spi, 8)), Wettest = as.character(rev(tail(z$year, 8))), `SPI ` = sprintf("%.1f", rev(tail(z$spi, 8))), check.names = FALSE) |>
+    kable_df(caption = "Driest and wettest cool seasons (October to March): 182-day SPI on March 31, study-area mean")
+}
+```
+
+## Maps
+
+```{r}
+#| label: fig-maps
+#| fig-cap:
+#|   - "The wet cool season before the record fire year of 2005."
+#|   - "The latest cool season on file."
+#| fig-width: 7
+#| fig-height: 5
+map_day <- function(date) {
+  y <- as.integer(format(date, "%Y")); f <- drought_file("spi", 182, y)
+  if (!file.exists(f)) return(invisible(NULL))
+  r <- terra::rast(f); j <- match(date, file_dates(r, y)); if (is.na(j)) return(invisible(NULL))
+  print(suppressMessages(map_raster(r[[j]], paste("182-day SPI,", format(date, "%B %-d, %Y")), "SPI") +
+    scale_fill_gradient2(low = "#eb6834", mid = "grey92", high = "#2a78d6", limits = c(-3, 3), name = "SPI")))
+}
+map_day(as.Date("2005-03-31"))
+z <- zones[[drought_name("spi", 182)]]; m31 <- z$date[format(z$date, "%m-%d") == "03-31" & !is.na(z$mean)]
+if (length(m31) && max(m31) != as.Date("2005-03-31")) map_day(max(m31))
+```
+
+## How they are calculated
+
+- **SPI:** a gamma distribution fitted to the baseline years, plus a separate chance of no rain. Totals under 1 mm count as no rain ([Stagge et al. 2015](https://doi.org/10.1002/joc.4267) for how those days are scored).
+- **SPEI:** a log-logistic distribution fitted to rain minus evapotranspiration.
+- **EDDI:** the rank among the baseline years, turned into a standard normal value ([Hobbins et al. 2016](https://repository.library.noaa.gov/view/noaa/14551)).
+- SPI and SPEI fits are steadied by averaging over `r s$pool_days` days on each side of the calendar day. Values stop at ±3.
+
+Settings are in `config.yml` (`drought`). After changing one, run `Rscript R/run_drought.R` again.
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

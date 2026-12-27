@@ -1,0 +1,232 @@
+---
+title: "Daily indices: how a season unfolds"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/download_ghcn_stations.R"))
+source(here::here("R/daily_indices.R"))
+s <- daily_settings()
+base <- load_config()$drought$baseline_years
+get_ghcn_stations()
+g <- read_ghcn_stations()
+D <- g$dates; ns <- nrow(g$stations)
+pet <- t(vapply(seq_len(ns), function(i) hargreaves_pet(g$tmax[i, ], g$tmin[i, ], D, g$stations$lat[i]), numeric(length(D))))
+o <- daily_states(g$ppt, g$tmax, g$tmin, pet, D, base)
+avg <- function(m) colMeans(m)                       # mean of the stations = our stand-in for the study area
+FY <- fire_year(D)
+# growth days added up since the start of the fire year
+grow <- o$growth
+for (y in unique(FY)) { j <- which(FY == y); grow[, j] <- t(apply(o$growth[, j, drop = FALSE], 1, cumsum)) }
+fmt <- function(x, d = 2) formatC(x, format = "f", digits = d)
+ink <- "grey25"; blue <- "#2a78d6"; orange <- "#eb6834"
+```
+
+**Question.** Drought indices say how much rain or heat a period had. Can we also describe *how it arrived* (a few soaking storms or many small ones, a slow or a sudden dry-down), day by day, and does that say more about the fire season?
+
+**Status: candidates for discussion.** Nothing here is settled. The thresholds are our starting guesses (`config.yml`, `daily_indices`), "growth" means weather that suits growth and not measured plants, and only `r ns` stations are used, with evaporation estimated from temperature alone. The standard indices (SPI, SPEI, EDDI) are on [their own page](../catalog/drought.qmd).
+
+**Decision it informs.** Which daily indices to make for every 4 km grid cell and carry into the climate and fire comparison.
+
+**Data.** NOAA daily rain and temperature at `r paste(g$stations$name, collapse = ", ")`, `r format(min(D), "%Y")` to `r format(max(D), "%B %-d, %Y")`. Gaps (at most `r round(100 * max(g$filled))`% of days at any station) are filled from the nearest station. "Normal" is `r base[1]` to `r base[2]`.
+
+## The candidates
+
+| Index | What it follows, day by day | Why it might matter for fire | Horizon |
+|---|---|---|---|
+| **Soil wetness** | A shallow soil layer (`r s$soil_mm` mm) filled by rain and emptied faster on hot days | Rain counts for more when it falls in cool weather | Mitigate |
+| **Growth days** | Days with wet enough soil and mild enough nights, added up | Turns rain and temperature into one measure of fine-fuel weather | Plan |
+| **Growth memory** | Growth days with older ones slowly fading, over about a year | Fine fuel can be left standing from the year before | Plan |
+| **Drying clock** | Evaporation demand added up since the soil last dried out; soaking rain resets it | How long and how hard the fuel has been drying | Mitigate, respond |
+| **Heat clock** | Days ahead of or behind a normal year in accumulated warmth | An early spring cures grass sooner and lengthens the season | Mitigate |
+| **Drying speed** | Change in the 30-day EDDI over four weeks | Sudden ("flash") drying | Respond |
+| **Wet-then-dry index** | High growth memory *and* unusually thirsty air at the same time, 0 to 100 | The wet-then-dry sequence that comes before fires in deserts and grasslands ([Swain and Stephens 2026](https://doi.org/10.1111/gcb.70681)) | Mitigate |
+| **Rain rhythm** | For each season: number of soaking spells, longest gap, middle date, germinating rain | The same total can come as one storm or as ten | Plan |
+| **Look-alike years** | Earlier years whose last nine months unfolded most like this one | An easy way to talk about risk: "so far this looks like 1992" | Plan, mitigate |
+
+: Each index on a day uses only that day and earlier ones, so all of them can be followed in real time.
+
+## What they show: a big fire year and a quiet dry one
+
+Fire year 2005 had the most desert acres burned on record. Fire year 2002 was one of the driest. Lines are the mean of the `r ns` stations. The grey band holds the middle 80% of the years `r base[1]`–`r base[2]`.
+
+```{r}
+#| label: fig-two-years
+#| fig-cap: "Four of the daily indices through two fire years, October to September."
+#| fig-width: 8
+#| fig-height: 9
+tracks <- list(`Soil wetness (0 to 1)` = avg(o$wet), `Growth memory (days)` = avg(o$memory),
+               `Drying clock (mm of evaporation demand)` = avg(o$drying), `Wet-then-dry index (0 to 100)` = avg(o$wtd))
+day_of <- function(d, y) as.integer(d - as.Date(paste0(y - 1, "-10-01")))
+long <- bind_rows(lapply(names(tracks), function(n) data.frame(index = n, date = D, fy = FY, day = day_of(D, FY), value = tracks[[n]]))) |>
+  filter(!is.na(value), day < 365) |> mutate(index = factor(index, names(tracks)))
+band <- long |> filter(fy >= base[1], fy <= base[2]) |> group_by(index, day) |>
+  summarise(lo = quantile(value, .1), mid = median(value), hi = quantile(value, .9), .groups = "drop")
+two <- long |> filter(fy %in% c(2002, 2005)) |> mutate(year = factor(fy, c(2005, 2002)))
+month_at <- as.integer(as.Date(paste0(c(2000, 2000, 2000, 2001, 2001, 2001, 2001, 2001, 2001, 2001, 2001, 2001), "-", c(10:12, 1:9), "-01")) - as.Date("2000-10-01"))
+ggplot(band, aes(day)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "grey88") +
+  geom_line(aes(y = mid), colour = "grey55", linewidth = 0.5) +
+  geom_line(data = two, aes(y = value, colour = year), linewidth = 0.8) +
+  facet_wrap(~index, ncol = 1, scales = "free_y") +
+  scale_colour_manual(values = c(`2005` = blue, `2002` = orange), name = "Fire year") +
+  scale_x_continuous(breaks = month_at, labels = c("O", "N", "D", "J", "F", "M", "A", "M", "J", "J", "A", "S"), expand = c(0, 0)) +
+  labs(x = NULL, y = NULL) +
+  theme(legend.position = "top", panel.grid.minor = element_blank(), strip.text = element_text(hjust = 0, colour = ink))
+```
+
+## The same rain, delivered differently
+
+```{r}
+#| label: rhythm
+w <- season_windows((as.integer(format(min(D), "%Y")) + 1):max(FY)); w <- w[w$season == "cool" & w$end <= max(D), ]
+rr <- lapply(seq_len(ns), function(i) rain_rhythm(g$ppt[i, ], D, w$start, w$end, s))
+mean_of <- function(v) rowMeans(vapply(rr, function(x) as.numeric(x[[v]]), numeric(nrow(w))), na.rm = TRUE)
+rhythm <- data.frame(year = w$season_year, total = mean_of("total"), soaks = mean_of("soaks"), gap = mean_of("longest_gap"),
+                     middle = mean_of("middle"), germ = rowSums(vapply(rr, function(x) !is.na(x$germination), logical(nrow(w)))))
+```
+
+```{r}
+#| label: fig-rhythm
+#| fig-cap: "Cool-season rain (October to March) and the longest gap between soaking spells, one dot per year, mean of the stations. Labelled where there is room: the ten wettest years and the five with the longest gaps."
+#| fig-width: 8
+#| fig-height: 4.5
+lab <- rhythm[rank(-rhythm$total) <= 10 | rank(-rhythm$gap) <= 5, ]
+ggplot(rhythm, aes(total, gap)) +
+  geom_point(size = 2.6, colour = blue) +
+  geom_text(data = lab, aes(label = year), size = 3, colour = ink, vjust = -0.9, check_overlap = TRUE) +
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.1))) +
+  labs(x = "Rain, October to March (mm)", y = paste0("Longest gap between spells of ", s$soak_mm, " mm or more (days)")) +
+  theme(panel.grid.minor = element_blank())
+```
+
+```{r}
+#| label: two-wet
+y2 <- function(y, v) rhythm[[v]][rhythm$year == y]
+```
+
+**2005 stands out for its rhythm, not only its total.** The cool season of 1993 was a little wetter (`r fmt(y2(1993, "total"), 0)` mm against `r fmt(y2(2005, "total"), 0)` mm), but in 2005 the longest gap between soaking spells was `r fmt(y2(2005, "gap"), 0)` days, against `r fmt(y2(1993, "gap"), 0)` in 1993. Far more desert burned in 2005. That is one pair of years, so it is a lead to follow and not a finding.
+
+The gap closely follows the total: dry years have long gaps (rank correlation `r fmt(cor(rhythm$total, rhythm$gap, method = "spearman"))`). The scatter around that is the extra information. A germinating rain is a spell of at least `r s$germinate_mm` mm that starts between `r format(as.Date(paste0("2001-", s$germinate_dates[1])), "%B %-d")` and `r format(as.Date(paste0("2001-", s$germinate_dates[2])), "%B %-d")`, from the [Arizona-Sonora Desert Museum's](https://www.desertmuseum.org/programs/flw_predicting.php) one inch in late September to early December for winter annuals.
+
+## A first look against fires
+
+```{r}
+#| label: fires
+fire_file <- data_path("mtbs_fires", "mtbs_fires.csv")
+have_fires <- file.exists(fire_file)
+```
+
+```{r}
+#| label: no-fires
+#| eval: !expr '!have_fires'
+#| results: asis
+cat("*The MTBS fire table is not on this machine, so this part is left out.*\n")
+```
+
+```{r}
+#| label: screen
+#| eval: !expr have_fires
+f <- read.csv(fire_file); f$date <- as.Date(f$ig_date)
+f <- f[grepl("^wild", f$incid_type, ignore.case = TRUE) & !is.na(f$acres_in_exploratory) & f$acres_in_exploratory > 0, ]
+yrs <- 1984:2024
+acres <- vapply(yrs, function(y) sum(f$acres_in_exploratory[f$date >= as.Date(paste0(y, "-04-01")) & f$date <= as.Date(paste0(y, "-06-30"))]), 0)
+
+index <- list(`SPI, 182 days` = drought_index("spi", g$ppt, D, 182, base), `SPI, 365 days` = drought_index("spi", g$ppt, D, 365, base),
+              `SPI, 730 days` = drought_index("spi", g$ppt, D, 730, base), `SPEI, 182 days` = drought_index("spei", g$ppt - pet, D, 182, base),
+              `EDDI, 91 days` = drought_index("eddi", pet, D, 91, base),
+              `Growth days since Oct 1` = grow, `Growth memory` = o$memory, `Drying clock` = o$drying, `Heat clock` = o$heat,
+              `Drying speed` = o$speed, `Wet-then-dry index` = o$wtd)
+standard <- 1:5
+index <- lapply(index, avg)
+at <- function(x, md) x[match(as.Date(paste0(yrs, "-", md)), D)]
+X <- cbind(vapply(index, at, numeric(length(yrs)), md = "04-01"),
+           `Soaking spells, Oct to Mar` = rhythm$soaks[match(yrs, rhythm$year)],
+           `Longest gap, Oct to Mar` = rhythm$gap[match(yrs, rhythm$year)])
+set.seed(1)
+draw <- replicate(2000, sample(length(yrs), replace = TRUE))
+rho <- function(x, y) suppressWarnings(cor(x, y, method = "spearman", use = "complete.obs"))
+no3 <- !yrs %in% c(2005, 2020, 2021)
+screen <- bind_rows(lapply(colnames(X), function(n) {
+  b <- apply(draw, 2, function(i) rho(X[i, n], acres[i]))
+  data.frame(index = n, r = rho(X[, n], acres), lo = quantile(b, .05, na.rm = TRUE), hi = quantile(b, .95, na.rm = TRUE), no3 = rho(X[no3, n], acres[no3]))
+}))
+screen$kind <- ifelse(screen$index %in% names(index)[standard], "Standard drought index", "Daily candidate")
+# is growth memory better than the best standard index, on the same resampled years?
+best <- screen$index[screen$kind == "Standard drought index"][which.max(abs(screen$r[screen$kind == "Standard drought index"]))]
+gain <- apply(draw, 2, function(i) rho(X[i, "Growth memory"], acres[i]) - abs(rho(X[i, best], acres[i])))
+# the wet-then-dry index through spring
+wtd <- vapply(c("04-01", "05-01", "06-01"), function(md) rho(at(index$`Wet-then-dry index`, md), acres), 0)
+# how large the best of all these correlations gets by chance: years shuffled
+chance <- replicate(1000, { a <- sample(acres); max(abs(apply(X, 2, rho, y = a))) })
+```
+
+```{r}
+#| label: fig-screen
+#| eval: !expr have_fires
+#| fig-cap: "Rank correlation between each index on April 1 and the desert acres burned by large wildfires starting that April to June, 1984 to 2024. Lines: 90% range from resampling the years."
+#| fig-width: 8
+#| fig-height: 5
+screen$index <- factor(screen$index, screen$index[order(screen$r)])
+ggplot(screen, aes(r, index, colour = kind)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_linerange(aes(xmin = lo, xmax = hi), linewidth = 0.7) + geom_point(size = 3) +
+  scale_colour_manual(values = c(`Daily candidate` = blue, `Standard drought index` = orange), name = NULL) +
+  labs(x = "Rank correlation with acres burned", y = NULL) +
+  theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+```{r}
+#| label: read-screen
+#| eval: !expr have_fires
+#| results: asis
+gm <- screen[screen$index == "Growth memory", ]; bs <- screen[screen$index == best, ]
+cat(sprintf(paste0(
+  "- **All the wetness measures point the same way:** wetter years before April 1 go with more acres burned from April to June.\n",
+  "- **Growth memory comes out highest, but not clearly better than plain rain.** Its correlation is %s, against %s for the %s. The difference is %s, with a 90%% range of %s to %s.\n",
+  "- **No single link is strong.** With shuffled years, the best of these %d indices reaches %s or more in 5%% of tries, just by chance.\n",
+  "- **The wet-then-dry index depends on the date chosen:** %s on April 1, %s on May 1 and %s on June 1. The later dates also overlap the fires they are compared with, so the May value should not be taken as a finding.\n",
+  "- **The three largest recent years don't drive the result:** without 2005, 2020 and 2021, growth memory has a correlation of %s.\n"),
+  fmt(gm$r), fmt(bs$r), best, fmt(gm$r - abs(bs$r)), fmt(quantile(gain, .05)), fmt(quantile(gain, .95)), ncol(X), fmt(quantile(chance, .95)),
+  fmt(wtd[1]), fmt(wtd[2]), fmt(wtd[3]), fmt(gm$no3)))
+```
+
+This is a rough screen: one number per year for the whole desert, `r if (have_fires) sum(acres == 0) else "some"` of `r if (have_fires) length(yrs) else "the"` years without a large fire, no ignitions, no fire weather, and 2024 fires possibly not all mapped yet. The proper test is by grid cell, near the uplands and in the open desert separately, scored on years left out.
+
+## Where this season stands
+
+```{r}
+#| label: lookalike
+z <- function(p) qnorm(pmin(pmax(p / 100, 0.01), 0.99))
+tr <- list(memory = avg(z(day_percentile(o$memory, D, base))), rain = avg(drought_index("spi", g$ppt, D, 91, base)), air = avg(o$eddi30))
+now <- max(D)
+near <- head(lookalike_years(tr, D, now), 5)
+typical <- function(m) { i <- format(D, "%m-%d") == format(now, "%m-%d") & FY >= base[1] & FY <= base[2]; median(m[i], na.rm = TRUE) }
+val <- function(m) m[length(D)]
+data.frame(Index = c("Growth days since October 1", "Growth memory (days)", "Drying clock (mm)", "30-day EDDI", "Wet-then-dry index"),
+           Now = c(fmt(val(avg(grow)), 0), fmt(val(avg(o$memory)), 0), fmt(val(avg(o$drying)), 0), fmt(val(avg(o$eddi30)), 1), fmt(val(avg(o$wtd)), 0)),
+           Normal = c(fmt(typical(avg(grow)), 0), fmt(typical(avg(o$memory)), 0), fmt(typical(avg(o$drying)), 0), "0.0", fmt(typical(avg(o$wtd)), 0))) |>
+  knitr::kable(caption = paste("Mean of the stations on", format(now, "%B %-d, %Y")))
+```
+
+Years that unfolded most like the nine months to `r format(now, "%B %-d")`: `r paste0(near$year, " (", fmt(near$distance), ")", collapse = ", ")`. The number is the distance, where 0 is identical and smaller is closer. When the distances are nearly the same, as they often are, no single year is a real match. Treat this as a way to start a conversation, not as a forecast.
+
+## To decide
+
+1. **Which candidates to make for every grid cell.** Our suggestion: growth days, growth memory, the drying clock and rain rhythm first. They are the easiest to explain. Growth memory came out highest here, though not clearly ahead of plain rain. Keep the wet-then-dry index as an idea to test properly.
+2. **Whether the thresholds make sense** for desert annuals and for buffelgrass, which grows with summer rain. Partners could advise.
+3. **What to add.** Humidity, wind and the monsoon's arrival are left out, since this page uses only temperature and rain.
+
+## How they are calculated
+
+- **Soil wetness:** each day's rain is added to the soil layer, up to `r s$soil_mm` mm. The layer then loses water in proportion to how full it is and to that day's reference evapotranspiration.
+- **Growth day:** soil wetness scaled from 0 at `r s$wet_ramp[1]` to 1 at `r s$wet_ramp[2]`, times the night temperature scaled from 0 at `r s$tmin_ramp[1]` °C to 1 at `r s$tmin_ramp[2]` °C.
+- **Growth memory:** growth days added up, fading to 37% after `r s$fade_days` days.
+- **Drying clock:** reference evapotranspiration added up since soil wetness last fell below `r s$wet_ramp[1]`.
+- **Heat clock:** warmth above `r s$heat_base_c` °C added up from January 1. The clock is the date a normal year reaches the same sum, minus today. It starts on March 1.
+- **Wet-then-dry index:** the square root of (growth memory percentile × 30-day EDDI percentile), both for the calendar day.
+- **Rain spell:** days with at least 1 mm and no more than one dry day between them.
+
+The code is in `R/daily_indices.R` and works on grids as well as stations.

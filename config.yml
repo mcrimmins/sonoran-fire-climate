@@ -54,6 +54,8 @@ default:
     terrain:    { dir: "terrain" }       # elevation, slope, aspect, 30 m (~4.5 GB)
     land_ownership: { dir: "land_ownership" }
     geo_4km:    { dir: "geo_4km", in: processed }   # all of the above per PRISM cell, and at each FPA FOD fire
+    drought:    { dir: "drought", in: processed }   # daily SPI, SPEI, EDDI on the PRISM grid
+    ghcn_stations: { dir: "ghcn_stations" }   # daily records of the long-running stations below (~20 MB)
 
   # Study area polygons (study_area_sf() in R/setup.R).
   # Primary analysis domain (Mike, 2026-12-14): the larger exploratory polygon,
@@ -86,6 +88,45 @@ default:
     xmax: -108.5
     ymin: 31.0
     ymax: 36.0
+
+  # Daily drought indices (R/run_drought.R; formulas in R/drought_indices.R). A change here redoes them all.
+  drought:
+    indices: ["spi", "spei", "eddi"]
+    # Days added up. 91 and 182 match the seasons in seasons.yml: the 91-day value on Jun 30 is the dry foresummer,
+    # on Sep 30 the monsoon (92 days, one left out), and the 182-day value on Mar 31 the cool season.
+    windows: [30, 91, 182, 365, 730]
+    baseline_years: [1991, 2020]   # PROPOSED: same normal years as seasons.yml. "Unusual" means unusual against these.
+    pool_days: 7                   # neighbouring days on each side used to steady the SPI and SPEI fits
+    block_cells: 2500              # cells worked on at once; about 1.5 GB of memory per worker
+    workers: 2
+    scratch_dir: null              # temporary files (~20 GB); null = inside the drought folder
+
+  # Candidate daily indices of temperature and rain (R/daily_indices.R, tried out in analyses/04). PROPOSED values.
+  daily_indices:
+    soil_mm: 50            # water a shallow soil layer holds
+    wet_ramp: [0.15, 0.5]  # share of that at which growth starts, and is no longer held back; below the first = dried out
+    tmin_ramp: [-2, 5]     # night temperature (C) at which growth starts, and is no longer held back
+    fade_days: 365         # growth days fade to 37% after this many days
+    heat_base_c: 10        # warmth counted above this daily mean (C) ...
+    heat_start: "01-01"    # ... from this date
+    speed_days: 28         # drying speed: change in the 30-day EDDI over this many days
+    soak_mm: 10            # a soaking rain spell
+    germinate_mm: 25       # a spell that can start winter annuals (about 1 inch), if it begins between these dates
+    germinate_dates: ["09-21", "12-10"]
+    # Stations inside the study area with at least 270 days of rain and temperature in every year, 1981-2025
+    start_date: "1981-01-01"
+    refresh_days: 20
+    stations:
+      - { id: "USW00023183", name: "Phoenix Airport",  lat: 33.4278, lon: -112.0036 }
+      - { id: "USW00023160", name: "Tucson Airport",   lat: 32.1317, lon: -110.9564 }
+      - { id: "USW00023158", name: "Blythe Airport",   lat: 33.6189, lon: -114.7144 }
+      - { id: "USW00023179", name: "Needles Airport",  lat: 34.7678, lon: -114.6183 }
+      - { id: "USC00029634", name: "Youngtown",        lat: 33.5944, lon: -112.3006 }
+      - { id: "USC00020100", name: "Alamo Dam",        lat: 34.2281, lon: -113.5778 }
+      - { id: "USC00020287", name: "Anvil Ranch",      lat: 31.9792, lon: -111.3836 }
+      - { id: "USC00026132", name: "Organ Pipe Cactus", lat: 31.9556, lon: -112.8003 }
+      - { id: "USC00028396", name: "Tacna",            lat: 32.7225, lon: -113.9192 }
+      - { id: "USC00046699", name: "Parker Reservoir", lat: 34.2897, lon: -114.1714 }
 
   # MTBS burned area boundaries and fire occurrence points (R/download_mtbs.R). Bulk national
   # shapefiles from the USGS burn severity portal (https://burnseverity.cr.usgs.gov/direct-download,
