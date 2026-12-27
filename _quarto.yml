@@ -34,6 +34,7 @@ website:
               - catalog/prism.qmd
               - catalog/prism_monthly.qmd
               - catalog/gridmet.qmd
+              - catalog/drought.qmd
               - catalog/urma.qmd
               - catalog/era5.qmd
               - catalog/raws.qmd

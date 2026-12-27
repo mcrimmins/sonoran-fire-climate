@@ -36,6 +36,7 @@ A living plan for how the fire–climate analyses build from simple to complex. 
 - Large vs small fire years; lightning vs human fires.
 - **Synoptic composites** from ERA5 (500 hPa heights and winds, 700 hPa moisture, surface pressure, precipitable water, low-level wind) from about two weeks before ignition through the main growth days, for the three fire sets and large vs small fires, with anomalies against a day-of-year climatology. These are the baseline for the map typing in rung 5e.
 - **Output:** which antecedent windows matter, and their sign; a short list of candidate predictors.
+- **Predictors:** daily [SPI, SPEI and EDDI](../catalog/drought.qmd), and the [daily indices](../analyses/04_daily_climate_indices.qmd) of how a season unfolds that prove worth keeping.
 
 ### 3. Lagged regression
 
