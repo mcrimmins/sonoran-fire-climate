@@ -99,7 +99,7 @@ default:
     pool_days: 7                   # neighbouring days on each side used to steady the SPI and SPEI fits
     block_cells: 2500              # cells worked on at once; about 1.5 GB of memory per worker
     workers: 2
-    scratch_dir: null              # temporary files (~20 GB); null = inside the drought folder
+    scratch_dir: null              # folder for temporary files; null = the drought folder. `run_drought.R test` says how much space they need
 
   # Candidate daily indices of temperature and rain (R/daily_indices.R, tried out in analyses/04). PROPOSED values.
   daily_indices:

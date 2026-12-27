@@ -13,6 +13,8 @@
 #   source("R/download_prism_daily.R")
 #   get_prism_year("ppt", 2024)
 #   get_prism_range(elements = "ppt", years = 1981:2025)
+#   prism_missing_days()       # days left out of the files on disk
+#   fill_prism_days()          # download just those days and add them
 
 source(here::here("R/setup.R"))
 suppressPackageStartupMessages(library(terra))
@@ -49,6 +51,11 @@ fetch_prism_day <- function(element, date, cfg, tmp_dir) {
   r
 }
 
+write_prism_year <- function(stack, file, element, cfg)
+  terra::writeCDF(stack, file, varname = element, overwrite = TRUE, compression = 5,
+                  longname = paste("PRISM daily", element, cfg$prism$resolution),
+                  unit = if (element == "ppt") "mm" else if (grepl("^vpd", element)) "hPa" else "degC")
+
 get_prism_year <- function(element, year, overwrite = FALSE) {
   cfg <- load_config()
   out_dir <- data_path("prism", element)
@@ -77,9 +84,7 @@ get_prism_year <- function(element, year, overwrite = FALSE) {
   if (length(days) == 0) stop("No days downloaded for ", element, " ", year)
   stack <- terra::rast(days)
 
-  terra::writeCDF(stack, out_file, varname = element, overwrite = TRUE, compression = 5,
-                  longname = paste("PRISM daily", element, cfg$prism$resolution),
-                  unit = if (element == "ppt") "mm" else if (grepl("^vpd", element)) "hPa" else "degC")
+  write_prism_year(stack, out_file, element, cfg)
   if (length(missing) > 0) {
     writeLines(format(missing), sub("\\.nc$", "_missing_days.txt", out_file))
     warning(length(missing), " days missing for ", element, " ", year, "; rerun with overwrite = TRUE")
@@ -91,6 +96,49 @@ get_prism_year <- function(element, year, overwrite = FALSE) {
            title = "PRISM download", priority = "low")
   }
   invisible(out_file)
+}
+
+# Days left out of the yearly files on disk (element, date, file); reads the headers only
+prism_missing_days <- function(elements = load_config()$prism$elements) {
+  out <- data.frame(element = character(), date = as.Date(character()), file = character())
+  for (el in elements) for (f in list.files(data_path("prism", el), "_daily_[0-9]{4}\\.nc$", full.names = TRUE)) {
+    y <- sub(".*_([0-9]{4})\\.nc$", "\\1", f)
+    days <- seq(as.Date(paste0(y, "-01-01")), min(as.Date(paste0(y, "-12-31")), Sys.Date() - 2), by = "day")
+    have <- as.Date(terra::time(terra::rast(f)))
+    if (anyNA(have)) { warning("no dates in ", basename(f)); next }
+    gap <- days[!days %in% have]
+    if (length(gap)) out <- rbind(out, data.frame(element = el, date = gap, file = f))
+  }
+  out
+}
+
+# Download only the missing days and add them to their files. A file is replaced once its new version is complete.
+fill_prism_days <- function(elements = load_config()$prism$elements) {
+  cfg <- load_config()
+  gaps <- prism_missing_days(elements)
+  if (!nrow(gaps)) { message("No missing days"); return(invisible(gaps)) }
+  message(nrow(gaps), " missing day(s) in ", length(unique(gaps$file)), " file(s)")
+  tmp_dir <- file.path(tempdir(), "prism_fill"); dir.create(tmp_dir, showWarnings = FALSE)
+  on.exit(unlink(tmp_dir, recursive = TRUE))
+  for (f in unique(gaps$file)) {
+    g <- gaps[gaps$file == f, ]
+    new <- Filter(Negate(is.null), lapply(seq_len(nrow(g)), function(i) fetch_prism_day(g$element[i], g$date[i], cfg, tmp_dir)))
+    if (length(new)) {
+      old <- terra::rast(f)
+      if (!terra::compareGeom(old, new[[1]], crs = FALSE, stopOnError = FALSE)) stop("The new days are on another grid than ", basename(f))
+      new <- terra::rast(new); terra::crs(new) <- terra::crs(old)
+      all <- c(old, new); all <- all[[order(terra::time(all))]]
+      part <- sub("\\.nc$", ".part.nc", f)
+      write_prism_year(all, part, g$element[1], cfg)
+      if (terra::nlyr(terra::rast(part)) != terra::nlyr(old) + terra::nlyr(new)) stop("Incomplete file: ", part)
+      file.rename(part, f)
+    }
+    left <- nrow(g) - (if (length(new)) terra::nlyr(new) else 0)
+    note <- sub("\\.nc$", "_missing_days.txt", f)
+    if (left == 0) unlink(note)
+    message(basename(f), ": ", nrow(g) - left, " day(s) added", if (left) paste0(", ", left, " still missing"))
+  }
+  invisible(gaps)
 }
 
 get_prism_range <- function(elements = load_config()$prism$elements,
