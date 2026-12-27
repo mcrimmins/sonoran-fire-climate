@@ -1,0 +1,78 @@
+---
+title: "Summary: what we know so far"
+---
+
+*Results as of December 25, 2026. This page is written by hand from the analysis and data pages it links to. Those pages update when they are re-run and this one doesn't, so if a number differs, trust the linked page.*
+
+**In short:** we have described when and where Sonoran Desert fires burn, and settled on seasons to study them with. Large fires cluster in April to June and near the desert's edge with higher country, but in rare years, above all 2005, the open desert burns too. **We have not yet tested how climate drives any of this.** That comes next.
+
+## What we have learned
+
+### When fires burn
+
+- **Three seasons describe the year well.** Dry foresummer (April–June), monsoon (July–September) and cool season (October–March) explain 77% of the normal yearly swing in rain, humidity, temperature and dryness of the air. The best possible three-way split explains 78%. ([Seasons](analyses/01_season_definitions.qmd))
+- **The dry foresummer is the main fire season.** It has 44% of all fires, but 67% of large ones (about 1,000 acres or more). In a normal year, desert greenness peaks in early March and fades through June, while fire danger climbs to its peak in late June. ([Seasons](analyses/01_season_definitions.qmd))
+- **Lightning fires are few but matter.** They are 3% of recorded fires and 23% of those over 1,000 acres, and 60% of them start in the monsoon. The cause is unknown for about 30% of all fires, so these shares are approximate. ([FPA FOD](catalog/fpa_fod.qmd), [Seasons](analyses/01_season_definitions.qmd))
+- **The monsoon's start moves.** It typically begins around July 4, and falls between June 23 and July 13 in four years out of five. ([Seasons](analyses/01_season_definitions.qmd))
+
+### Where fires burn
+
+"Uplands" here means land outside the study area at 3,000 ft or higher.
+
+| | Within 3 miles of the uplands | Open desert, 25 miles or more away |
+|---|---|---|
+| Share of the desert | 11% | 44% |
+| Share of desert acres burned in large fires, 1984 on | 46% | 30% |
+| Fire starts a year per 1,000 square miles | 30.8 | 29.7 |
+| Lightning fire starts a year per 1,000 square miles | 3.3 | 0.5 |
+| Starts that reach 1,000 acres | 0.9% | 0.2% |
+
+: Burning near the uplands and in the open desert. ([Where in the desert fires burn](analyses/03_where_desert_fires_burn.qmd))
+
+- **Open-desert fires are not more numerous, but they stay smaller.** For the same amount of land, both areas have about as many starts. Near the uplands, a start is several times as likely to reach 1,000 acres.
+- **The open desert can burn, but rarely does.** Fires that began in 2005 account for 77% of its large-fire acres.
+- **Many "desert" fires burn mostly outside the desert.** Of 225 large wildfires that touched the study area, 99 crossed its edge, and only 30% of the total acres burned inside. Counting whole fires would overstate desert burning about threefold. ([Fires that cross the edge](analyses/02_crossing_fires.qmd))
+- **Fires that burned uphill more often started outside the desert.** Of the 34 where we can tell, 23 started outside and 11 inside. Another 18 started too close to the edge to say. ([Fires that cross the edge](analyses/02_crossing_fires.qmd))
+
+### Rain and plant growth
+
+- **Arizona and California get their rain differently.** The monsoon brings 37% of the year's rain in the Arizona part and 21% in the California part, where greenness shows no summer rise. ([Seasons](analyses/01_season_definitions.qmd))
+- **The timing of plant growth changes from year to year.** From 2016 to 2025, production peaked in January–March across most of the study area in six years, and in October–December in two (2018 and 2025). The other two years were mixed. ([RPMS](catalog/rpms.qmd))
+
+## New questions
+
+1. **What made 2005 possible in the open desert?** Was it unusual rain and plant growth, fire weather, many ignitions, or all three? Could it have been seen coming?
+2. **Why do large fires favor the land near the uplands?** That land is also higher, steeper, mostly wetter desert and has more lightning fires. We can't yet say which of these matters most.
+3. **Why do fires in the open desert stay small?** Sparse fuel is the obvious suspect, but quick access and firefighting could also play a part.
+4. **For fires that cross the edge, does desert fuel or upland dryness matter more?** The start locations point toward the uplands for many of them, but don't show which way a fire ran.
+5. **Why do some years with plenty of fuel have little fire?** Plants may not dry out before the spring winds, the monsoon may come early, or there may be no ignitions.
+6. **Does an early or late monsoon change the fire season?** Fixed dates describe daily weather about as well as each year's own dates, but the onset date may still help explain fires.
+7. **How much can a few years tell us?** Three fire years (2020, 2005 and 2021) hold 65% of the acres in uphill fires. Any relationship we find has to be checked without them.
+
+## Next steps
+
+This order is a proposal, not a settled plan.
+
+### Choices to confirm
+
+- **Fire year:** start on October 1, the same as the cool season and the water year? About 5% of large fires start within 30 days of that date, against 2% for November 1.
+- **Edge fires:** does "crossing" mean at least 5% of a fire's acres on each side, and "uphill" at least 500 ft higher outside?
+- **Uplands:** is 3,000 ft the right line?
+- **One desert or two?** The results favor analyzing the land near the uplands and the open desert separately.
+- **Baseline years** for the drought indices.
+
+### Analyses
+
+1. **Finish the fire baseline:** fires, acres and large-fire years, for all, lightning and human-caused fires, near the uplands and in the open desert.
+2. **Test the climate link:** compare rain, temperature and dryness over the seasons before active and quiet fire years, with 2005 as the first case. This needs the drought indices, which aren't computed yet.
+3. **Bring in fuel directly:** compare rain and plant production with distance from the uplands, then look for years with fuel but little fire.
+4. **Estimate when plants dry out** each spring and after the monsoon from the satellite greenness record, checked against the USGS weekly maps.
+5. **Trace how the largest crossing fires grew** day by day, to see which way they ran.
+6. **Compare weather on fire days and ordinary days,** hour by hour.
+
+### Turning results into something useful
+
+- **Talk with fire and land managers** about the decisions they face and how far ahead they need information.
+- **Prototype one fire event summary,** from the climate of the years before to the weather during the fire.
+
+The [analysis framework](docs/analysis_framework.md) has the methods behind these steps, the [decision log](docs/decision_log.md) records what has been settled, and [Cautions](catalog/cautions.qmd) lists the limits of each dataset.
