@@ -123,7 +123,7 @@ Each panel is shown against its climatology (percentile or anomaly), so it reads
 
 - Fire unit: individual fires, gridded counts/area per fire year, or both? What size threshold defines a "large" fire here?
 - Spatial unit: whole domain, subregions from `analyses/01`, or grid cells (and how to handle sparse fires per cell)?
-- Which drought indices and accumulation windows enter rungs 2–3, and one baseline period for all?
+- Which drought indices and accumulation windows enter rungs 2–3? (Baseline for all of them: 1991–2020, decided 2026-12-27.)
 - How to treat FOD reporting changes and the shorter record of some inputs (e.g., RCMAP-EAG, GLM)?
 - Hindcast design for skill scores: which years held out, which reference forecast?
 - Fire event summaries: which fire to prototype first, and which panels a manager actually needs on a 1–2 page fact sheet?

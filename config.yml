@@ -95,7 +95,7 @@ default:
     # Days added up. 91 and 182 match the seasons in seasons.yml: the 91-day value on Jun 30 is the dry foresummer,
     # on Sep 30 the monsoon (92 days, one left out), and the 182-day value on Mar 31 the cool season.
     windows: [30, 91, 182, 365, 730]
-    baseline_years: [1991, 2020]   # PROPOSED: same normal years as seasons.yml. "Unusual" means unusual against these.
+    baseline_years: [1991, 2020]   # confirmed by Mike 2026-12-27; same normal years as seasons.yml. "Unusual" means unusual against these.
     pool_days: 7                   # neighbouring days on each side used to steady the SPI and SPEI fits
     block_cells: 2500              # cells worked on at once; about 1.5 GB of memory per worker
     workers: 2

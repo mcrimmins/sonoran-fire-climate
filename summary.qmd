@@ -59,7 +59,6 @@ This order is a proposal, not a settled plan.
 - **Edge fires:** does "crossing" mean at least 5% of a fire's acres on each side, and "uphill" at least 500 ft higher outside?
 - **Uplands:** is 3,000 ft the right line?
 - **One desert or two?** The results favor analyzing the land near the uplands and the open desert separately.
-- **Baseline years** for the drought indices: 1991–2020 is proposed, the same as the normal years used for the seasons.
 
 ### Analyses
 

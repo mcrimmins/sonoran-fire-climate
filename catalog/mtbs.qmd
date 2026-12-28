@@ -39,8 +39,7 @@ if (file.exists(proc)) {
   link <- attr(fires_all, "fod_link")
 }
 fires_all$ig_date <- as.Date(fires_all$ig_date)
-# Tables made before 2026-12-25 lack the acres inside each boundary
-if (!"acres_in_exploratory" %in% names(fires_all))
+if (mtbs_lacks_inside(fires_all))
   fires_all <- catalog_cache("mtbs_fires_inside", c(if (file.exists(proc)) proc else src, boundary_files(), here::here("config.yml")), add_mtbs_inside(fires_all))
 area <- study_area()
 fires <- fires_all[in_study_area(fires_all, area), ]
