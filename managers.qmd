@@ -33,7 +33,7 @@ sentence <- function(s) paste0(toupper(substr(s, 1, 1)), substring(s, 2))
 show_table <- function(x, widths) {
   # columns with nothing in them (such as Answer, before any answers) are left out
   keep <- vapply(x, function(v) any(v != ""), logical(1))
-  x[] <- lapply(x, function(v) gsub("|", "\\|", gsub("[\r\n]+", " ", v), fixed = TRUE))
+  x[] <- lapply(x, function(v) gsub("[\r\n]+", " ", v))
   cat("\n\n", knitr::kable(x[keep], format = "pipe", row.names = FALSE), "\n", sep = "\n")
   cat(sprintf(': {tbl-colwidths="[%s]"}\n\n', paste(widths[keep], collapse = ",")))
 }
