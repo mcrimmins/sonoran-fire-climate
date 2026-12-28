@@ -4,6 +4,7 @@ project:
   render:
     - index.qmd
     - summary.qmd
+    - managers.qmd
     - analyses/*.qmd
     - catalog/*.qmd
     - docs/*.md
@@ -16,6 +17,7 @@ website:
     contents:
       - index.qmd
       - summary.qmd
+      - managers.qmd
       - section: "Data catalog"
         href: catalog/index.qmd
         contents:
