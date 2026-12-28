@@ -58,7 +58,7 @@ This order is a proposal, not a settled plan.
 - **Fire year:** start on October 1, the same as the cool season and the water year? About 5% of large fires start within 30 days of that date, against 2% for November 1.
 - **Edge fires:** does "crossing" mean at least 5% of a fire's acres on each side, and "uphill" at least 500 ft higher outside?
 - **Uplands:** is 3,000 ft the right line?
-- **One desert or two?** The results favor analyzing the land near the uplands and the open desert separately.
+- **Big and quiet fire years:** are the top quarter and the bottom third of years by acres, ranked separately near the uplands and in the open desert, the right cutoffs? The first comparison is on [The climate before big and quiet fire years](analyses/05_climate_before_big_fire_years.qmd).
 
 ### Analyses
 

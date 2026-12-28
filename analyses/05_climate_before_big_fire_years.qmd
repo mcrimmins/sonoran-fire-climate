@@ -1,0 +1,318 @@
+---
+title: "05. The climate before big and quiet fire years"
+date: today
+execute:
+  freeze: false   # re-run on every render, so new data show up
+---
+
+## Question
+
+What was the climate like in the two years before the Sonoran Desert's big fire years, and how did it differ from the lead-up to quiet ones? Does the answer hold without 2005, and is it the same near the uplands and in the open desert?
+
+**Decision it informs:** which climate signals are worth following, and how early, as a warning for managers. *Horizon: plan.*
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_fire_climate.R"))
+knitr::opts_chunk$set(fig.width = 9, dpi = 110)
+s <- cfg$fire_climate; yrs <- s$years[1]:s$years[2]
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+show_tab <- function(x, ...) { print(knitr::kable(x, row.names = FALSE, format.args = list(big.mark = ","), ...)); cat("\n\n") }
+pct <- function(x, d = 0) sprintf(paste0("%.", d, "f%%"), 100 * x)
+num <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+sgn <- function(x, d = 1) ifelse(is.na(x), "", paste0(ifelse(x < 0, "\u2212", "+"), num(abs(x), d)))
+pv <- function(p) ifelse(p < 0.01, "under 1%", pct(p))
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
+col <- c(big = "#eb6834", middle = "grey70", quiet = "#2a78d6")
+zones <- c("near", "open"); zn <- function(z) factor(zone_names[z], zone_names)
+need <- c(landscape_inputs(cfg)[c("mtbs", "elevation", "study_area")], drought = data_path("drought", "settings.txt"))
+ready <- all(file.exists(need))
+```
+
+```{r}
+#| label: not-ready
+#| results: asis
+#| echo: false
+if (!ready) {
+  note("::: {.callout-warning}\n## Not run yet on this machine\n\nMissing: ", paste(names(need)[!file.exists(need)], collapse = ", "), ". See the header of `R/build_fire_climate.R`.\n:::")
+  knitr::knit_exit()
+}
+```
+
+```{r}
+#| label: data
+#| include: false
+build_fire_climate(cfg)
+large <- read.csv(fire_climate_file("large_fires.csv", cfg)); large <- large[large$fire_year %in% yrs, ]
+have_fod <- file.exists(fire_climate_file("starts.csv", cfg))
+starts <- if (have_fod) read.csv(fire_climate_file("starts.csv", cfg)) else NULL
+Y <- classify_years(large, s)
+clim <- setNames(lapply(cfg$drought$indices, read_zone_climate, cfg = cfg), cfg$drought$indices)
+S <- season_climate(clim, yrs, s)
+key <- unique(S[S$fire_year == max(yrs), c("back", "label", "season")])
+lab <- setNames(key$label, key$back)
+index_names <- c(spi = "SPI (rain; + is wet)", spei = "SPEI (rain minus demand; + is wet)", eddi = "EDDI (thirsty air; + is dry)")
+wide <- function(z, back = seq_len(s$seasons_before)) { x <- S[S$zone == z & S$back %in% back, ]; tapply(x$value, list(x$fire_year, paste(x$index, x$back)), sum) }
+yc <- function(z) Y[Y$zone == z, ]
+set.seed(1)
+# Every zone: big minus quiet for each index and season; again without 2005; without each big year in turn; with trends taken out
+R <- bind_rows(lapply(zones, function(z) {
+  X <- wide(z); y <- yc(z); k <- y$fire_year != 2005
+  a <- compare_years(X, y$class, s$shuffles, s$bootstrap)
+  b <- compare_years(X[k, ], y$class[k], s$shuffles, s$bootstrap); tr <- compare_years(take_out_trend(X, yrs), y$class, s$shuffles, 10)
+  gap <- function(i) colMeans(X[y$class == "big" & i, , drop = FALSE], na.rm = TRUE) - colMeans(X[y$class == "quiet" & i, , drop = FALSE], na.rm = TRUE)
+  each <- vapply(y$fire_year[y$class == "big"], function(v) gap(y$fire_year != v), numeric(ncol(X)))
+  id <- strsplit(colnames(X), " ")
+  data.frame(zone = z, index = vapply(id, `[`, "", 1), back = as.integer(vapply(id, `[`, "", 2)), a,
+             no05 = b$diff, no05_lo = b$lo, no05_hi = b$hi, no05_p = b$p, weakest = ifelse(a$diff > 0, apply(each, 1, min), apply(each, 1, max)),
+             trend = tr$diff, trend_p = tr$p, r = rank_cor(X, y$acres, yrs), row.names = NULL)
+}))
+R$holds <- R$p < 0.05 & R$no05_p < 0.1 & R$trend_p < 0.1 & sign(R$weakest) == sign(R$diff)
+R$clear <- R$holds & R$p_all < 0.1
+season_word <- function(b) { l <- lab[as.character(b)]; paste0(tolower(substr(l, 1, 1)), substr(l, 2, 99)) }
+# "the monsoon of the year before"
+in_words <- function(b) { p <- strsplit(season_word(b), ", ")[[1]]; paste0("the ", p[1], switch(p[2], "just before" = " just before", paste0(" of the ", sub("two years before", "year before last", p[2])))) }
+wetter <- function(r) if (r$index == "eddi") (if (r$diff > 0) "had thirstier air" else "had less thirsty air") else if (r$diff > 0) "was wetter" else "was drier"
+season_months <- paste(vapply(s$fire_seasons, function(k) load_seasons()$table$name[load_seasons()$table$key == k], ""), collapse = " and ")
+```
+
+## Summary
+
+```{r}
+#| label: summary
+#| results: asis
+#| echo: false
+top <- function(z) { y <- yc(z); y[order(-y$acres), ] }
+say_zone <- function(z) {
+  y <- yc(z); k <- R[R$zone == z & R$clear, ]; h <- R[R$zone == z & R$holds & !R$clear, ]
+  first <- paste0("- **", zone_names[z], ".** ")
+  each <- function(d) { d <- d[order(d$p), ]; d <- d[!duplicated(d$back), ]
+    paste(vapply(seq_len(nrow(d)), function(i) sprintf("%s %s than before quiet years (%s, %s)", in_words(d$back[i]), wetter(d[i, ]), toupper(d$index[i]), sgn(d$diff[i])), ""), collapse = "; ") }
+  if (nrow(k)) h <- h[!h$back %in% k$back, ]
+  txt <- if (nrow(k)) paste0("The strongest signal before big fire years: ", each(k), ". Shuffled years match it ", pv(min(k$p_all)), " of the time, allowing for every comparison made. ") else "No single season stands out once we allow for having looked at several seasons and indices. "
+  if (nrow(h)) txt <- paste0(txt, "Weaker, and could be chance, but it holds up without 2005 and without trends: ", each(h), ". ")
+  paste0(first, txt, "\n")
+}
+w1 <- S[S$index == "spi" & S$back == 1 & S$zone %in% zones, ]; w1 <- left_join(w1, Y, by = c("zone", "fire_year"))
+wet <- w1[w1$value >= s$wet & !is.na(w1$value), ]
+nw <- function(z, cl) sum(wet$zone == z & wet$class == cl)
+o05 <- function(z) yc(z)$acres[yc(z)$fire_year == 2005] / sum(yc(z)$acres)
+j <- R[R$back == 1 & R$index == "spi", ]
+first <- sub(", just before", "", season_word(1))
+share_quiet <- vapply(zones, function(z) nw(z, "quiet") / sum(wet$zone == z), 0)
+a05 <- S[S$index == "spi" & S$zone == "open" & S$back %in% c(1, 4), ]; r05 <- vapply(c(1, 4), function(b) { q <- a05[a05$back == b, ]; rank(-q$value)[q$fire_year == 2005] }, 0)
+note("- **", if (min(share_quiet) >= 0.3) paste0("A wet ", first, " just before the fire season is not enough.") else paste0("After a wet ", first, ":"), "** Of the ", sum(wet$zone == "near"), " fire years that followed one near the uplands, ", nw("near", "big"), " were big and ", nw("near", "quiet"),
+     " quiet. In the open desert it was ", nw("open", "big"), " and ", nw("open", "quiet"), " of ", sum(wet$zone == "open"), ".\n",
+     say_zone("near"), say_zone("open"),
+     "- **2005 matters most in the open desert.** It holds ", pct(o05("open")), " of the acres burned there in the fire seasons of ", yrs[1], "\u2013", max(yrs), ", against ", pct(o05("near")), " near the uplands. The other big years in the open desert were small: the second largest had ", num(top("open")$acres[2]), " acres.\n",
+     "- **2005 had its own run-up.** In the open desert, the ", first, " just before it was number ", r05[1], " of ", length(yrs), " in wetness, and the one a year earlier number ", r05[2], ".\n",
+     "- **These are ", length(yrs), " years and ", sum(yc("near")$class == "big"), " big ones per zone,** so read the signals as leads to test, not as a forecast rule.\n")
+```
+
+The comparison uses fires that started in the `r tolower(season_months)` seasons, so all the climate counted as "before" really came first.
+
+## Part 1. The fire baseline
+
+### Acres by fire year
+
+```{r}
+#| label: fig-acres
+#| fig-cap: !expr sprintf("Desert acres burned by large wildfires (MTBS) that started in the %s seasons. Blue dots mark quiet years. Each panel has its own scale.", tolower(season_months))
+#| fig-height: 5
+d <- Y[Y$zone %in% zones, ]; d$zone <- zn(d$zone)
+ggplot(d, aes(fire_year, acres / 1000, fill = class)) + geom_col(width = 0.8) + facet_wrap(~zone, ncol = 1, scales = "free_y") +
+  geom_point(data = d[d$class == "quiet", ], aes(y = 0), colour = col[["quiet"]], size = 1.8, show.legend = FALSE) +
+  scale_fill_manual(values = col, name = NULL, labels = c(big = "Big year", middle = "In the middle", quiet = "Quiet year")) +
+  scale_x_continuous(breaks = seq(1985, 2030, 5)) + labs(x = "Fire year (October to September)", y = "Thousand acres") + theme(panel.grid.major.x = element_blank())
+```
+
+**Big** years are the top `r pct(s$big_share)` of the `r length(yrs)` years by acres in that zone. **Quiet** years are the bottom third, counting ties, which here means years with `r if (all(Y$acres[Y$zone %in% zones & Y$class == "quiet"] == 0)) "no large fire at all in the zone" else "few or no acres"`. The zones are ranked separately.
+
+```{r}
+#| label: years-table
+#| results: asis
+for (z in zones) { y <- top(z); y <- y[y$class == "big", ]
+  note("**", zone_names[z], ", big years:** ", paste0(y$fire_year, " (", num(y$acres), ")", collapse = ", "), " acres. ", sum(yc(z)$class == "quiet"), " quiet years.") }
+both <- intersect(yc("near")$fire_year[yc("near")$class == "big"], yc("open")$fire_year[yc("open")$class == "big"])
+note(length(both), " years were big in both zones: ", paste(both, collapse = ", "), ".")
+```
+
+### By season
+
+```{r}
+#| label: season-table
+#| results: asis
+st <- load_seasons()$table; L <- large[large$zone %in% zones, ]
+bind_rows(lapply(zones, function(z) { x <- L[L$zone == z, ]; a <- tapply(x$acres, factor(x$season, st$key), sum); a[is.na(a)] <- 0
+  data.frame(Zone = zone_names[z], Season = st$name, `Large fires` = as.integer(table(factor(x$season, st$key))), Acres = round(a), `Share of acres` = pct(a / sum(a)), check.names = FALSE) })) |>
+  show_tab(caption = sprintf("Large wildfires by the season they started, fire years %d\u2013%d. Acres inside the zone only; a fire can count in both zones.", yrs[1], max(yrs)))
+```
+
+```{r}
+#| label: small-fires
+#| results: asis
+if (!have_fod) note("FPA FOD is not on the machine that made this page, so fires of all sizes and their causes are not shown.") else {
+  note("### By cause, all fire sizes")
+  fy <- max(min(starts$fire_year) + 1, yrs[1]):min(max(starts$fire_year) - 1, max(yrs))   # complete fire years only: FPA FOD runs from January to December
+  F1 <- starts[starts$zone %in% zones & starts$fire_year %in% fy, ]; ny <- length(fy)
+  big_ac <- s$small_fire_ac; sizes <- band_labels(as.numeric(unlist(cfg$fire_landscape$size_ac))); lower <- as.numeric(unlist(cfg$fire_landscape$size_ac))[seq_along(sizes)]
+  F1$large <- F1$size %in% sizes[lower >= big_ac]
+  F1 |> group_by(zone = factor(zone, zones), cause = factor(cause, c("Human", "Lightning", "Unknown"))) |>
+    summarise(per_year = sum(fires) / ny, big = sum(fires[large]), acres = sum(acres), early = sum(fires[season == s$fire_seasons[1]]) / sum(fires), .groups = "drop_last") |>
+    mutate(share = acres / sum(acres)) |> ungroup() |>
+    transmute(Zone = zone_names[as.character(zone)], Cause = as.character(cause), `Fires a year` = num(per_year, 1), !!paste("Fires of", big_ac, "acres or more") := big,
+              `Share of acres` = pct(share), !!paste("Share starting in the", tolower(st$name[st$key == s$fire_seasons[1]])) := pct(early)) |>
+    show_tab(caption = sprintf("All fires that started in each zone, FPA FOD fire years %d\u2013%d. Acres are for whole fires, including any part outside the zone.", min(fy), max(fy)))
+}
+```
+
+```{r}
+#| label: fig-starts
+#| eval: !expr have_fod
+#| fig-cap: !expr sprintf("Fires that reached %s acres, by fire year, zone and cause (FPA FOD).", s$small_fire_ac)
+#| fig-height: 4.5
+F1[F1$large, ] |> count(zone = zn(zone), fire_year, cause = factor(cause, c("Unknown", "Lightning", "Human")), wt = fires) |>
+  ggplot(aes(fire_year, n, fill = cause)) + geom_col(width = 0.8) + facet_wrap(~zone, ncol = 1) +
+  scale_fill_manual(values = c(Human = "#8a5a2b", Lightning = "#eda100", Unknown = "grey75"), name = NULL) + labs(x = "Fire year", y = "Fires") + theme(panel.grid.major.x = element_blank())
+```
+
+## Part 2. The climate before
+
+### The two years before, season by season
+
+Each dot is the average index in big years minus the average in quiet years, for one season before the fire season. If big years had the same lead-up as quiet ones, the dots would sit on zero.
+
+```{r}
+#| label: fig-difference
+#| fig-cap: "Big minus quiet fire years. Lines: 90% range from resampling the years. Open circles leave out 2005. Rings mark differences that shuffled years rarely match (under 5%, one test at a time)."
+#| fig-height: 7
+P <- R; P$zone <- zn(P$zone); P$index <- factor(index_names[P$index], index_names); P$season <- factor(lab[as.character(P$back)], lab[as.character(seq_len(s$seasons_before))])
+ggplot(P, aes(diff, season)) + geom_vline(xintercept = 0, colour = "grey50") +
+  geom_linerange(aes(xmin = lo, xmax = hi), colour = "#4a5b6c", linewidth = 0.7) +
+  geom_point(data = P[P$p < 0.05, ], size = 5, shape = 21, fill = NA, colour = "#eb6834", stroke = 1) +
+  geom_point(size = 2.6, colour = "#4a5b6c") + geom_point(aes(no05), shape = 21, fill = "white", colour = "#4a5b6c", size = 2, position = position_nudge(y = -0.28)) +
+  facet_grid(index ~ zone, labeller = labeller(index = label_wrap_gen(18))) + scale_y_discrete(limits = rev) + labs(x = "Difference in the index (standard deviations)", y = NULL) +
+  theme(panel.spacing = grid::unit(10, "pt"), strip.text.y = element_text(angle = 0, hjust = 0))
+```
+
+```{r}
+#| label: checks-table
+#| results: asis
+k <- R[R$p < 0.05, ]; k <- k[order(match(k$zone, zones), k$back, k$p), ]
+if (!nrow(k)) note("No season and index passes even a single test at the 5% level.") else
+  data.frame(Zone = zone_names[k$zone], Season = lab[as.character(k$back)], Index = toupper(k$index), `Big minus quiet` = sgn(k$diff), `Without 2005` = sgn(k$no05), `Weakest, leaving out any one big year` = sgn(k$weakest),
+             `Trends taken out` = sgn(k$trend), `Rank correlation, all years` = sgn(k$r, 2), `By chance, one test` = pv(k$p), `By chance, all tests` = pv(k$p_all), check.names = FALSE) |>
+  show_tab(caption = sprintf("Differences that shuffled years match less than 5%% of the time, and the checks. 'All tests' allows for the %d comparisons made in each zone, and is the fairer number. The rank correlation compares the index with acres in every year, trends taken out, so it doesn't depend on where big and quiet are cut off.", s$seasons_before * length(clim)))
+```
+
+**Trends matter here.** The air has become thirstier over these decades, and many of the big years are recent. Two things that both rise will look related even if they aren't, so the "trends taken out" column removes a straight-line trend from the climate first.
+
+### How it built up
+
+```{r}
+#| label: fig-lead
+#| fig-cap: "The 91-day index at each month's end, averaged over big and quiet years, with 2005 on its own. Shaded: the fire season."
+#| fig-height: 7
+fs <- season_windows(yrs); fs <- fs[fs$season == s$fire_seasons[1], ]; last <- season_windows(yrs); last <- last[last$season == tail(s$fire_seasons, 1), ]
+month_end <- function(start, k) { a <- as.POSIXlt(start); a$mday <- 1L; as.Date(vapply(k, function(m) { b <- a; b$mon <- a$mon + m; format(as.Date(b) - 1) }, "")) }   # last day before month k
+lags <- -24:6
+short <- paste0("d", min(unlist(s$windows)))
+M <- bind_rows(lapply(names(clim)[names(clim) != "spei"], function(ix) bind_rows(lapply(zones, function(z) { x <- clim[[ix]][clim[[ix]]$zone == z, ]
+  bind_rows(lapply(seq_along(yrs), function(i) data.frame(index = ix, zone = z, fire_year = yrs[i], lag = lags, value = x[[short]][match(month_end(fs$start[i], lags), x$date)]))) }))))
+M <- left_join(M, Y[c("zone", "fire_year", "class")], by = c("zone", "fire_year"))
+A <- bind_rows(M[M$class != "middle", ] |> group_by(index, zone, lag, line = as.character(class)) |> summarise(value = mean(value, na.rm = TRUE), .groups = "drop"),
+               M[M$fire_year == 2005, ] |> transmute(index, zone, lag, line = "2005", value))
+A$zone <- zn(A$zone); A$index <- factor(index_names[A$index], index_names)
+A$line <- factor(A$line, c("big", "quiet", "2005"), c("Big years", "Quiet years", "2005"))
+mon <- function(l) vapply(l, function(m) format(month_end(fs$start[1], m), "%b"), ""); at <- seq(-24, 6, 3); end_lag <- round(as.numeric(last$end[1] - fs$start[1]) / 30.4)
+ggplot(A, aes(lag, value, colour = line, linewidth = line, linetype = line)) + annotate("rect", xmin = 0, xmax = end_lag, ymin = -Inf, ymax = Inf, fill = "#eda100", alpha = 0.12) +
+  geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.3) + geom_line() + facet_grid(index ~ zone, labeller = labeller(index = label_wrap_gen(18))) +
+  scale_colour_manual(values = c(`Big years` = col[["big"]], `Quiet years` = col[["quiet"]], `2005` = "grey30"), name = NULL) + scale_linewidth_manual(values = c(1.1, 1.1, 0.6), name = NULL) +
+  scale_linetype_manual(values = c("solid", "solid", "22"), name = NULL) + scale_x_continuous(breaks = at, labels = paste0(mon(at), ifelse(at %in% c(-24, -12, 0), paste0("\n", c(`-24` = "2 yr before", `-12` = "1 yr before", `0` = "fire year")[as.character(at)]), ""))) +
+  labs(x = NULL, y = "Index") + theme(strip.text.y = element_text(angle = 0, hjust = 0))
+```
+
+### 2005, the first case
+
+```{r}
+#| label: case-2005
+#| results: asis
+x <- S[S$fire_year == 2005 & S$zone %in% zones, ]
+rk <- function(i) { v <- S$value[S$zone == x$zone[i] & S$index == x$index[i] & S$back == x$back[i]]; sprintf("%s (%d)", sgn(x$value[i]), rank(-v)[yrs == 2005]) }
+x$txt <- vapply(seq_len(nrow(x)), rk, "")
+g <- function(z, ix) { k <- x[x$zone == z & x$index == ix, ]; k$txt[match(s$seasons_before:0, k$back)] }
+data.frame(Season = lab[as.character(s$seasons_before:0)], `SPI, near` = g("near", "spi"), `SPI, open` = g("open", "spi"), `EDDI, near` = g("near", "eddi"), `EDDI, open` = g("open", "eddi"), check.names = FALSE) |>
+  show_tab(caption = sprintf("The two years before the 2005 fires, and the first part of the fire season itself (last row). In brackets: rank among the %d fire years, 1 = highest index value (wettest for SPI, thirstiest air for EDDI).", length(yrs)))
+```
+
+### Wet cool seasons with and without fire
+
+A wet `r sub(", just before", "", season_word(1))` grows fine fuel, so why did some not burn? This lists every fire year with SPI of at least `r s$wet` over that season, beside what came earlier.
+
+```{r}
+#| label: wet-table
+#| results: asis
+for (z in zones) {
+  k <- wet[wet$zone == z, ]; k <- k[order(-k$acres, -k$value), ]
+  v <- function(ix, b) { q <- S[S$zone == z & S$index == ix & S$back == b, ]; q$value[match(k$fire_year, q$fire_year)] }
+  out <- data.frame(`Fire year` = as.character(k$fire_year), Year = as.character(k$class), Acres = num(k$acres), a = sgn(k$value), b = sgn(v("eddi", 2)), c = sgn(v("spi", 4)), d = sgn(v("eddi", 0)), check.names = FALSE)
+  names(out)[4:7] <- paste(c("SPI,", "EDDI,", "SPI,", "EDDI,"), vapply(c(1, 2, 4, 0), season_word, ""))
+  show_tab(out, caption = paste0(zone_names[z], ": fire years after a wet ", sub(", just before", "", season_word(1)), ". The last column overlaps the fires."))
+}
+```
+
+```{r}
+#| label: odds-table
+#| results: asis
+w1$kind <- cut(w1$value, c(-Inf, -s$wet, s$wet, Inf), c("Dry", "Near normal", "Wet"), right = FALSE)
+w1[!is.na(w1$kind), ] |> group_by(zone = factor(zone, zones), kind) |> summarise(n = n(), big = sum(class == "big"), quiet = sum(class == "quiet"), .groups = "drop") |>
+  transmute(Zone = zone_names[as.character(zone)], !!sub(",.*", "", lab[["1"]]) := kind, `Fire years` = n, Big = big, Quiet = quiet) |>
+  show_tab(caption = "How often big and quiet fire years followed each kind of cool season.")
+```
+
+```{r}
+#| label: smaller-fires
+#| results: asis
+if (have_fod) {
+  note("### Does it hold for smaller fires, and by cause?")
+  note("Large desert fires are rare, so here is the same question for every fire that reached ", s$small_fire_ac, " acres (FPA FOD, fire years ", fy[1], "\u2013", max(fy), "). The number is the rank correlation between fires in the ", tolower(season_months), " seasons and the index, with trends taken out of both. With ", length(fy), " years, anything between about \u2212", num(1.96 / sqrt(length(fy) - 2), 2), " and +", num(1.96 / sqrt(length(fy) - 2), 2), " can easily be chance.")
+}
+```
+
+```{r}
+#| label: fig-smaller
+#| eval: !expr have_fod
+#| fig-cap: !expr sprintf("Rank correlation of the yearly number of fires of %s acres or more with SPI and EDDI in the seasons before.", s$small_fire_ac)
+#| fig-height: 5.5
+FF <- F1[F1$large & F1$season %in% s$fire_seasons, ]
+C <- bind_rows(lapply(zones, function(z) bind_rows(lapply(c("All", "Human", "Lightning"), function(ca) {
+  x <- FF[FF$zone == z & (ca == "All" | FF$cause == ca), ]; n <- as.vector(tapply(x$fires, factor(x$fire_year, fy), sum)); n[is.na(n)] <- 0
+  X <- wide(z)[as.character(fy), ]; X <- X[, !grepl("^spei", colnames(X))]; id <- strsplit(colnames(X), " ")
+  data.frame(zone = z, cause = ca, index = vapply(id, `[`, "", 1), back = as.integer(vapply(id, `[`, "", 2)), r = rank_cor(X, n, fy), fires = sum(n)) }))))
+C$lab <- factor(sprintf("%s (%s)", C$cause, num(C$fires))); C$season <- factor(lab[as.character(C$back)], lab[as.character(seq_len(s$seasons_before))])
+C$cause <- factor(C$cause, c("All", "Human", "Lightning"))
+ggplot(C, aes(cause, season, fill = r)) + geom_tile(colour = "white", linewidth = 1) + geom_text(aes(label = ifelse(is.na(r), "too few", sgn(r, 2))), size = 3) +
+  facet_grid(factor(index_names[index], index_names) ~ zn(zone), labeller = labeller(.rows = label_wrap_gen(18))) + scale_y_discrete(limits = rev) +
+  scale_fill_gradient2(low = "#c98a3a", mid = "grey96", high = "#3b8f8a", limits = c(-0.8, 0.8), oob = scales::squish, na.value = "grey92", name = "Rank correlation") + labs(x = NULL, y = NULL) +
+  theme(panel.grid = element_blank(), strip.text.y = element_text(angle = 0, hjust = 0))
+```
+
+## What this can't tell us
+
+- **Few big years.** `r sum(yc("near")$class == "big")` per zone, and in the open desert most of them are small apart from 2005. A pattern can look convincing and still be luck, which is why the "all tests" column matters.
+- **MTBS covers fires of about 1,000 acres or more,** and the newest year may still gain fires.
+- **A quiet year is not a safe one.** It may have had fuel and no ignition, or a fast response. Fuel, ignitions and fire weather are not on this page.
+- **The index is averaged over a whole zone,** while a fire burns one place. Rain that is patchy across the desert gets blurred. Testing at each 4 km grid cell comes later.
+- **The zones share most of their climate.** The two are averages over neighboring land, so agreement between them is not independent evidence.
+- **Fire years start on October 1.** Fires from October to March are left out of the ranking because they overlap the season before. That includes the King Valley Fire of October 2005.
+- **People, land use and invasive grasses changed** over these four decades, and a straight-line trend only partly allows for that.
+
+## How it is calculated
+
+- **Zones:** near the uplands is desert within `r cfg$fire_landscape$distance_mi[[2]]` miles of land at `r num(cfg$fire_landscape$upland_ft)` ft or higher outside the study area; open desert is `r cfg$fire_landscape$distance_mi[[length(cfg$fire_landscape$distance_mi) - 1]]` miles or more from it ([page 03](03_where_desert_fires_burn.qmd)). Land in between is left out of the comparison.
+- **Climate:** daily [SPI, SPEI and EDDI](../catalog/drought.qmd) on the 4 km grid, averaged over each zone. Each season uses the window closest to its length, read on its last day. 0 is normal for `r paste(cfg$drought$baseline_years, collapse = "\u2013")`.
+- **By chance:** the share of `r num(s$shuffles)` random reshufflings of the years with a difference at least as large. "All tests" compares with the largest difference anywhere in the zone's table.
+- **Seasons:** version `r load_seasons()$version` of the [season definitions](01_season_definitions.qmd).
+- Settings are in `config.yml` (`fire_climate`), and the code is in `R/build_fire_climate.R`. The cutoffs for big, quiet and wet are proposals.
