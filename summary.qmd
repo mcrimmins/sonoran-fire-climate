@@ -71,7 +71,7 @@ This order is a proposal, not a settled plan.
 
 ### Turning results into something useful
 
-- **Talk with fire and land managers** about the decisions they face and how far ahead they need information.
+- **Talk with fire and land managers** about the decisions they face and how far ahead they need information. Questions to ask and ideas for products are collected in [For managers](managers.qmd).
 - **Prototype one fire event summary,** from the climate of the years before to the weather during the fire.
 
 The [analysis framework](docs/analysis_framework.md) has the methods behind these steps, the [decision log](docs/decision_log.md) records what has been settled, and [Cautions](catalog/cautions.qmd) lists the limits of each dataset.
