@@ -8,12 +8,13 @@ active: "draft-2"
 
 versions:
   "draft-2":
-    status: "whole-month dates chosen by Mike, fire year proposed"
+    status: "approved by Mike"
     note: >
       Three seasons in whole months, as Mike asked (2026-12-22): April to June, July to September, October
       to March. draft-1's short fall season (Sep 21 to Nov 4) goes mostly to the cool season, and its first
       10 days to the monsoon. The cool season starts with the fire year and the water year. The best
-      three-way split of the full PRISM record starts Apr 11, Jun 30 and Oct 13.
+      three-way split of the full PRISM record starts Apr 11, Jun 30 and Oct 13. Mike confirmed the
+      October 1 fire year on 2026-12-28.
     fire_year_start: "10-01"
     # Calendar definition: each season runs from its start to the day before the next one. MM-DD, in calendar order.
     seasons:
