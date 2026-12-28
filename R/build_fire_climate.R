@@ -81,12 +81,12 @@ zone_means <- function(m, w) {
   out
 }
 
-build_zone_climate <- function(cfg = load_config()) {
-  s <- cfg$fire_climate; w <- NULL
+# w = zone_weights() of the drought grid
+build_zone_climate <- function(w, cfg = load_config()) {
+  s <- cfg$fire_climate
   for (ix in cfg$drought$indices) {
     files <- lapply(s$windows, function(d) list.files(data_path("drought", drought_name(ix, d), cfg = cfg), "_[0-9]{4}\\.nc$", full.names = TRUE))
     if (!all(lengths(files))) stop("No ", ix, " grids for every window in config.yml fire_climate: run R/run_drought.R")
-    if (is.null(w)) w <- zone_weights(terra::rast(files[[1]][1]), cfg)
     one <- function(f) {
       r <- terra::rast(f)
       if (terra::ncell(r) != ncol(w)) stop("grid changed in ", basename(f))
@@ -119,12 +119,17 @@ build_fire_climate <- function(cfg = load_config()) {
   old <- function(out, from) !all(file.exists(out)) || min(file.mtime(out)) < max(file.mtime(from))
   if (old(fire_climate_file("large_fires.csv", cfg), c(p[file.exists(p)], code))) build_large_fires(cfg)
   if (file.exists(p[["fpa_fod"]]) && old(fire_climate_file("starts.csv", cfg), c(p[["fpa_fod"]], landscape_file("landscape_240m.tif", cfg), code))) build_starts(cfg)
-  # The slow part depends on fewer things: remember what it was made with instead of comparing with all of config.yml
-  stamp <- c(paste("windows:", paste(cfg$fire_climate$windows, collapse = " ")), paste("distance:", paste(unlist(cfg$fire_landscape$distance_mi), collapse = " ")),
-             paste("grid:", format(file.mtime(landscape_file("landscape_240m.tif", cfg)))), paste("drought:", format(file.mtime(data_path("drought", "settings.txt", cfg = cfg)))))
+  # The slow part is redone only when the windows, the zones themselves or the drought grids change, not with every edit
+  # of config.yml (which remakes the 240 m grid): remember what it was made with
+  first <- list.files(data_path("drought", drought_name(cfg$drought$indices[[1]], cfg$fire_climate$windows[[1]]), cfg = cfg), "_[0-9]{4}\\.nc$", full.names = TRUE)
+  if (!length(first)) stop("No drought grids for the windows in config.yml fire_climate: run R/run_drought.R")
+  w <- zone_weights(terra::rast(first[1]), cfg)
+  stamp <- c(paste("windows:", paste(cfg$fire_climate$windows, collapse = " ")),
+             paste("zone cells:", paste(rownames(w), rowSums(w), format(drop(w %*% seq_len(ncol(w))), scientific = FALSE, trim = TRUE), collapse = ", ")),
+             paste("drought:", format(file.mtime(data_path("drought", "settings.txt", cfg = cfg)))))
   sf <- fire_climate_file("climate_made_with.txt", cfg)
   if (!all(file.exists(fire_climate_file(paste0("climate_", cfg$drought$indices, ".csv"), cfg))) || !file.exists(sf) || !identical(readLines(sf), stamp)) {
-    unlink(sf); build_zone_climate(cfg); writeLines(stamp, sf)
+    unlink(sf); build_zone_climate(w, cfg); writeLines(stamp, sf)
   }
   invisible(TRUE)
 }
