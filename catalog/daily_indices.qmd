@@ -1,0 +1,165 @@
+---
+title: "Daily indices: growth days, growth memory, drying clock and rain rhythm"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_daily_indices.R"))
+source(here::here("R/download_ghcn_stations.R"))
+ds <- catalog_dataset("daily_indices", pattern = "\\.nc$")
+s <- daily_settings(); base <- load_config()$drought$baseline_years
+blue <- "#2a78d6"; orange <- "#eb6834"
+fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+```
+
+Drought indices say how unusual a total was. These follow how a season unfolds, day by day, for every PRISM 4 km cell. How they were chosen, and five others tried at stations, is in [the station comparison](../analyses/04_daily_climate_indices.qmd).
+
+| Index | What a value means | High is |
+|---|---|---|
+| **Growth days** | Days since `r format(as.Date(paste0("2001-", load_seasons()$fire_year_start)), "%B %-d")` with damp soil and mild nights, added up (a half-good day counts as half) | more fine-fuel weather this year |
+| **Growth memory** | The same, but never reset: older days fade to 37% after `r s$fade_days` days | more fine fuel may be left standing |
+| **Drying clock** | Evaporation demand (mm) added up since the soil was last damp; 0 while it is damp | longer and harder drying |
+| **Rain rhythm** | Per season: total, number of soaking spells (`r s$soak_mm` mm or more), longest gap without one, share in the biggest spell, middle date, first germinating rain | |
+
+"Growth" means weather that suits growth, not measured plants. The values are in days and mm, so a wet place is always higher than a dry one. To compare places, first compare each cell with its own other years.
+
+**Files:** `<index>/<index>_<year>.nc` for the daily ones, `rain_rhythm/rain_rhythm_<measure>_<season>.nc` with one layer per season year, and means by area in `zones/`. In R (`R/build_daily_indices.R`), `daily_index_at(lon, lat, date)` gives the daily ones for the day before a fire. `rain_rhythm_at(lon, lat, "cool", finished_season(date, "cool"))` gives the rhythm of the last cool season that was over by then.
+
+## Coverage
+
+```{r}
+#| label: coverage
+inv <- grid_inventory("daily_indices", names(daily_grids))
+zones <- lapply(setNames(names(daily_grids), names(daily_grids)), function(n) { z <- read_daily_zones(n); z[z$zone == "Study area", ] })
+nice <- c(growth_days = "Growth days", growth_memory = "Growth memory", drying_clock = "Drying clock")
+bind_rows(lapply(names(zones), function(n) {
+  z <- zones[[n]]; ok <- z[!is.na(z$mean), ]
+  data.frame(Index = nice[[n]], Unit = daily_grids[[n]]$units, Files = sum(inv$var == n), `First value` = format(min(ok$date)), `Last value` = format(max(ok$date)),
+             Lowest = fmt(min(ok$mean)), Middle = fmt(median(ok$mean)), Highest = fmt(max(ok$mean)), check.names = FALSE)
+})) |> kable_df(caption = "Study-area mean. Growth days start with the first full fire year, and growth memory after two years of filling up. The drying clock starts in each cell when its soil is first damp.")
+```
+
+```{r}
+#| label: rhythm-coverage
+rz <- read_daily_zones("rain_rhythm"); rz <- rz[rz$zone == "Study area", ]
+rz |> group_by(Season = season) |> summarise(Years = paste(min(season_year), max(season_year), sep = " to "), `Rain (mm)` = fmt(median(total)),
+  `Soaking spells` = fmt(median(soaks), 1), `Longest gap (days)` = fmt(median(longest_gap)), `Share in the biggest spell` = fmt(median(biggest_share), 2), .groups = "drop") |>
+  arrange(match(Season, load_seasons()$table$key)) |> kable_df(caption = "Rain rhythm in a middle year, study-area mean")
+```
+
+## Sanity checks
+
+The grid should agree with the same indices worked out from station records. They won't match exactly: a 4 km cell is not a gauge, and the stations' evaporation is estimated from temperature alone.
+
+```{r}
+#| label: stations
+chk <- catalog_cache("daily_indices_stations", c(inv$path, here::here("R/daily_indices.R")), {
+  get_ghcn_stations(); g <- read_ghcn_stations(); D <- g$dates; st <- g$stations
+  pet <- t(vapply(seq_len(nrow(st)), function(i) hargreaves_pet(g$tmax[i, ], g$tmin[i, ], D, st$lat[i]), numeric(length(D))))
+  wet <- soil_wetness(g$ppt, pet, s$soil_mm); gr <- growth_days(wet, g$tmin, s)
+  mine <- list(growth_days = growth_so_far(gr, D), growth_memory = growth_memory(gr, s$fade_days), drying_clock = drying_clock(wet, pet, s$wet_ramp[1]))
+  md <- format(D, "%m-%d"); days <- D[md %in% c("01-01", "04-01", "07-01", "10-01") & D >= as.Date("1983-01-01") & D <= max(zones$growth_memory$date)]
+  q <- expand.grid(i = seq_len(nrow(st)), date = days)
+  v <- daily_index_at(st$lon[q$i], st$lat[q$i], q$date, days_before = 0)
+  bind_rows(lapply(names(mine), function(n) {
+    a <- mine[[n]][cbind(q$i, match(q$date, D))]; b <- v[[n]]
+    r <- vapply(seq_len(nrow(st)), function(i) { k <- q$i == i & !is.na(b); if (sum(k) < 20) NA else cor(a[k], b[k], method = "spearman") }, 0)
+    data.frame(Index = nice[[n]], `Stations (middle value)` = fmt(median(a[!is.na(b)])), `Grid (middle value)` = fmt(median(b, na.rm = TRUE)),
+               `Rank correlation, typical station` = fmt(median(r, na.rm = TRUE), 2), `Lowest station` = fmt(min(r, na.rm = TRUE), 2), check.names = FALSE)
+  }))
+})
+kable_df(chk, caption = "Grid cells against the 10 stations inside them, on the first day of January, April, July and October")
+```
+
+## Through time
+
+```{r}
+#| label: fig-series
+#| fig-cap: "Study-area mean of the three daily indices."
+#| fig-width: 8
+#| fig-height: 6
+x <- bind_rows(lapply(names(zones), function(n) mutate(zones[[n]], index = sprintf("%s (%s)", nice[[n]], daily_grids[[n]]$units))))
+x$index <- factor(x$index, unique(x$index))
+ggplot(x[!is.na(x$mean), ], aes(date, mean)) + geom_line(colour = blue, linewidth = 0.4) +
+  facet_wrap(~index, ncol = 1, scales = "free_y") + scale_x_date(date_breaks = "5 years", date_labels = "%Y") +
+  scale_y_continuous(limits = c(0, NA)) + labs(x = NULL, y = NULL) +
+  theme(panel.grid.minor = element_blank(), strip.text = element_text(hjust = 0))
+```
+
+```{r}
+#| label: april-first
+m <- zones$growth_memory; m <- m[format(m$date, "%m-%d") == "04-01" & !is.na(m$mean), ]; m$year <- as.integer(format(m$date, "%Y"))
+cl <- rz[rz$season == "cool", ]
+if (nrow(m) >= 8) m |> arrange(desc(mean)) |> head(8) |>
+  transmute(Year = as.character(year), `Growth memory, April 1 (days)` = fmt(mean), `Cool-season rain (mm)` = fmt(cl$total[match(year, cl$season_year)]),
+            `Soaking spells` = fmt(cl$soaks[match(year, cl$season_year)], 1), `Longest gap (days)` = fmt(cl$longest_gap[match(year, cl$season_year)])) |>
+  kable_df(caption = "The eight years with the highest growth memory at the start of the dry foresummer, study-area mean")
+```
+
+## Maps
+
+Growth memory is compared with each cell's own normal here, so dry and wet places can share one scale.
+
+```{r}
+#| label: fig-memory
+#| fig-cap:
+#|   - "Growth memory before the record fire year of 2005."
+#|   - "The latest April 1 on file."
+#| fig-width: 7
+#| fig-height: 5
+years <- sort(unique(inv$year[inv$var == "growth_memory"]))
+april <- catalog_cache("daily_indices_april1", inv$path[inv$var == "growth_memory"], {
+  r <- terra::rast(lapply(years, function(y) { r <- terra::rast(daily_index_file("growth_memory", y)); j <- match(as.Date(paste0(y, "-04-01")), file_dates(r, y))
+    if (is.na(j)) r[[1]] * NA else r[[j]] }))
+  names(r) <- years; terra::wrap(r)
+}) |> terra::unwrap()
+normal <- terra::median(april[[which(years >= base[1] & years <= base[2])]], na.rm = TRUE)
+map_april <- function(y) print(suppressMessages(map_raster(100 * april[[as.character(y)]] / normal, paste0("Growth memory, April 1, ", y), "% of normal") +
+  scale_fill_gradient2(low = orange, mid = "grey92", high = blue, midpoint = 100, limits = c(0, 200), oob = scales::squish, name = "% of normal")))
+last <- max(m$year)
+if (2005 %in% years) map_april(2005)
+if (last != 2005) map_april(last)
+```
+
+Normal is the middle value of `r base[1]`–`r base[2]`. Colors stop at 200%.
+
+```{r}
+#| label: fig-gap
+#| fig-cap:
+#|   - "The cool season before the 2005 fires."
+#|   - "The cool season of 1993, which was about as wet at the stations but had a longer dry break there."
+#| fig-width: 7
+#| fig-height: 5
+gap <- terra::rast(rhythm_file("longest_gap", "cool")); gy <- as.integer(format(as.Date(terra::time(gap)), "%Y"))
+for (y in intersect(c(2005, 1993), gy)) print(suppressMessages(map_raster(gap[[match(y, gy)]], paste("Longest gap between soaking spells, cool season", y), "Days") +
+  scale_fill_gradient(low = "#e8f1fb", high = "#0d3b73", limits = c(0, 182), name = "Days")))
+```
+
+## How they are calculated
+
+- **Rain** and **night temperature** are PRISM's daily grids. **Evaporation demand** is gridMET's grass reference evapotranspiration, interpolated to PRISM's cells as for SPEI.
+- **Soil:** a layer that holds `r s$soil_mm` mm. Each day's rain is added, then it loses water in proportion to how full it is and to that day's evaporation demand.
+- **Growth day:** soil wetness scaled from 0 at `r 100 * s$wet_ramp[1]`% full to 1 at `r 100 * s$wet_ramp[2]`%, times night temperature scaled from 0 at `r s$tmin_ramp[1]` °C to 1 at `r s$tmin_ramp[2]` °C.
+- **Damp soil**, which holds the drying clock at 0, is at least `r 100 * s$wet_ramp[1]`% full.
+- **Spell:** days with at least 1 mm of rain and no more than one dry day between them. The longest gap counts from the first and to the last day of the season.
+- **Germinating rain:** the first spell of at least `r s$germinate_mm` mm that starts between `r format(as.Date(paste0("2001-", s$germinate_dates[1])), "%B %-d")` and `r format(as.Date(paste0("2001-", s$germinate_dates[2])), "%B %-d")`, within the cool season. Blank where there was none.
+- A missing day counts as no rain, or repeats the day before for temperature and evaporation.
+
+These thresholds are starting guesses, the same for every cell. They are in `config.yml` (`daily_indices`), and the seasons are in `seasons.yml`. After changing one, run `Rscript R/run_daily_indices.R` again.
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```

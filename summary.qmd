@@ -63,7 +63,7 @@ This order is a proposal, not a settled plan.
 ### Analyses
 
 1. **Finish the fire baseline:** fires, acres and large-fire years, for all, lightning and human-caused fires, near the uplands and in the open desert.
-2. **Test the climate link:** compare rain, temperature and dryness over the seasons before active and quiet fire years, with 2005 as the first case. This needs the [drought indices](catalog/drought.qmd), whose scripts are ready to run, and may use some of the [daily indices](analyses/04_daily_climate_indices.qmd) now being tried out.
+2. **Test the climate link:** compare rain, temperature and dryness over the seasons before active and quiet fire years, with 2005 as the first case. It starts with the [drought indices](catalog/drought.qmd), and the [daily indices](catalog/daily_indices.qmd) of how a season unfolds come next.
 3. **Bring in fuel directly:** compare rain and plant production with distance from the uplands, then look for years with fuel but little fire.
 4. **Estimate when plants dry out** each spring and after the monsoon from the satellite greenness record, checked against the USGS weekly maps.
 5. **Trace how the largest crossing fires grew** day by day, to see which way they ran.
