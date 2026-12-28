@@ -193,6 +193,17 @@ read_mtbs_fires <- function(cfg = load_config()) {
   fires
 }
 
+# Start date of each fire: the MTBS ignition date, or the linked FPA FOD discovery date where the two are more than
+# date_gap_days apart (MTBS dates the King Valley Fire of October 2005 to January 1).
+mtbs_start_date <- function(fires, gap_days = load_config()$crossing_fires$date_gap_days) {
+  d <- as.Date(fires$ig_date)
+  if (is.null(fires$fod_discovery_date)) return(d)
+  fod <- as.Date(fires$fod_discovery_date)
+  swap <- (abs(as.numeric(fod - d)) > gap_days) %in% TRUE
+  d[swap] <- fod[swap]
+  d
+}
+
 # write = FALSE returns the table without writing it (used by the catalog page when the
 # processed files are not there yet).
 build_mtbs_fires <- function(fod_file = data_path("fpa_fod", "fpa_fod_studybox.gpkg"), write = TRUE) {
