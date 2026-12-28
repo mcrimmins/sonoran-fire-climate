@@ -1,6 +1,7 @@
 # Indices that follow temperature and rain day by day, to describe how a season unfolds and not only how much rain or
-# heat it had. CANDIDATES to discuss (analyses/04). They describe weather and climate: "growth" means weather that
-# suits growth, not measured plants.
+# heat it had (analyses/04). They describe weather and climate: "growth" means weather that suits growth, not measured
+# plants. Growth days, growth memory, the drying clock and rain rhythm are made for every 4 km cell
+# (R/build_daily_indices.R); the others are candidates, at stations only.
 #
 # Matrices are cells x days, as in R/drought_indices.R, so stations and grids use the same code. Every index on a day uses
 # only that day and earlier ones, so it can be followed in real time. Settings: config.yml daily_indices.
@@ -22,8 +23,10 @@ daily_settings <- function() load_config()$daily_indices
 
 # ---- Daily states -----------------------------------------------------------------------------
 
-soil_wetness <- function(ppt, pet, capacity = daily_settings()$soil_mm) {
-  w <- numeric(nrow(ppt)); out <- ppt
+# `start` = the value on the day before the first column, one per cell, to carry on from an earlier piece of the record
+
+soil_wetness <- function(ppt, pet, capacity = daily_settings()$soil_mm, start = numeric(nrow(ppt))) {
+  w <- start * capacity; out <- ppt
   for (j in seq_len(ncol(ppt))) {
     w <- pmin(w + ppt[, j], capacity)
     w <- w * exp(-pet[, j] / capacity)          # losses slow down as the soil dries
@@ -35,14 +38,22 @@ soil_wetness <- function(ppt, pet, capacity = daily_settings()$soil_mm) {
 growth_days <- function(wet, tmin, s = daily_settings())
   ramp01(wet, s$wet_ramp[1], s$wet_ramp[2]) * ramp01(tmin, s$tmin_ramp[1], s$tmin_ramp[2])
 
-growth_memory <- function(growth, fade_days = daily_settings()$fade_days) {
-  m <- numeric(nrow(growth)); out <- growth
+# Growth days added up since the start of the fire year (seasons.yml)
+growth_so_far <- function(growth, dates, start = numeric(nrow(growth))) {
+  first <- format(dates, "%m-%d") == load_seasons()$fire_year_start
+  g <- start; out <- growth
+  for (j in seq_len(ncol(growth))) { g <- (if (first[j]) 0 else g) + growth[, j]; out[, j] <- g }
+  out
+}
+
+growth_memory <- function(growth, fade_days = daily_settings()$fade_days, start = numeric(nrow(growth))) {
+  m <- start; out <- growth
   for (j in seq_len(ncol(growth))) { m <- m * exp(-1 / fade_days) + growth[, j]; out[, j] <- m }
   out
 }
 
-drying_clock <- function(wet, pet, dry_below = daily_settings()$wet_ramp[1]) {
-  k <- numeric(nrow(wet)); out <- wet
+drying_clock <- function(wet, pet, dry_below = daily_settings()$wet_ramp[1], start = numeric(nrow(wet))) {
+  k <- start; out <- wet
   for (j in seq_len(ncol(wet))) { k <- ifelse(wet[, j] >= dry_below, 0, k + pet[, j]); out[, j] <- k }
   out
 }
@@ -105,27 +116,50 @@ daily_states <- function(ppt, tmax, tmin, pet, dates, years = load_config()$drou
 
 # ---- Once per season ---------------------------------------------------------------------------------
 
-# Rain spells of one series: wet days (>= 1 mm) with at most one dry day between them. Returns first, last (positions), mm.
-rain_spells <- function(p, wet_mm = 1) {
-  i <- which(!is.na(p) & p >= wet_mm)
-  if (!length(i)) return(data.frame(first = integer(), last = integer(), mm = numeric()))
-  g <- cumsum(c(1, diff(i) > 2))
-  data.frame(first = as.integer(tapply(i, g, min)), last = as.integer(tapply(i, g, max)), mm = as.numeric(tapply(p[i], g, sum)))
+# Rain of one season, p = cells x days, dates = its days. A spell is a run of wet days (>= wet_mm) with at most one dry
+# day between them; a soaking spell has at least soak_mm. One row per cell:
+#   total          mm
+#   soaks          number of soaking spells
+#   biggest_share  share of the total that fell in the biggest spell
+#   middle         day of the season by which half of the total had fallen (1 = first day)
+#   longest_gap    most days in a row without a soaking spell, counting from the first and to the last day of the season
+#   germination    first day of the first spell of at least germinate_mm that starts within the germination dates
+season_rhythm <- function(p, dates, s = daily_settings(), wet_mm = 1) {
+  n <- ncol(p); gaps <- rowMeans(is.na(p)); p[is.na(p)] <- 0
+  md <- format(dates, "%m-%d"); can_start <- md >= s$germinate_dates[1] & md <= s$germinate_dates[2]
+  total <- rowSums(p); zero <- numeric(nrow(p))
+  mm <- first <- leave <- soaks <- biggest <- longest <- cum <- zero
+  last <- zero - 9; germ <- middle <- rep(NA_real_, nrow(p))
+  for (t in seq_len(n + 1)) {
+    wet <- if (t <= n) which(p[, t] >= wet_mm) else seq_len(nrow(p))
+    new <- wet[t - last[wet] > 2 | t > n]                  # a new spell starts here (after the last day: close them all)
+    e <- new[last[new] > 0]                                # so the one before it is complete
+    biggest[e] <- pmax(biggest[e], mm[e])
+    k <- e[mm[e] >= s$soak_mm]
+    longest[k] <- pmax(longest[k], first[k] - leave[k] - 1); leave[k] <- last[k]; soaks[k] <- soaks[k] + 1
+    g <- e[is.na(germ[e]) & mm[e] >= s$germinate_mm & can_start[first[e]]]
+    germ[g] <- first[g]
+    if (t > n) break
+    mm[new] <- 0; first[new] <- t
+    mm[wet] <- mm[wet] + p[wet, t]; last[wet] <- t
+    cum <- cum + p[, t]
+    middle[is.na(middle) & total > 0 & cum >= total / 2 - 1e-6] <- t           # (allowing for rounding)
+  }
+  longest <- pmax(longest, n - leave)
+  out <- cbind(total = total, soaks = soaks, biggest_share = ifelse(total > 0, biggest / total, NA), middle = middle,
+               longest_gap = longest, germination = germ)
+  out[gaps > 0.02, ] <- NA
+  out
 }
 
-# p, dates = one series; from, to = first and last days of the seasons (vectors of the same length)
+# The same for one series and several seasons: from, to = first and last days (vectors of the same length)
 rain_rhythm <- function(p, dates, from, to, s = daily_settings()) {
   one <- function(a, b) {
     j <- which(dates >= a & dates <= b)
-    if (length(j) < as.integer(b - a) + 1) return(data.frame(total = NA, soaks = NA, biggest_share = NA, middle = NA, longest_gap = NA, germination = as.Date(NA)))
-    q <- p[j]; d <- dates[j]; e <- rain_spells(q); tot <- sum(q, na.rm = TRUE)
-    soak <- e[e$mm >= s$soak_mm, ]
-    edge <- c(a - 1, d[soak$first], b + 1); leave <- c(a - 1, d[soak$last])
-    # germinating rain: a spell of at least germinate_mm that starts inside the germination dates
-    md <- format(d[e$first], "%m-%d"); g <- which(e$mm >= s$germinate_mm & md >= s$germinate_dates[1] & md <= s$germinate_dates[2])
-    data.frame(total = tot, soaks = nrow(soak), biggest_share = if (tot > 0) max(e$mm, 0) / tot else NA,
-               middle = if (tot > 0) which(cumsum(q) >= tot / 2)[1] else NA,
-               longest_gap = max(as.integer(edge[-1] - leave) - 1), germination = if (length(g)) d[e$first[g[1]]] else as.Date(NA))
+    x <- if (length(j) < as.integer(b - a) + 1) NULL else as.data.frame(season_rhythm(matrix(p[j], 1), dates[j], s))
+    if (is.null(x)) x <- data.frame(total = NA, soaks = NA, biggest_share = NA, middle = NA, longest_gap = NA, germination = NA)
+    x$germination <- a - 1 + x$germination
+    x
   }
   cbind(from = from, to = to, do.call(rbind, Map(function(a, b) one(as.Date(a), as.Date(b)), as.character(from), as.character(to))))
 }

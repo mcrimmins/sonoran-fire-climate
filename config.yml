@@ -55,6 +55,7 @@ default:
     land_ownership: { dir: "land_ownership" }
     geo_4km:    { dir: "geo_4km", in: processed }   # all of the above per PRISM cell, and at each FPA FOD fire
     drought:    { dir: "drought", in: processed }   # daily SPI, SPEI, EDDI on the PRISM grid
+    daily_indices: { dir: "daily_indices", in: processed }   # growth days, growth memory, drying clock, rain rhythm (PRISM grid)
     ghcn_stations: { dir: "ghcn_stations" }   # daily records of the long-running stations below (~20 MB)
 
   # Study area polygons (study_area_sf() in R/setup.R).
@@ -101,7 +102,9 @@ default:
     workers: 2
     scratch_dir: null              # folder for temporary files; null = the drought folder. `run_drought.R test` says how much space they need
 
-  # Candidate daily indices of temperature and rain (R/daily_indices.R, tried out in analyses/04). PROPOSED values.
+  # Daily indices of temperature and rain (R/daily_indices.R, tried out in analyses/04). Growth days, growth memory, the
+  # drying clock and rain rhythm are made on the grid (R/run_daily_indices.R): Mike, 2026-12-28. The values are PROPOSED.
+  # A change to the first four, soak_mm or the germination settings redoes the grids.
   daily_indices:
     soil_mm: 50            # water a shallow soil layer holds
     wet_ramp: [0.15, 0.5]  # share of that at which growth starts, and is no longer held back; below the first = dried out

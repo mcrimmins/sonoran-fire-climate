@@ -31,19 +31,19 @@ drought_log <- function(...) message(format(Sys.time(), "%H:%M:%S"), "  ", ...)
 
 # ---- Inputs --------------------------------------------------------------------------------
 
-drought_sources <- function(years = NULL) {
-  one <- function(key, var) {
-    f <- list.files(data_path(key, var), "_[0-9]{4}\\.nc$", full.names = TRUE)
-    f <- f[!grepl("\\.part\\.nc$", f)]
-    y <- as.integer(sub(".*_([0-9]{4})\\.nc$", "\\1", f))
-    d <- data.frame(file = f, year = y)[order(y), ]
-    if (!is.null(years)) d <- d[d$year %in% years, ]
-    if (!nrow(d)) stop("No ", key, " ", var, " files in ", data_path(key, var))
-    if (any(diff(d$year) != 1)) stop(key, " ", var, ": years missing between ", min(d$year), " and ", max(d$year))
-    d
-  }
-  list(ppt = one("prism", "ppt"), pet = one("gridmet", "pet"))
+# The yearly files of one variable: file, year
+yearly_files <- function(key, var, years = NULL) {
+  f <- list.files(data_path(key, var), "_[0-9]{4}\\.nc$", full.names = TRUE)
+  f <- f[!grepl("\\.part\\.nc$", f)]
+  y <- as.integer(sub(".*_([0-9]{4})\\.nc$", "\\1", f))
+  d <- data.frame(file = f, year = y)[order(y), ]
+  if (!is.null(years)) d <- d[d$year %in% years, ]
+  if (!nrow(d)) stop("No ", key, " ", var, " files in ", data_path(key, var))
+  if (any(diff(d$year) != 1)) stop(key, " ", var, ": years missing between ", min(d$year), " and ", max(d$year))
+  d
 }
+
+drought_sources <- function(years = NULL) list(ppt = yearly_files("prism", "ppt", years), pet = yearly_files("gridmet", "pet", years))
 
 # Bilinear weights from the cells of grid `from` to the cell centres of grid `to`: up to 4 cells each
 bilinear_weights <- function(from, to) {
@@ -218,19 +218,22 @@ collect_year <- function(name, k, dates, year, scratch) {
 }
 
 # Same layout as the PRISM files: lon, lat (north to south), time; readable by terra, ncdf4 and Python
-write_drought_nc <- function(m, grid, dates, file, name, longname) {
+# scale = size of one step of the 16-bit integers the values are stored as
+write_drought_nc <- function(m, grid, dates, file, name, longname, units = "1", scale = 0.001) {
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
   lon <- ncdf4::ncdim_def("longitude", "degrees_east", terra::xFromCol(grid, seq_len(ncol(grid))))
   lat <- ncdf4::ncdim_def("latitude", "degrees_north", terra::yFromRow(grid, seq_len(nrow(grid))))
   time <- ncdf4::ncdim_def("time", "days since 1970-01-01", as.integer(dates), calendar = "standard")
-  v <- ncdf4::ncvar_def(name, "1", list(lon, lat, time), missval = missing_int, longname = longname, prec = "short",
+  v <- ncdf4::ncvar_def(name, units, list(lon, lat, time), missval = missing_int, longname = longname, prec = "short",
                         compression = 5, chunksizes = c(ncol(grid), nrow(grid), min(31, length(dates))))
   crs <- ncdf4::ncvar_def("crs", "", list(), prec = "integer")
   part <- sub("\\.nc$", ".part.nc", file)
   nc <- ncdf4::nc_create(part, list(v, crs), force_v4 = TRUE)
-  m <- round(m * 1000); m[is.na(m)] <- missing_int
+  m <- round(m / scale)
+  if (any(abs(m) > 32767, na.rm = TRUE)) stop(basename(file), ": values too large for a step of ", scale)
+  m[is.na(m)] <- missing_int
   ncdf4::ncvar_put(nc, v, array(as.integer(m), c(ncol(grid), nrow(grid), length(dates))))
-  ncdf4::ncatt_put(nc, v, "scale_factor", 0.001, prec = "double")
+  ncdf4::ncatt_put(nc, v, "scale_factor", scale, prec = "double")
   ncdf4::ncatt_put(nc, v, "grid_mapping", "crs")
   ncdf4::ncatt_put(nc, "crs", "grid_mapping_name", "latitude_longitude")
   ncdf4::ncatt_put(nc, "crs", "crs_wkt", terra::crs(grid))
@@ -319,13 +322,17 @@ build_drought <- function(overwrite = FALSE, years = NULL) {
 drought_at <- function(lon, lat, date, names = NULL, days_before = 1) {
   s <- drought_settings()
   if (is.null(names)) names <- as.vector(outer(s$windows, s$indices, function(w, i) drought_name(i, w)))
-  day <- as.Date(date) - days_before
-  if (length(lon) != length(day) || length(lat) != length(day)) stop("drought_at: lon, lat and date must have the same length")
+  daily_values_at("drought", names, lon, lat, as.Date(date) - days_before)
+}
+
+# The same for any dataset with files <name>/<name>_<year>.nc on the PRISM grid
+daily_values_at <- function(key, names, lon, lat, day) {
+  if (length(lon) != length(day) || length(lat) != length(day)) stop("lon, lat and date must have the same length")
   yr <- as.integer(format(day, "%Y"))
   out <- as.data.frame(matrix(NA_real_, length(day), length(names), dimnames = list(NULL, names)))
   cell <- NULL
   for (n in names) for (y in sort(unique(yr))) {
-    f <- data_path("drought", n, sprintf("%s_%d.nc", n, y))
+    f <- data_path(key, n, sprintf("%s_%d.nc", n, y))
     if (!file.exists(f)) next
     r <- terra::rast(f)
     if (is.null(cell)) cell <- terra::cellFromXY(r, cbind(lon, lat))
