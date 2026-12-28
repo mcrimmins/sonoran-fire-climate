@@ -3,7 +3,9 @@
 #   Rscript R/check_synoptic.R            # on the machine with the data; run again any time
 # Reads <synoptic>/obs and writes to <processed_dir>/synoptic_check/:
 #   station_years.csv   one row per station and UTC year (columns below)
+#   station_months.csv  one row per station, year and month: % of the month's hours with wind, temperature and humidity
 #   stations.csv        one row per station
+#   normals_stations.csv  per station: usable years overall and for each month, and which stations qualify for normals
 #   completeness.pdf    one heatmap per network: share of hours with a wind report
 #
 # INTERNAL USE: these results come from Synoptic data, and Synoptic's terms (section 2.2(d), checked
@@ -26,6 +28,12 @@ source(here::here("R/download_synoptic.R"))
 suppressPackageStartupMessages(library(data.table))
 
 THIN_PCT <- 75   # below this a station-year is flagged as thin (our choice)
+
+# Stations for normals (proposed 2026-12-28): wind, temperature and humidity together in at least THIN_PCT of
+# the hours, in at least NORMALS_MIN_YEARS of these years. Judged for whole years and for each calendar
+# month, because a year can pass while missing a whole season. Months are UTC months.
+NORMALS_YEARS <- 2014:2025
+NORMALS_MIN_YEARS <- 10
 
 hour_index <- function(utc) {   # hours since 1970 from "2024-06-15T13:05:00Z"
   as.integer(as.Date(substr(utc, 1, 10))) * 24L + as.integer(substr(utc, 12, 13))
@@ -60,7 +68,7 @@ check_station <- function(row) {
   # Record of the station, in hours: listed dates widened to the reports actually present
   start <- min(c(if (!is.na(row$record_start)) day_index(row$record_start), first))
   end <- max(c(if (!is.na(row$record_end)) day_index(row$record_end) + 23L, last))
-  rbindlist(lapply(seq_along(x), function(i) {
+  years <- rbindlist(lapply(seq_along(x), function(i) {
     s <- x[[i]]; y <- yrs[i]
     y0 <- day_index(sprintf("%d-01-01", y)); y1 <- day_index(sprintf("%d-12-31", y)) + 23L
     # The current year ends when its file was written
@@ -75,6 +83,15 @@ check_station <- function(row) {
                longest_gap_days = if (n == 0) NA_real_ else round(max(diff(c(a - 1L, w[w >= a & w <= b], b + 1L)) - 1L) / 24, 1),
                minutes_between = s$minutes %||% NA_real_, rows_before_listed_start = s$early %||% 0L)
   }))
+  # Months are judged against the whole calendar month; months after the file was written are left out
+  months <- rbindlist(lapply(seq_along(x), function(i) {
+    m0 <- as.Date(sprintf("%d-%02d-01", yrs[i], 1:12)); m1 <- c(m0[-1], as.Date(sprintf("%d-01-01", yrs[i] + 1)))
+    all3 <- Reduce(intersect, x[[i]]$hours)
+    n <- vapply(1:12, function(m) sum(all3 >= day_index(m0[m]) & all3 < day_index(m1[m])), 0L)
+    data.table(stid = id, name = row$name, network = row$network, year = yrs[i], month = 1:12,
+               pct_all3 = round(100 * n / (day_index(m1) - day_index(m0)), 1))[m0 <= as.Date(file.mtime(f[i]))]
+  }))
+  list(years = years, months = months)
 }
 
 check_synoptic <- function(cores = max(1L, min(4L, parallel::detectCores() - 1L))) {
@@ -85,9 +102,9 @@ check_synoptic <- function(cores = max(1L, min(4L, parallel::detectCores() - 1L)
   one <- function(i) tryCatch(check_station(st[i, ]), error = function(e) paste(st$stid[i], conditionMessage(e)))
   res <- if (.Platform$OS.type == "windows") lapply(seq_len(nrow(st)), one) else
     parallel::mclapply(seq_len(nrow(st)), one, mc.cores = cores, mc.preschedule = FALSE)
-  bad <- vapply(res, function(r) !is.null(r) && !is.data.frame(r), logical(1))
+  bad <- vapply(res, function(r) !is.null(r) && !is.list(r), logical(1))
   if (any(bad)) stop("could not check: ", paste(unlist(res[bad]), collapse = "; "))
-  sy <- rbindlist(res)
+  sy <- rbindlist(lapply(res, `[[`, "years")); sm <- rbindlist(lapply(res, `[[`, "months"))
   if (nrow(sy) == 0) stop("no Synoptic files found in ", data_path("synoptic", "obs"))
   sy[, thin := is.na(pct_wind) | pct_wind < THIN_PCT]
 
@@ -106,7 +123,10 @@ check_synoptic <- function(cores = max(1L, min(4L, parallel::detectCores() - 1L)
                      longest_gap_days = max(longest_gap_days, na.rm = TRUE)),
                  by = .(stid, name, network)]
   fwrite(sy, file.path(out, "station_years.csv"))
+  fwrite(sm, file.path(out, "station_months.csv"))
   fwrite(stations, file.path(out, "stations.csv"))
+  norm <- screen_normals(sy, sm)
+  fwrite(norm, file.path(out, "normals_stations.csv"))
   plot_synoptic(sy, file.path(out, "completeness.pdf"))
 
   cat(sprintf("\n%d stations, %s station-years on disk; %d expected station-year(s) have no file\n",
@@ -118,8 +138,62 @@ check_synoptic <- function(cores = max(1L, min(4L, parallel::detectCores() - 1L)
   b <- stations[, .(full_10y = sum(full_years >= 10)), by = network]
   print(as.data.frame(a[b, on = "network"]), row.names = FALSE)
   cat("\nReports before the listed start date, station-years: ", sum(sy$rows_before_listed_start > 0, na.rm = TRUE), "\n", sep = "")
-  cat("Tables and heatmaps: ", out, " (internal use only)\n", sep = "")
+  report_normals(norm, st, cfg)
+  cat("\nTables and heatmaps: ", out, " (internal use only)\n", sep = "")
   invisible(sy)
+}
+
+# Per station: years (of NORMALS_YEARS) that pass on the whole year, and years that pass in each month
+screen_normals <- function(sy, sm) {
+  hours <- function(y) 24 * as.integer(as.Date(sprintf("%d-01-01", y + 1)) - as.Date(sprintf("%d-01-01", y)))
+  a <- sy[, .(years_ok = sum(pct_all3 * hours_in_record / hours(year) >= THIN_PCT & year %in% NORMALS_YEARS, na.rm = TRUE)),
+          by = .(stid, name, network)]
+  m <- sm[, .(ok = sum(pct_all3 >= THIN_PCT & year %in% NORMALS_YEARS)), by = .(stid, month)]
+  w <- dcast(m, stid ~ factor(month.abb[month], levels = month.abb), value.var = "ok", fill = 0L, drop = FALSE)
+  a <- a[w, on = "stid"]
+  mm <- as.matrix(a[, month.abb, with = FALSE])
+  a[, `:=`(months_ok = rowSums(mm >= NORMALS_MIN_YEARS),
+           short_months = apply(mm < NORMALS_MIN_YEARS, 1, function(z) paste(month.abb[z], collapse = " ")))]
+  a[, `:=`(pass_years = years_ok >= NORMALS_MIN_YEARS, pass_months = months_ok == 12L)]
+  a[order(network, stid)]
+}
+
+report_normals <- function(norm, st, cfg) {
+  cat(sprintf("\nStations for normals: wind, temperature and humidity in %d%% of hours, in %d or more of %d-%d\n",
+              THIN_PCT, NORMALS_MIN_YEARS, min(NORMALS_YEARS), max(NORMALS_YEARS)))
+  print(as.data.frame(norm[, .(stations = .N, pass_whole_years = sum(pass_years), pass_every_month = sum(pass_months),
+                               pass_both = sum(pass_years & pass_months)), by = network]), row.names = FALSE)
+  drop <- norm[pass_years & !pass_months, .(network, stid, name = substr(name, 1, 30), years_ok, short_months)]
+  if (nrow(drop)) { cat("\nPass on whole years but short in some months:\n"); print(as.data.frame(drop), row.names = FALSE) }
+  cat("\nStations with enough years, by month:\n")
+  print(vapply(month.abb, function(m) sum(norm[[m]] >= NORMALS_MIN_YEARS), 0L))
+
+  # How far the study area is from the nearest station, on a 5 km grid. RAWS are not screened for completeness.
+  area <- study_area_sf("exploratory", cfg = cfg)
+  if (is.null(area)) { cat("\nNo study area file here, so no coverage table\n"); return(invisible(NULL)) }
+  area <- sf::st_union(sf::st_make_valid(sf::st_transform(area, 5070)))
+  g <- sf::st_make_grid(area, cellsize = 5000, what = "centers")
+  g <- g[lengths(sf::st_intersects(g, area)) > 0]
+  km_to <- function(d) {
+    p <- sf::st_transform(sf::st_as_sf(d, coords = c("longitude", "latitude"), crs = 4326), 5070)
+    apply(matrix(as.numeric(sf::st_distance(g, p)), nrow = length(g)), 1, min) / 1000
+  }
+  xy <- c("longitude", "latitude")
+  sets <- list(`Synoptic, whole years` = st[st$stid %in% norm[pass_years == TRUE]$stid, xy],
+               `Synoptic, years and months` = st[st$stid %in% norm[pass_years & pass_months]$stid, xy])
+  rf <- data_path("raws", "stations.csv")
+  if (file.exists(rf)) {
+    raws <- utils::read.csv(rf)[, xy]; raws <- raws[stats::complete.cases(raws), ]
+    sets$`RAWS, all` <- raws
+    sets$`RAWS + Synoptic, years and months` <- rbind(raws, sets[[2]])
+  }
+  cat("\nStudy area by distance to the nearest station:\n")
+  print(do.call(rbind, lapply(names(sets), function(n) {
+    if (nrow(sets[[n]]) == 0) return(data.frame(set = n, stations = 0, median_km = NA, pct_within_25km = 0, pct_within_50km = 0))
+    k <- km_to(sets[[n]])
+    data.frame(set = n, stations = nrow(sets[[n]]), median_km = round(stats::median(k)),
+               pct_within_25km = round(100 * mean(k <= 25)), pct_within_50km = round(100 * mean(k <= 50)))
+  })), row.names = FALSE)
 }
 
 plot_synoptic <- function(sy, file) {
