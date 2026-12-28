@@ -2,9 +2,9 @@
 title: "Summary: what we know so far"
 ---
 
-*Results as of December 25, 2026. This page is written by hand from the analysis and data pages it links to. Those pages update when they are re-run and this one doesn't, so if a number differs, trust the linked page.*
+*Results as of December 28, 2026. This page is written by hand from the analysis and data pages it links to. Those pages update when they are re-run and this one doesn't, so if a number differs, trust the linked page.*
 
-**In short:** we have described when and where Sonoran Desert fires burn, and settled on seasons to study them with. Large fires cluster in April to June and near the desert's edge with higher country, but in rare years, above all 2005, the open desert burns too. **We have not yet tested how climate drives any of this.** That comes next.
+**In short:** large Sonoran Desert fires cluster in April to June and near the desert's edge with higher country. In rare years, above all 2005, the open desert burns too. **Our first look at climate finds that a wet winter just before the fire season is not enough to make a big fire year,** though it may bring more fires of 100 acres or more. The weather of the year before that may matter more, but there are few big years to learn from, so these are leads to test and not a forecast.
 
 ## What we have learned
 
@@ -35,6 +35,18 @@ title: "Summary: what we know so far"
 - **Many "desert" fires burn mostly outside the desert.** Of 225 large wildfires that touched the study area, 99 crossed its edge, and only 30% of the total acres burned inside. Counting whole fires would overstate desert burning about threefold. ([Fires that cross the edge](analyses/02_crossing_fires.qmd))
 - **Fires that burned uphill more often started outside the desert.** Of the 34 where we can tell, 23 started outside and 11 inside. Another 18 started too close to the edge to say. ([Fires that cross the edge](analyses/02_crossing_fires.qmd))
 
+### Climate before big fire years
+
+We compared the two years before the 10 biggest fire years with those before the quiet ones, from 1984 to 2024, separately near the uplands and in the open desert. "By chance" below is how often shuffled years give a difference as large, allowing for all 18 comparisons made in each area. ([The climate before big and quiet fire years](analyses/05_climate_before_big_fire_years.qmd))
+
+- **A wet cool season just before is not enough.** Near the uplands, 13 fire years followed one: 5 were big and 6 quiet. In the open desert it was 3 big and 6 quiet out of 11.
+- **Near the uplands, the clearest signal is a dry, thirsty monsoon the summer before.** The air drew more moisture than before quiet years. The chance figure is 5%, so this is a promising lead and not proof.
+- **A wet cool season a year earlier is a weaker lead in both areas.** By chance alone, a difference this large turns up 12% of the time in the open desert and 23% near the uplands.
+- **Both leads hold without 2005** and with long-term trends taken out.
+- **A wet cool season just before may bring more fires of 100 acres or more.** From 1993 to 2024, fire years that followed one tended to have more of them (rank correlation 0.41 near the uplands, 0.34 in the open desert, where about 0.36 is unlikely to be chance for a single test). The two leads above show up in these counts too, in both areas (0.45 to 0.55). None of this has been checked without 2005 or for the number of comparisons made.
+- **2005 had its own run-up.** In the open desert, the cool season just before it was the second wettest of the 41, while the one a year earlier was ordinary.
+- **No daily index clearly beats plain rain so far.** At 10 weather stations, an index that adds up good growing days over about a year followed April to June burning only slightly better than two-year rainfall did, a difference that could be chance. ([Daily indices](analyses/04_daily_climate_indices.qmd))
+
 ### Rain and plant growth
 
 - **Arizona and California get their rain differently.** The monsoon brings 37% of the year's rain in the Arizona part and 21% in the California part, where greenness shows no summer rise. ([Seasons](analyses/01_season_definitions.qmd))
@@ -42,28 +54,30 @@ title: "Summary: what we know so far"
 
 ## New questions
 
-1. **What made 2005 possible in the open desert?** Was it unusual rain and plant growth, fire weather, many ignitions, or all three? Could it have been seen coming?
+1. **What made 2005 possible in the open desert?** It followed a very wet cool season, but other wet ones brought little fire. In 2005 the soaking rains came at shorter intervals than in 1993, which was about as wet. Was that rhythm the difference, or was it fire weather and ignitions?
 2. **Why do large fires favor the land near the uplands?** That land is also higher, steeper, mostly wetter desert and has more lightning fires. We can't yet say which of these matters most.
 3. **Why do fires in the open desert stay small?** Sparse fuel is the obvious suspect, but quick access and firefighting could also play a part.
 4. **For fires that cross the edge, does desert fuel or upland dryness matter more?** The start locations point toward the uplands for many of them, but don't show which way a fire ran.
-5. **Why do some years with plenty of fuel have little fire?** Plants may not dry out before the spring winds, the monsoon may come early, or there may be no ignitions.
+5. **Why do some wet years have little fire?** Six quiet years near the uplands followed a wet cool season. Plants may not have dried out before the spring winds, the monsoon may have come early, or there may have been no ignitions.
 6. **Does an early or late monsoon change the fire season?** Fixed dates describe daily weather about as well as each year's own dates, but the onset date may still help explain fires.
-7. **How much can a few years tell us?** Three fire years (2020, 2005 and 2021) hold 65% of the acres in uphill fires. Any relationship we find has to be checked without them.
+7. **Why would the weather a year or more earlier matter?** Dead grass left standing from an earlier wet winter could carry fire, and a dry monsoon could help dry it out. We haven't tested either idea.
+8. **How much can a few years tell us?** 2005 holds 77% of the open desert's large-fire acres, and three fire years (2020, 2005 and 2021) hold 65% of the acres in uphill fires. Any relationship we find has to be checked without them.
 
 ## Next steps
 
-This order is a proposal, not a settled plan.
+The fire baseline, the drought indices and the first climate comparison are done. The order below is a proposal, not a settled plan.
 
 ### Choices to confirm
 
 - **Edge fires:** does "crossing" mean at least 5% of a fire's acres on each side, and "uphill" at least 500 ft higher outside?
-- **Uplands:** is 3,000 ft the right line?
-- **Big and quiet fire years:** are the top quarter and the bottom third of years by acres, ranked separately near the uplands and in the open desert, the right cutoffs? The first comparison is on [The climate before big and quiet fire years](analyses/05_climate_before_big_fire_years.qmd).
+- **Uplands:** is 3,000 ft the right line, and are "within 3 miles" and "25 miles or more" the right distances for the two areas?
+
+One choice is good enough to work with for now: big fire years are the top quarter by acres and quiet years the bottom third, ranked separately in each area.
 
 ### Analyses
 
-1. **Finish the fire baseline:** fires, acres and large-fire years, for all, lightning and human-caused fires, near the uplands and in the open desert.
-2. **Test the climate link:** compare rain, temperature and dryness over the seasons before active and quiet fire years, with 2005 as the first case. It starts with the [drought indices](catalog/drought.qmd), and the [daily indices](catalog/daily_indices.qmd) of how a season unfolds come next.
+1. **Put four daily indices on the 4 km grid:** growth days, growth memory, the drying clock and rain rhythm. The [scripts](catalog/daily_indices.qmd) are written and the full run comes next.
+2. **Test the climate leads properly:** repeat the comparison cell by cell with the [drought indices](catalog/drought.qmd) and the four daily ones, and score it on years left out.
 3. **Bring in fuel directly:** compare rain and plant production with distance from the uplands, then look for years with fuel but little fire.
 4. **Estimate when plants dry out** each spring and after the monsoon from the satellite greenness record, checked against the USGS weekly maps.
 5. **Trace how the largest crossing fires grew** day by day, to see which way they ran.
@@ -71,7 +85,7 @@ This order is a proposal, not a settled plan.
 
 ### Turning results into something useful
 
-- **Talk with fire and land managers** about the decisions they face and how far ahead they need information. Questions to ask and ideas for products are collected in [For managers](managers.qmd).
+- **Talk with fire and land managers** about the decisions they face and how far ahead they need information. [For managers](managers.qmd) lists 20 questions to ask, none asked yet, and ideas for products.
 - **Prototype one fire event summary,** from the climate of the years before to the weather during the fire.
 
 The [analysis framework](docs/analysis_framework.md) has the methods behind these steps, the [decision log](docs/decision_log.md) records what has been settled, and [Cautions](catalog/cautions.qmd) lists the limits of each dataset.
