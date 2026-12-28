@@ -12,6 +12,7 @@ title: "Summary: what we know so far"
 
 - **Three seasons describe the year well.** Dry foresummer (April–June), monsoon (July–September) and cool season (October–March) explain 77% of the normal yearly swing in rain, humidity, temperature and dryness of the air. The best possible three-way split explains 78%. ([Seasons](analyses/01_season_definitions.qmd))
 - **The dry foresummer is the main fire season.** It has 44% of all fires, but 67% of large ones (about 1,000 acres or more). In a normal year, desert greenness peaks in early March and fades through June, while fire danger climbs to its peak in late June. ([Seasons](analyses/01_season_definitions.qmd))
+- **The fire year starts October 1,** with the cool season and the water year. About 5% of large fires start within 30 days of that date, against 2% for November 1, a small cost for keeping everything on one date. ([Seasons](analyses/01_season_definitions.qmd))
 - **Lightning fires are few but matter.** They are 3% of recorded fires and 23% of those over 1,000 acres, and 60% of them start in the monsoon. The cause is unknown for about 30% of all fires, so these shares are approximate. ([FPA FOD](catalog/fpa_fod.qmd), [Seasons](analyses/01_season_definitions.qmd))
 - **The monsoon's start moves.** It typically begins around July 4, and falls between June 23 and July 13 in four years out of five. ([Seasons](analyses/01_season_definitions.qmd))
 
@@ -55,7 +56,6 @@ This order is a proposal, not a settled plan.
 
 ### Choices to confirm
 
-- **Fire year:** start on October 1, the same as the cool season and the water year? About 5% of large fires start within 30 days of that date, against 2% for November 1.
 - **Edge fires:** does "crossing" mean at least 5% of a fire's acres on each side, and "uphill" at least 500 ft higher outside?
 - **Uplands:** is 3,000 ft the right line?
 - **Big and quiet fire years:** are the top quarter and the bottom third of years by acres, ranked separately near the uplands and in the open desert, the right cutoffs? The first comparison is on [The climate before big and quiet fire years](analyses/05_climate_before_big_fire_years.qmd).
@@ -71,7 +71,7 @@ This order is a proposal, not a settled plan.
 
 ### Turning results into something useful
 
-- **Talk with fire and land managers** about the decisions they face and how far ahead they need information.
+- **Talk with fire and land managers** about the decisions they face and how far ahead they need information. Questions to ask and ideas for products are collected in [For managers](managers.qmd).
 - **Prototype one fire event summary,** from the climate of the years before to the weather during the fire.
 
 The [analysis framework](docs/analysis_framework.md) has the methods behind these steps, the [decision log](docs/decision_log.md) records what has been settled, and [Cautions](catalog/cautions.qmd) lists the limits of each dataset.

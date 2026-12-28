@@ -1,0 +1,96 @@
+---
+title: "For managers: questions and product ideas"
+engine: knitr
+execute:
+  freeze: false   # re-run on every render, so new rows in the two lists show up
+---
+
+A running list of what we want to ask fire and land managers, and what we could make that would help them. Nothing here is a commitment. What managers tell us decides what gets built.
+
+**From** says where an entry came from: a person's name, *Project plan* if it was already in our plans, or *Claude* for a suggestion by the AI assistant that the team hasn't reviewed yet. Keep, reword or drop those freely.
+
+```{r}
+#| label: setup
+#| include: false
+read_list <- function(file, required, status) {
+  x <- utils::read.csv(here::here("docs", file), stringsAsFactors = FALSE, na.strings = NULL,
+                       colClasses = "character", fileEncoding = "UTF-8-BOM")
+  x[] <- lapply(x, trimws)
+  x <- x[rowSums(x != "") > 0, , drop = FALSE]            # Excel can leave empty rows
+  bad <- which(x[[required]] == "")
+  if (length(bad)) stop("docs/", file, ": no ", required, " in entry ", paste(bad, collapse = ", "))
+  x$status[x$status == ""] <- status[1]
+  odd <- setdiff(x$status, status)
+  if (length(odd)) stop("docs/", file, ": status must be ", paste(status, collapse = ", "), ", not ", paste(odd, collapse = ", "))
+  x
+}
+questions <- read_list("manager_questions.csv", "question", c("to ask", "asked", "answered", "dropped"))
+products <- read_list("manager_products.csv", "idea", c("idea", "in progress", "draft ready", "in use", "dropped"))
+questions$topic[questions$topic == ""] <- "Not sorted yet"
+products$format[products$format == ""] <- "Not sorted yet"
+
+sentence <- function(s) paste0(toupper(substr(s, 1, 1)), substring(s, 2))
+show_table <- function(x, widths) {
+  # columns with nothing in them (such as Answer, before any answers) are left out
+  keep <- vapply(x, function(v) any(v != ""), logical(1))
+  x[] <- lapply(x, function(v) gsub("[\r\n]+", " ", v))
+  cat("\n\n", knitr::kable(x[keep], format = "pipe", row.names = FALSE), "\n", sep = "\n")
+  cat(sprintf(': {tbl-colwidths="[%s]"}\n\n', paste(widths[keep], collapse = ",")))
+}
+```
+
+## Questions for managers
+
+`r sum(questions$status == "to ask")` still to ask, `r sum(questions$status == "asked")` asked, `r sum(questions$status == "answered")` answered.
+
+```{r}
+#| label: questions
+#| echo: false
+#| results: asis
+q <- questions[questions$status != "dropped", ]
+for (t in unique(q$topic)) {
+  d <- q[q$topic == t, ]
+  cat("\n\n### ", t, "\n", sep = "")
+  show_table(data.frame(Question = d$question, `Why we ask` = d$why, `Who to ask` = d$ask, Answer = d$answer,
+                        Status = sentence(d$status), From = d$from, check.names = FALSE),
+             c(36, 28, 14, 30, 9, 9))
+}
+```
+
+## Ideas for products and tools
+
+**Stage** is when a manager would use it: *plan* (years to seasons ahead), *mitigate* (months to weeks) or *respond* (days to hours).
+
+```{r}
+#| label: products
+#| echo: false
+#| results: asis
+p <- products[products$status != "dropped", ]
+for (f in unique(p$format)) {
+  d <- p[p$format == f, ]
+  cat("\n\n### ", f, "\n", sep = "")
+  show_table(data.frame(Idea = sprintf("**%s**", d$idea), `What it shows` = d$shows, Stage = d$stage, `Who it is for` = d$audience,
+                        `Builds on` = d$builds_on, `Needed first` = d$needs, Status = sentence(d$status), From = d$from,
+                        check.names = FALSE),
+             c(15, 25, 9, 14, 15, 17, 8, 9))
+}
+```
+
+## Adding to the lists
+
+Each list is a small table in the repository, one row per entry: [questions](https://github.com/mcrimmins/sonoran-fire-climate/edit/main/docs/manager_questions.csv) and [product ideas](https://github.com/mcrimmins/sonoran-fire-climate/edit/main/docs/manager_products.csv). There are three ways to add to them:
+
+- **Tell Claude** in the project chat, in any wording, and it will add the row.
+- **Edit on GitHub** with the links above. Put double quotes around any text that contains a comma.
+- **Edit in Excel** from your copy of the repository, save as CSV, then commit.
+
+Only the question or the idea is required, and the rest can stay blank. A new topic or format gets its own heading.
+
+| List | Status can be |
+|---|---|
+| Questions | `to ask`, `asked`, `answered`, `dropped` |
+| Products | `idea`, `in progress`, `draft ready`, `in use`, `dropped` |
+
+Dropped entries stay in the file but don't show here. New rows appear on the site the next time it is published.
+
+**This page is public.** Don't write names, contact details or anything a manager shared in confidence. Sum up answers in general terms, such as "two district fire managers", and keep the full notes in the team notebook.

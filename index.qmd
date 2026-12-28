@@ -12,6 +12,7 @@ Running record of analyses for the ABOR Fire in the Sonoran wildfire–climate c
 The study identifies weather and climate relationships that help managers **plan** (years to seasons), **mitigate** (months to weeks) and **respond** (days to hours) to Sonoran Desert wildfires.
 
 - **Start here:** [Summary](summary.qmd) (what we have learned, new questions, next steps)
+- For managers: [questions to ask and product ideas](managers.qmd)
 - Plan and research questions: see the project plan document.
 - Analysis plan: [Analysis framework](docs/analysis_framework.md)
 - Data: [Data catalog](catalog/index.qmd) (what we have, checks, maps); list in `docs/data_manifest.csv`
