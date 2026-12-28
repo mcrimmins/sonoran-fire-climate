@@ -8,6 +8,7 @@ title: "Daily indices: how a season unfolds"
 source(here::here("R/catalog.R"))
 source(here::here("R/download_ghcn_stations.R"))
 source(here::here("R/daily_indices.R"))
+source(here::here("R/download_mtbs.R"))
 s <- daily_settings()
 base <- load_config()$drought$baseline_years
 get_ghcn_stations()
@@ -115,24 +116,24 @@ The gap closely follows the total: dry years have long gaps (rank correlation `r
 
 ```{r}
 #| label: fires
-fire_file <- data_path("mtbs_fires", "mtbs_fires.csv")
-have_fires <- file.exists(fire_file)
+have_fires <- file.exists(data_path("mtbs_fires", "mtbs_fires.gpkg")) && file.exists(study_area_file("exploratory"))
 ```
 
 ```{r}
 #| label: no-fires
 #| eval: !expr '!have_fires'
 #| results: asis
-cat("*The MTBS fire table is not on this machine, so this part is left out.*\n")
+cat("*The MTBS fire table or the study area file is not on this machine, so this part is left out.*\n")
 ```
 
 ```{r}
 #| label: screen
 #| eval: !expr have_fires
-f <- read.csv(fire_file); f$date <- as.Date(f$ig_date)
-f <- f[grepl("^wild", f$incid_type, ignore.case = TRUE) & !is.na(f$acres_in_exploratory) & f$acres_in_exploratory > 0, ]
+f <- sf::st_drop_geometry(read_mtbs_fires())
+f <- f[grepl("^wild", f$incid_type, ignore.case = TRUE) & !is.na(f$ig_date) & f$acres_in_exploratory > 0, ]
 yrs <- 1984:2024
-acres <- vapply(yrs, function(y) sum(f$acres_in_exploratory[f$date >= as.Date(paste0(y, "-04-01")) & f$date <= as.Date(paste0(y, "-06-30"))]), 0)
+acres <- vapply(yrs, function(y) sum(f$acres_in_exploratory[f$ig_date >= as.Date(paste0(y, "-04-01")) & f$ig_date <= as.Date(paste0(y, "-06-30"))]), 0)
+if (!any(acres > 0)) stop("No April to June wildfire acres inside the study area: check the MTBS table")
 
 index <- list(`SPI, 182 days` = drought_index("spi", g$ppt, D, 182, base), `SPI, 365 days` = drought_index("spi", g$ppt, D, 365, base),
               `SPI, 730 days` = drought_index("spi", g$ppt, D, 730, base), `SPEI, 182 days` = drought_index("spei", g$ppt - pet, D, 182, base),

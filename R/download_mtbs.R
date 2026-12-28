@@ -180,6 +180,19 @@ add_mtbs_inside <- function(fires, cfg = load_config()) {
   fires
 }
 
+# Tables made before 2026-12-25 lack the acres inside each boundary; one made without the study area file has them empty
+mtbs_lacks_inside <- function(fires) is.null(fires$acres_in_exploratory) || all(is.na(fires$acres_in_exploratory))
+
+# The processed table as sf, with the acres inside each boundary worked out if it lacks them. Use this in analyses
+# instead of reading the file, so they don't depend on when the table was made.
+read_mtbs_fires <- function(cfg = load_config()) {
+  fires <- sf::st_read(data_path("mtbs_fires", "mtbs_fires.gpkg", cfg = cfg), quiet = TRUE)
+  fires$ig_date <- as.Date(fires$ig_date)
+  if (mtbs_lacks_inside(fires)) fires <- add_mtbs_inside(fires, cfg)
+  if (mtbs_lacks_inside(fires)) stop("Acres inside the study area can't be worked out: is ", study_area_file("exploratory", cfg = cfg), " there?")
+  fires
+}
+
 # write = FALSE returns the table without writing it (used by the catalog page when the
 # processed files are not there yet).
 build_mtbs_fires <- function(fod_file = data_path("fpa_fod", "fpa_fod_studybox.gpkg"), write = TRUE) {
