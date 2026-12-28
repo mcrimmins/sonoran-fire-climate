@@ -34,7 +34,21 @@ if (!file.exists(check_file)) {
 }
 fires <- read.csv(check_file) |> mutate(across(c(ig_date, first_date, last_date, biggest_day), as.Date))
 days <- read.csv(data_path("fired_growth", "fired_mtbs_days.csv")) |> mutate(date = as.Date(date))
-area_fires <- if (all(is.na(fires$in_exploratory))) fires else filter(fires, in_exploratory)
+# Which boundaries each fire touches, tested on the MTBS perimeters: the table's own columns (in_exploratory, ...)
+# are empty for a boundary whose file wasn't there when the table was built
+mtbs_file <- data_path("mtbs_fires", "mtbs_fires.gpkg")
+if (!file.exists(mtbs_file)) {
+  cat("The MTBS fire table is not on this machine, so fires can't be placed in the study area. Run `source(\"R/download_mtbs.R\"); build_mtbs_fires()`.\n")
+  knitr::knit_exit()
+}
+perims <- sf::st_read(mtbs_file, quiet = TRUE) |> filter(event_id %in% fires$event_id) |> sf::st_transform(5070) |> sf::st_make_valid()
+touches <- in_boundaries(perims)
+in_area <- lapply(touches, function(t) fires$event_id %in% perims$event_id[t])
+if (is.null(in_area$Exploratory)) {
+  cat("The study area polygon is not on this machine, so fires can't be placed in it.\n")
+  knitr::knit_exit()
+}
+area_fires <- fires[in_area$Exploratory, ]
 ```
 
 ## Check against MTBS
@@ -54,9 +68,8 @@ show(fires, "All wildfires in the download box")
 
 ```{r}
 #| label: by-boundary
-flags <- c(Exploratory = "in_exploratory", `Official <4000 ft` = "in_official_4000", `Official <3000 ft` = "in_official_3000")
-bind_rows(lapply(names(flags), function(b) {
-  x <- fires[fires[[flags[[b]]]] %in% TRUE, ]
+bind_rows(lapply(names(in_area), function(b) {
+  x <- fires[in_area[[b]], ]
   if (nrow(x) == 0) return(NULL)
   data.frame(Boundary = b, Fires = nrow(x), `% found` = round(100 * mean(x$found)),
              `Median % mapped` = round(100 * median(x$share_mapped, na.rm = TRUE)), check.names = FALSE)
