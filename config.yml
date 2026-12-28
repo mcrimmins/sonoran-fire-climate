@@ -174,6 +174,22 @@ default:
     size_ac: [0, 10, 100, 1000, .inf]  # fire size classes
     bootstrap: 500         # resamples of the years
 
+  # Climate before big and quiet fire years (R/build_fire_climate.R, analyses/05). PROPOSED values, except the zones: land
+  # near the uplands and the open desert are analyzed separately (Mike, 2026-12-28). They are the first and last classes
+  # of fire_landscape: distance_mi.
+  fire_climate:
+    years: [1984, 2024]    # fire years: MTBS starts in 1984, and its 2025 maps are not finished
+    fire_seasons: ["foresummer", "monsoon"]   # years are ranked by the acres of fires that start in these seasons (seasons.yml) ...
+    seasons_before: 6      # ... and compared on this many seasons before them (two years)
+    big_share: 0.25        # big years = the top quarter by desert acres burned in the zone
+    quiet_share: 0.3333    # quiet years = the bottom third; years tied with the last of them (zero acres) count too
+    windows: [91, 182, 365]   # drought windows (days) averaged over the zones
+    wet: 0.5               # a wet season has SPI of at least this, a dry one at most minus this
+    small_fire_ac: 100     # FPA FOD check: starts that reached this size
+    shuffles: 5000         # years shuffled, to see how large a difference arises by chance
+    bootstrap: 2000        # resamples of the years
+    workers: 2
+
   # ICS-209-PLUS incident status reports, 1999-2020 (R/download_ics209.R), from figshare, no login.
   ics209:
     figshare_id: 19858927
