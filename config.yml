@@ -174,7 +174,7 @@ default:
     size_ac: [0, 10, 100, 1000, .inf]  # fire size classes
     bootstrap: 500         # resamples of the years
 
-  # Climate before big and quiet fire years (R/build_fire_climate.R, analyses/05). PROPOSED values, except the zones: land
+  # Climate before big and quiet fire years (R/build_fire_climate.R, analyses/05). Working choices (docs/working_choices.md). Land
   # near the uplands and the open desert are analyzed separately (Mike, 2026-12-28). They are the first and last classes
   # of fire_landscape: distance_mi.
   fire_climate:

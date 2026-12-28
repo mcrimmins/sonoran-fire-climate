@@ -67,12 +67,9 @@ We compared the two years before the 10 biggest fire years with those before the
 
 The fire baseline, the drought indices and the first climate comparison are done. The order below is a proposal, not a settled plan.
 
-### Choices to confirm
+### Choices behind the results
 
-- **Edge fires:** does "crossing" mean at least 5% of a fire's acres on each side, and "uphill" at least 500 ft higher outside?
-- **Uplands:** is 3,000 ft the right line, and are "within 3 miles" and "25 miles or more" the right distances for the two areas?
-
-One choice is good enough to work with for now: big fire years are the top quarter by acres and quiet years the bottom third, ranked separately in each area.
+The definitions these results rest on, such as what counts as a crossing fire, "near the uplands" or a big fire year, are listed on [Working choices to revisit](docs/working_choices.md), with how settled each one is and when to look at it again.
 
 ### Analyses
 

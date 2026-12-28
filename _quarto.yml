@@ -17,6 +17,7 @@ website:
     contents:
       - index.qmd
       - summary.qmd
+      - docs/working_choices.md
       - managers.qmd
       - section: "Data catalog"
         href: catalog/index.qmd

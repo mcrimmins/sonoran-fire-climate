@@ -10,5 +10,5 @@ title: "Conventions"
 - **Dates:** ISO 8601 (YYYY-MM-DD). PRISM day ends at 1200 UTC on the stated date.
 - **Seasons and fire year** are defined once, in `seasons.yml`. Use `season_of()` and `season_windows()` (`R/seasons.R`) and `fire_year()` (`R/setup.R`), or the daily table `processed/seasons/season_calendar_<version>.csv` from other languages. Never write season dates into an analysis. Name the version used.
 - **Every dataset** gets a key in `config.yml` (`datasets:`), a row in `docs/data_manifest.csv`, a theme in `docs/data_themes.csv`, its cautions in `docs/data_cautions.csv`, and a page in the [data catalog](data_catalog.md).
-- **Every decision** goes in `docs/decision_log.md`.
+- **Every decision** goes in `docs/decision_log.md`. A definition or threshold that results rest on also gets a row in `docs/working_choices.md`.
 - **Analysis documents** are numbered (`analyses/01_...qmd`) and start with the question, data versions used, and the decision they inform.
