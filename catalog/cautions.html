@@ -262,6 +262,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/synoptic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Synoptic station weather (non-RAWS networks)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/lightning.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Lightning (NCEI daily tiles)</span></a>
   </div>
@@ -491,10 +497,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">Synoptic station weather (non-RAWS networks)</td>
 <td style="text-align: left;">gaps</td>
-<td style="text-align: left;">The trial run found thin years at two of the test stations; the full record has not been checked.</td>
-<td style="text-align: left;">Open: screen each station-year for completeness before computing normals.</td>
+<td style="text-align: left;">Some station-years have few reports: the trial run found thin years at two of the test stations.</td>
+<td style="text-align: left;">Open: run R/check_synoptic.R and leave out thin station-years before computing normals. The results stay off the public site.</td>
 <td style="text-align: left;">Our checks</td>
-<td style="text-align: left;">R/download_synoptic.R; PR 42</td>
+<td style="text-align: left;">R/check_synoptic.R</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Synoptic station weather (non-RAWS networks)</td>
@@ -1376,7 +1382,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </section>
 <section id="synoptic-station-weather-non-raws-networks" class="level3">
-<h3 class="anchored" data-anchor-id="synoptic-station-weather-non-raws-networks">Synoptic station weather (non-RAWS networks)</h3>
+<h3 class="anchored" data-anchor-id="synoptic-station-weather-non-raws-networks"><a href="../catalog/synoptic.html">Synoptic station weather (non-RAWS networks)</a></h3>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -1390,8 +1396,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">sharing</td>
-<td style="text-align: left;">Internal use only without Synoptic’s written consent. Showing maps of the data on a website also needs consent, and Synoptic must be credited.</td>
-<td style="text-align: left;">Never commit or publish the files. Ask Synoptic before putting station maps or plots on the public site.</td>
+<td style="text-align: left;">All use is limited to internal purposes without Synoptic’s written consent. Maps on a website also need consent, and Synoptic must be credited.</td>
+<td style="text-align: left;">Never commit or publish the files. Ask Synoptic before putting station maps, plots or completeness results on the public site.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://synopticdata.com/tcs">link</a></td>
 </tr>
@@ -1411,10 +1417,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td style="text-align: left;">gaps</td>
-<td style="text-align: left;">The trial run found thin years at two of the test stations; the full record has not been checked.</td>
-<td style="text-align: left;">Open: screen each station-year for completeness before computing normals.</td>
+<td style="text-align: left;">Some station-years have few reports: the trial run found thin years at two of the test stations.</td>
+<td style="text-align: left;">Open: run R/check_synoptic.R and leave out thin station-years before computing normals. The results stay off the public site.</td>
 <td style="text-align: left;">Our checks</td>
-<td style="text-align: left;">R/download_synoptic.R; PR 42</td>
+<td style="text-align: left;">R/check_synoptic.R</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">precipitation</td>

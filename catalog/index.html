@@ -262,6 +262,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/synoptic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Synoptic station weather (non-RAWS networks)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/lightning.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Lightning (NCEI daily tiles)</span></a>
   </div>
@@ -425,7 +431,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Last updated 2026-12-28 10:18 MST</em></p>
+<p><em>Last updated 2026-12-28 10:29 MST</em></p>
 <p>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Datasets are grouped by theme. Most have their own page with sanity checks, summary tables and maps; the land layers share one. Pages are rendered on the project server, where the data are; what to watch out for in each dataset is in <a href="../catalog/cautions.html">Cautions for every dataset</a>; how to refresh pages or add a dataset is in <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</p>
 <section id="fire" class="level2">
 <h2 class="anchored" data-anchor-id="fire">Fire</h2>
@@ -565,7 +571,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.1 deg hourly</td>
 <td style="text-align: left;">downloading</td>
-<td style="text-align: left;">3,859 files, 162.4 GB</td>
+<td style="text-align: left;">3,864 files, 162.5 GB</td>
 <td style="text-align: left;">2026-12-28</td>
 </tr>
 <tr class="even">
@@ -574,7 +580,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">1979-present</td>
 <td style="text-align: left;">0.25 deg; 6-hourly synoptic domain, hourly regional box</td>
 <td style="text-align: left;">synoptic maps (6-hourly) complete 2026-12-14; regional hourly fields downloading</td>
-<td style="text-align: left;">3,859 files, 162.4 GB</td>
+<td style="text-align: left;">3,864 files, 162.5 GB</td>
 <td style="text-align: left;">2026-12-28</td>
 </tr>
 <tr class="odd">
@@ -596,11 +602,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">2026-12-13</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Synoptic station weather (non-RAWS networks)</td>
+<td style="text-align: left;"><a href="../catalog/synoptic.html">Synoptic station weather (non-RAWS networks)</a></td>
 <td style="text-align: left;">Wind, humidity and temperature between RAWS, mostly in the low desert, with each station’s own normals for judging fire-day weather</td>
 <td style="text-align: left;">station period of record (from 1997)</td>
 <td style="text-align: left;">points 5 min to hourly</td>
-<td style="text-align: left;">downloading (since 2026-12-22)</td>
+<td style="text-align: left;">downloaded 2026-12-22 (no failed station-years); completeness check: R/check_synoptic.R</td>
 <td style="text-align: left;">3,210 files, 2.8 GB</td>
 <td style="text-align: left;">2026-12-22</td>
 </tr>
@@ -824,7 +830,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 <p><em>“On disk” is what the rendering machine found in each dataset’s folder; “Manifest status” comes from <code>docs/data_manifest.csv</code>. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land). Themes are set in <code>docs/data_themes.csv</code>.</em></p>
 <hr>
-<p><em>Rendered 2026-12-28 10:18 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-28 10:29 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

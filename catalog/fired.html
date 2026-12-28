@@ -262,6 +262,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/synoptic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Synoptic station weather (non-RAWS networks)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/lightning.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Lightning (NCEI daily tiles)</span></a>
   </div>
@@ -520,7 +526,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>fires <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(check_file) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(ig_date, first_date, last_date, biggest_day), as.Date))</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>days <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">data_path</span>(<span class="st">"fired_growth"</span>, <span class="st">"fired_mtbs_days.csv"</span>)) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">date =</span> <span class="fu">as.Date</span>(date))</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>area_fires <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">all</span>(<span class="fu">is.na</span>(fires<span class="sc">$</span>in_exploratory))) fires <span class="cf">else</span> <span class="fu">filter</span>(fires, in_exploratory)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Which boundaries each fire touches, tested on the MTBS perimeters: the table's own columns (in_exploratory, ...)</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># are empty for a boundary whose file wasn't there when the table was built</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>mtbs_file <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"mtbs_fires"</span>, <span class="st">"mtbs_fires.gpkg"</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(mtbs_file)) {</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"The MTBS fire table is not on this machine, so fires can't be placed in the study area. Run `source(</span><span class="sc">\"</span><span class="st">R/download_mtbs.R</span><span class="sc">\"</span><span class="st">); build_mtbs_fires()`.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">knit_exit</span>()</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>perims <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_read</span>(mtbs_file, <span class="at">quiet =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span> <span class="fu">filter</span>(event_id <span class="sc">%in%</span> fires<span class="sc">$</span>event_id) <span class="sc">|&gt;</span> sf<span class="sc">::</span><span class="fu">st_transform</span>(<span class="dv">5070</span>) <span class="sc">|&gt;</span> sf<span class="sc">::</span><span class="fu">st_make_valid</span>()</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>touches <span class="ot">&lt;-</span> <span class="fu">in_boundaries</span>(perims)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>in_area <span class="ot">&lt;-</span> <span class="fu">lapply</span>(touches, <span class="cf">function</span>(t) fires<span class="sc">$</span>event_id <span class="sc">%in%</span> perims<span class="sc">$</span>event_id[t])</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">is.null</span>(in_area<span class="sc">$</span>Exploratory)) {</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"The study area polygon is not on this machine, so fires can't be placed in it.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">knit_exit</span>()</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>area_fires <span class="ot">&lt;-</span> fires[in_area<span class="sc">$</span>Exploratory, ]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </section>
 <section id="check-against-mtbs" class="level2">
@@ -566,47 +586,47 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">1,000-5,000</td>
-<td style="text-align: right;">471</td>
-<td style="text-align: right;">321</td>
-<td style="text-align: right;">68</td>
-<td style="text-align: right;">50</td>
+<td style="text-align: right;">65</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">56</td>
 <td style="text-align: right;">1</td>
-<td style="text-align: right;">80</td>
+<td style="text-align: right;">92</td>
 <td style="text-align: right;">4</td>
-<td style="text-align: right;">29</td>
+<td style="text-align: right;">27</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">5,000-10,000</td>
-<td style="text-align: right;">120</td>
-<td style="text-align: right;">106</td>
-<td style="text-align: right;">88</td>
-<td style="text-align: right;">63</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">86</td>
+<td style="text-align: right;">80</td>
 <td style="text-align: right;">1</td>
-<td style="text-align: right;">75</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">47</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">50</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">10,000-50,000</td>
-<td style="text-align: right;">121</td>
-<td style="text-align: right;">117</td>
-<td style="text-align: right;">97</td>
-<td style="text-align: right;">75</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">80</td>
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">67</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">86</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">48</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">&gt; 50,000</td>
-<td style="text-align: right;">29</td>
-<td style="text-align: right;">29</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">10</td>
 <td style="text-align: right;">100</td>
-<td style="text-align: right;">87</td>
+<td style="text-align: right;">90</td>
 <td style="text-align: right;">0</td>
-<td style="text-align: right;">83</td>
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">93</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">100</td>
 </tr>
 </tbody>
 </table>
@@ -694,13 +714,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>flags <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">Exploratory =</span> <span class="st">"in_exploratory"</span>, <span class="st">`</span><span class="at">Official &lt;4000 ft</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"in_official_4000"</span>, <span class="st">`</span><span class="at">Official &lt;3000 ft</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"in_official_3000"</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(flags), <span class="cf">function</span>(b) {</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> fires[fires[[flags[[b]]]] <span class="sc">%in%</span> <span class="cn">TRUE</span>, ]</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(x) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Boundary =</span> b, <span class="at">Fires =</span> <span class="fu">nrow</span>(x), <span class="st">`</span><span class="at">% found</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(x<span class="sc">$</span>found)),</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>             <span class="st">`</span><span class="at">Median % mapped</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">median</span>(x<span class="sc">$</span>share_mapped, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>})) <span class="sc">|&gt;</span> <span class="fu">kable_df</span>(<span class="at">caption =</span> <span class="st">"By boundary (fires touching it)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(in_area), <span class="cf">function</span>(b) {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> fires[in_area[[b]], ]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(x) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Boundary =</span> b, <span class="at">Fires =</span> <span class="fu">nrow</span>(x), <span class="st">`</span><span class="at">% found</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(x<span class="sc">$</span>found)),</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>             <span class="st">`</span><span class="at">Median % mapped</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">median</span>(x<span class="sc">$</span>share_mapped, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>})) <span class="sc">|&gt;</span> <span class="fu">kable_df</span>(<span class="at">caption =</span> <span class="st">"By boundary (fires touching it)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -715,12 +734,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: left;">Exploratory</td>
+<td style="text-align: right;">117</td>
+<td style="text-align: right;">84</td>
+<td style="text-align: right;">73</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Official &lt;4000 ft</td>
 <td style="text-align: right;">100</td>
 <td style="text-align: right;">81</td>
 <td style="text-align: right;">69</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Official &lt;3000 ft</td>
 <td style="text-align: right;">83</td>
 <td style="text-align: right;">81</td>
@@ -788,61 +813,61 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">San Luis</td>
-<td style="text-align: left;">2018-05-16</td>
-<td style="text-align: right;">36,238</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Campini</td>
-<td style="text-align: left;">2012-05-21</td>
-<td style="text-align: right;">11,893</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Mckenna</td>
-<td style="text-align: left;">2016-05-06</td>
-<td style="text-align: right;">10,870</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Wildfire-Sitgreaves Fy14</td>
-<td style="text-align: left;">2014-08-15</td>
-<td style="text-align: right;">10,382</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Little</td>
-<td style="text-align: left;">2002-05-04</td>
-<td style="text-align: right;">7,704</td>
-</tr>
-<tr class="even">
 <td style="text-align: left;">Unnamed</td>
 <td style="text-align: left;">2005-04-09</td>
 <td style="text-align: right;">7,657</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Vekol</td>
 <td style="text-align: left;">2005-05-26</td>
 <td style="text-align: right;">7,350</td>
 </tr>
+<tr class="odd">
+<td style="text-align: left;">Inkopah</td>
+<td style="text-align: left;">2007-06-05</td>
+<td style="text-align: right;">5,037</td>
+</tr>
 <tr class="even">
-<td style="text-align: left;">School</td>
-<td style="text-align: left;">2016-07-09</td>
-<td style="text-align: right;">7,307</td>
+<td style="text-align: left;">Range</td>
+<td style="text-align: left;">2020-05-29</td>
+<td style="text-align: right;">2,812</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Beaver</td>
-<td style="text-align: left;">2013-07-01</td>
-<td style="text-align: right;">6,752</td>
+<td style="text-align: left;">Foster</td>
+<td style="text-align: left;">2005-04-21</td>
+<td style="text-align: right;">2,257</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Valency</td>
-<td style="text-align: left;">2001-06-07</td>
-<td style="text-align: right;">6,249</td>
+<td style="text-align: left;">Quail</td>
+<td style="text-align: left;">2020-08-15</td>
+<td style="text-align: right;">1,987</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Jackrabbit</td>
+<td style="text-align: left;">2020-05-25</td>
+<td style="text-align: right;">1,905</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Triplets</td>
+<td style="text-align: left;">2011-07-06</td>
+<td style="text-align: right;">1,749</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Triplets</td>
+<td style="text-align: left;">2016-08-16</td>
+<td style="text-align: right;">1,589</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Maggie</td>
+<td style="text-align: left;">2017-06-18</td>
+<td style="text-align: right;">1,499</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-28 10:14 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-28 10:26 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
@@ -1413,72 +1438,85 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>fires <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(check_file) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(ig_date, first_date, last_date, biggest_day), as.Date))</span>
 <span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>days <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">data_path</span>(<span class="st">"fired_growth"</span>, <span class="st">"fired_mtbs_days.csv"</span>)) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">date =</span> <span class="fu">as.Date</span>(date))</span>
-<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>area_fires <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">all</span>(<span class="fu">is.na</span>(fires<span class="sc">$</span>in_exploratory))) fires <span class="cf">else</span> <span class="fu">filter</span>(fires, in_exploratory)</span>
-<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a><span class="fu">## Check against MTBS</span></span>
-<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>Only MTBS wildfires whose whole matching window falls inside the FIRED record are checked, so a miss is a real miss. "Mapped" is the share of the MTBS perimeter that FIRED shows as burned. MTBS perimeters include unburned islands, so 100% is not expected.</span>
-<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: check</span></span>
-<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>show <span class="ot">&lt;-</span> <span class="cf">function</span>(x, caption) <span class="fu">fired_check_summary</span>(x) <span class="sc">|&gt;</span></span>
-<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="st">`</span><span class="at">MTBS size (ac)</span><span class="st">`</span> <span class="ot">=</span> size_ac, <span class="at">Fires =</span> fires, <span class="at">Found =</span> found, <span class="st">`</span><span class="at">% found</span><span class="st">`</span> <span class="ot">=</span> pct_found,</span>
-<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Median % mapped</span><span class="st">`</span> <span class="ot">=</span> median_pct_mapped, <span class="st">`</span><span class="at">Median start difference (days)</span><span class="st">`</span> <span class="ot">=</span> median_start_diff_days,</span>
-<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">% starting within 3 days</span><span class="st">`</span> <span class="ot">=</span> pct_start_within_3_days, <span class="st">`</span><span class="at">Median days with burning</span><span class="st">`</span> <span class="ot">=</span> median_days_burning,</span>
-<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">% split into several events</span><span class="st">`</span> <span class="ot">=</span> pct_split) <span class="sc">|&gt;</span> <span class="fu">kable_df</span>(<span class="at">caption =</span> caption)</span>
-<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(area_fires, <span class="st">"Wildfires touching the study area. Start difference = first FIRED date minus MTBS ignition date."</span>)</span>
-<span id="cb8-60"><a href="#cb8-60" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(fires, <span class="st">"All wildfires in the download box"</span>)</span>
-<span id="cb8-61"><a href="#cb8-61" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-62"><a href="#cb8-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-65"><a href="#cb8-65" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-66"><a href="#cb8-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: by-boundary</span></span>
-<span id="cb8-67"><a href="#cb8-67" aria-hidden="true" tabindex="-1"></a>flags <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">Exploratory =</span> <span class="st">"in_exploratory"</span>, <span class="st">`</span><span class="at">Official &lt;4000 ft</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"in_official_4000"</span>, <span class="st">`</span><span class="at">Official &lt;3000 ft</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"in_official_3000"</span>)</span>
-<span id="cb8-68"><a href="#cb8-68" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(flags), <span class="cf">function</span>(b) {</span>
-<span id="cb8-69"><a href="#cb8-69" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> fires[fires[[flags[[b]]]] <span class="sc">%in%</span> <span class="cn">TRUE</span>, ]</span>
-<span id="cb8-70"><a href="#cb8-70" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(x) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
-<span id="cb8-71"><a href="#cb8-71" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Boundary =</span> b, <span class="at">Fires =</span> <span class="fu">nrow</span>(x), <span class="st">`</span><span class="at">% found</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(x<span class="sc">$</span>found)),</span>
-<span id="cb8-72"><a href="#cb8-72" aria-hidden="true" tabindex="-1"></a>             <span class="st">`</span><span class="at">Median % mapped</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">median</span>(x<span class="sc">$</span>share_mapped, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb8-73"><a href="#cb8-73" aria-hidden="true" tabindex="-1"></a>})) <span class="sc">|&gt;</span> <span class="fu">kable_df</span>(<span class="at">caption =</span> <span class="st">"By boundary (fires touching it)"</span>)</span>
-<span id="cb8-74"><a href="#cb8-74" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-75"><a href="#cb8-75" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-78"><a href="#cb8-78" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-79"><a href="#cb8-79" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: size</span></span>
-<span id="cb8-80"><a href="#cb8-80" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4</span></span>
-<span id="cb8-81"><a href="#cb8-81" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="fu">filter</span>(area_fires, found), <span class="fu">aes</span>(mtbs_acres, fired_acres)) <span class="sc">+</span></span>
-<span id="cb8-82"><a href="#cb8-82" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.6</span>, <span class="at">colour =</span> <span class="st">"#0072B2"</span>) <span class="sc">+</span></span>
-<span id="cb8-83"><a href="#cb8-83" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span>comma) <span class="sc">+</span> <span class="fu">scale_y_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span>comma) <span class="sc">+</span></span>
-<span id="cb8-84"><a href="#cb8-84" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"MTBS perimeter (ac)"</span>, <span class="at">y =</span> <span class="st">"Burned inside it, FIRED (ac)"</span>, <span class="at">title =</span> <span class="st">"Area burned: FIRED vs MTBS, study area"</span>)</span>
-<span id="cb8-85"><a href="#cb8-85" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-86"><a href="#cb8-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-87"><a href="#cb8-87" aria-hidden="true" tabindex="-1"></a><span class="fu">## Growth of the largest fires</span></span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a><span class="co"># Which boundaries each fire touches, tested on the MTBS perimeters: the table's own columns (in_exploratory, ...)</span></span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a><span class="co"># are empty for a boundary whose file wasn't there when the table was built</span></span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>mtbs_file <span class="ot">&lt;-</span> <span class="fu">data_path</span>(<span class="st">"mtbs_fires"</span>, <span class="st">"mtbs_fires.gpkg"</span>)</span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(mtbs_file)) {</span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"The MTBS fire table is not on this machine, so fires can't be placed in the study area. Run `source(</span><span class="sc">\"</span><span class="st">R/download_mtbs.R</span><span class="sc">\"</span><span class="st">); build_mtbs_fires()`.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">knit_exit</span>()</span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>perims <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_read</span>(mtbs_file, <span class="at">quiet =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span> <span class="fu">filter</span>(event_id <span class="sc">%in%</span> fires<span class="sc">$</span>event_id) <span class="sc">|&gt;</span> sf<span class="sc">::</span><span class="fu">st_transform</span>(<span class="dv">5070</span>) <span class="sc">|&gt;</span> sf<span class="sc">::</span><span class="fu">st_make_valid</span>()</span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a>touches <span class="ot">&lt;-</span> <span class="fu">in_boundaries</span>(perims)</span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a>in_area <span class="ot">&lt;-</span> <span class="fu">lapply</span>(touches, <span class="cf">function</span>(t) fires<span class="sc">$</span>event_id <span class="sc">%in%</span> perims<span class="sc">$</span>event_id[t])</span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">is.null</span>(in_area<span class="sc">$</span>Exploratory)) {</span>
+<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"The study area polygon is not on this machine, so fires can't be placed in it.</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">knit_exit</span>()</span>
+<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a>area_fires <span class="ot">&lt;-</span> fires[in_area<span class="sc">$</span>Exploratory, ]</span>
+<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-60"><a href="#cb8-60" aria-hidden="true" tabindex="-1"></a><span class="fu">## Check against MTBS</span></span>
+<span id="cb8-61"><a href="#cb8-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-62"><a href="#cb8-62" aria-hidden="true" tabindex="-1"></a>Only MTBS wildfires whose whole matching window falls inside the FIRED record are checked, so a miss is a real miss. "Mapped" is the share of the MTBS perimeter that FIRED shows as burned. MTBS perimeters include unburned islands, so 100% is not expected.</span>
+<span id="cb8-63"><a href="#cb8-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-66"><a href="#cb8-66" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-67"><a href="#cb8-67" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: check</span></span>
+<span id="cb8-68"><a href="#cb8-68" aria-hidden="true" tabindex="-1"></a>show <span class="ot">&lt;-</span> <span class="cf">function</span>(x, caption) <span class="fu">fired_check_summary</span>(x) <span class="sc">|&gt;</span></span>
+<span id="cb8-69"><a href="#cb8-69" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="st">`</span><span class="at">MTBS size (ac)</span><span class="st">`</span> <span class="ot">=</span> size_ac, <span class="at">Fires =</span> fires, <span class="at">Found =</span> found, <span class="st">`</span><span class="at">% found</span><span class="st">`</span> <span class="ot">=</span> pct_found,</span>
+<span id="cb8-70"><a href="#cb8-70" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Median % mapped</span><span class="st">`</span> <span class="ot">=</span> median_pct_mapped, <span class="st">`</span><span class="at">Median start difference (days)</span><span class="st">`</span> <span class="ot">=</span> median_start_diff_days,</span>
+<span id="cb8-71"><a href="#cb8-71" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">% starting within 3 days</span><span class="st">`</span> <span class="ot">=</span> pct_start_within_3_days, <span class="st">`</span><span class="at">Median days with burning</span><span class="st">`</span> <span class="ot">=</span> median_days_burning,</span>
+<span id="cb8-72"><a href="#cb8-72" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">% split into several events</span><span class="st">`</span> <span class="ot">=</span> pct_split) <span class="sc">|&gt;</span> <span class="fu">kable_df</span>(<span class="at">caption =</span> caption)</span>
+<span id="cb8-73"><a href="#cb8-73" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(area_fires, <span class="st">"Wildfires touching the study area. Start difference = first FIRED date minus MTBS ignition date."</span>)</span>
+<span id="cb8-74"><a href="#cb8-74" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(fires, <span class="st">"All wildfires in the download box"</span>)</span>
+<span id="cb8-75"><a href="#cb8-75" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-76"><a href="#cb8-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-79"><a href="#cb8-79" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-80"><a href="#cb8-80" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: by-boundary</span></span>
+<span id="cb8-81"><a href="#cb8-81" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(in_area), <span class="cf">function</span>(b) {</span>
+<span id="cb8-82"><a href="#cb8-82" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> fires[in_area[[b]], ]</span>
+<span id="cb8-83"><a href="#cb8-83" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(x) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
+<span id="cb8-84"><a href="#cb8-84" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Boundary =</span> b, <span class="at">Fires =</span> <span class="fu">nrow</span>(x), <span class="st">`</span><span class="at">% found</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(x<span class="sc">$</span>found)),</span>
+<span id="cb8-85"><a href="#cb8-85" aria-hidden="true" tabindex="-1"></a>             <span class="st">`</span><span class="at">Median % mapped</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">median</span>(x<span class="sc">$</span>share_mapped, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-86"><a href="#cb8-86" aria-hidden="true" tabindex="-1"></a>})) <span class="sc">|&gt;</span> <span class="fu">kable_df</span>(<span class="at">caption =</span> <span class="st">"By boundary (fires touching it)"</span>)</span>
+<span id="cb8-87"><a href="#cb8-87" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb8-88"><a href="#cb8-88" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-91"><a href="#cb8-91" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-92"><a href="#cb8-92" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: growth</span></span>
-<span id="cb8-93"><a href="#cb8-93" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 6</span></span>
-<span id="cb8-94"><a href="#cb8-94" aria-hidden="true" tabindex="-1"></a>top <span class="ot">&lt;-</span> area_fires <span class="sc">|&gt;</span> <span class="fu">filter</span>(found) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(mtbs_acres)) <span class="sc">|&gt;</span> <span class="fu">head</span>(<span class="dv">9</span>)</span>
-<span id="cb8-95"><a href="#cb8-95" aria-hidden="true" tabindex="-1"></a>days <span class="sc">|&gt;</span> <span class="fu">filter</span>(event_id <span class="sc">%in%</span> top<span class="sc">$</span>event_id) <span class="sc">|&gt;</span></span>
-<span id="cb8-96"><a href="#cb8-96" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(top, event_id, ig_date, mtbs_acres), <span class="at">by =</span> <span class="st">"event_id"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb8-97"><a href="#cb8-97" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">day =</span> <span class="fu">as.integer</span>(date <span class="sc">-</span> ig_date),</span>
-<span id="cb8-98"><a href="#cb8-98" aria-hidden="true" tabindex="-1"></a>         <span class="at">fire =</span> <span class="fu">reorder</span>(<span class="fu">paste0</span>(tools<span class="sc">::</span><span class="fu">toTitleCase</span>(<span class="fu">tolower</span>(fire_name)), <span class="st">" "</span>, <span class="fu">format</span>(ig_date, <span class="st">"%Y"</span>)), <span class="sc">-</span>mtbs_acres)) <span class="sc">|&gt;</span></span>
-<span id="cb8-99"><a href="#cb8-99" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(day, acres)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"firebrick"</span>) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> fire, <span class="at">scales =</span> <span class="st">"free"</span>) <span class="sc">+</span></span>
-<span id="cb8-100"><a href="#cb8-100" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span>comma) <span class="sc">+</span></span>
-<span id="cb8-101"><a href="#cb8-101" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Days since MTBS ignition date"</span>, <span class="at">y =</span> <span class="st">"Acres burned that day"</span>, <span class="at">title =</span> <span class="st">"Nine largest fires FIRED found in the study area"</span>)</span>
-<span id="cb8-102"><a href="#cb8-102" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-103"><a href="#cb8-103" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-106"><a href="#cb8-106" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-107"><a href="#cb8-107" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: missed</span></span>
-<span id="cb8-108"><a href="#cb8-108" aria-hidden="true" tabindex="-1"></a>missed <span class="ot">&lt;-</span> area_fires <span class="sc">|&gt;</span> <span class="fu">filter</span>(<span class="sc">!</span>found) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(mtbs_acres)) <span class="sc">|&gt;</span> <span class="fu">head</span>(<span class="dv">10</span>)</span>
-<span id="cb8-109"><a href="#cb8-109" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(missed)) <span class="fu">kable_df</span>(<span class="fu">transmute</span>(missed, <span class="at">Fire =</span> tools<span class="sc">::</span><span class="fu">toTitleCase</span>(<span class="fu">tolower</span>(fire_name)), <span class="at">Ignition =</span> <span class="fu">format</span>(ig_date),</span>
-<span id="cb8-110"><a href="#cb8-110" aria-hidden="true" tabindex="-1"></a>                                     <span class="at">Acres =</span> <span class="fu">round</span>(mtbs_acres)), <span class="at">caption =</span> <span class="st">"Largest fires FIRED missed, study area"</span>)</span>
-<span id="cb8-111"><a href="#cb8-111" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-112"><a href="#cb8-112" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-115"><a href="#cb8-115" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-116"><a href="#cb8-116" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
-<span id="cb8-117"><a href="#cb8-117" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
-<span id="cb8-118"><a href="#cb8-118" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb8-119"><a href="#cb8-119" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
-<span id="cb8-120"><a href="#cb8-120" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-92"><a href="#cb8-92" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: size</span></span>
+<span id="cb8-93"><a href="#cb8-93" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4</span></span>
+<span id="cb8-94"><a href="#cb8-94" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="fu">filter</span>(area_fires, found), <span class="fu">aes</span>(mtbs_acres, fired_acres)) <span class="sc">+</span></span>
+<span id="cb8-95"><a href="#cb8-95" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.6</span>, <span class="at">colour =</span> <span class="st">"#0072B2"</span>) <span class="sc">+</span></span>
+<span id="cb8-96"><a href="#cb8-96" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span>comma) <span class="sc">+</span> <span class="fu">scale_y_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span>comma) <span class="sc">+</span></span>
+<span id="cb8-97"><a href="#cb8-97" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"MTBS perimeter (ac)"</span>, <span class="at">y =</span> <span class="st">"Burned inside it, FIRED (ac)"</span>, <span class="at">title =</span> <span class="st">"Area burned: FIRED vs MTBS, study area"</span>)</span>
+<span id="cb8-98"><a href="#cb8-98" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-99"><a href="#cb8-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-100"><a href="#cb8-100" aria-hidden="true" tabindex="-1"></a><span class="fu">## Growth of the largest fires</span></span>
+<span id="cb8-101"><a href="#cb8-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-104"><a href="#cb8-104" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-105"><a href="#cb8-105" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: growth</span></span>
+<span id="cb8-106"><a href="#cb8-106" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 6</span></span>
+<span id="cb8-107"><a href="#cb8-107" aria-hidden="true" tabindex="-1"></a>top <span class="ot">&lt;-</span> area_fires <span class="sc">|&gt;</span> <span class="fu">filter</span>(found) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(mtbs_acres)) <span class="sc">|&gt;</span> <span class="fu">head</span>(<span class="dv">9</span>)</span>
+<span id="cb8-108"><a href="#cb8-108" aria-hidden="true" tabindex="-1"></a>days <span class="sc">|&gt;</span> <span class="fu">filter</span>(event_id <span class="sc">%in%</span> top<span class="sc">$</span>event_id) <span class="sc">|&gt;</span></span>
+<span id="cb8-109"><a href="#cb8-109" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(top, event_id, ig_date, mtbs_acres), <span class="at">by =</span> <span class="st">"event_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-110"><a href="#cb8-110" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">day =</span> <span class="fu">as.integer</span>(date <span class="sc">-</span> ig_date),</span>
+<span id="cb8-111"><a href="#cb8-111" aria-hidden="true" tabindex="-1"></a>         <span class="at">fire =</span> <span class="fu">reorder</span>(<span class="fu">paste0</span>(tools<span class="sc">::</span><span class="fu">toTitleCase</span>(<span class="fu">tolower</span>(fire_name)), <span class="st">" "</span>, <span class="fu">format</span>(ig_date, <span class="st">"%Y"</span>)), <span class="sc">-</span>mtbs_acres)) <span class="sc">|&gt;</span></span>
+<span id="cb8-112"><a href="#cb8-112" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(day, acres)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"firebrick"</span>) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> fire, <span class="at">scales =</span> <span class="st">"free"</span>) <span class="sc">+</span></span>
+<span id="cb8-113"><a href="#cb8-113" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span>comma) <span class="sc">+</span></span>
+<span id="cb8-114"><a href="#cb8-114" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Days since MTBS ignition date"</span>, <span class="at">y =</span> <span class="st">"Acres burned that day"</span>, <span class="at">title =</span> <span class="st">"Nine largest fires FIRED found in the study area"</span>)</span>
+<span id="cb8-115"><a href="#cb8-115" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-116"><a href="#cb8-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-119"><a href="#cb8-119" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-120"><a href="#cb8-120" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: missed</span></span>
+<span id="cb8-121"><a href="#cb8-121" aria-hidden="true" tabindex="-1"></a>missed <span class="ot">&lt;-</span> area_fires <span class="sc">|&gt;</span> <span class="fu">filter</span>(<span class="sc">!</span>found) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(mtbs_acres)) <span class="sc">|&gt;</span> <span class="fu">head</span>(<span class="dv">10</span>)</span>
+<span id="cb8-122"><a href="#cb8-122" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">nrow</span>(missed)) <span class="fu">kable_df</span>(<span class="fu">transmute</span>(missed, <span class="at">Fire =</span> tools<span class="sc">::</span><span class="fu">toTitleCase</span>(<span class="fu">tolower</span>(fire_name)), <span class="at">Ignition =</span> <span class="fu">format</span>(ig_date),</span>
+<span id="cb8-123"><a href="#cb8-123" aria-hidden="true" tabindex="-1"></a>                                     <span class="at">Acres =</span> <span class="fu">round</span>(mtbs_acres)), <span class="at">caption =</span> <span class="st">"Largest fires FIRED missed, study area"</span>)</span>
+<span id="cb8-124"><a href="#cb8-124" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-125"><a href="#cb8-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-128"><a href="#cb8-128" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-129"><a href="#cb8-129" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
+<span id="cb8-130"><a href="#cb8-130" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb8-131"><a href="#cb8-131" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb8-132"><a href="#cb8-132" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
+<span id="cb8-133"><a href="#cb8-133" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
