@@ -238,6 +238,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/drought.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Drought indices: SPI, SPEI and EDDI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/urma.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">URMA / RTMA hourly 2.5 km</span></a>
   </div>
@@ -338,6 +344,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../analyses/03_where_desert_fires_burn.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">03. Where in the desert fires burn</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/04_daily_climate_indices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Daily indices: how a season unfolds</span></a>
   </div>
 </li>
       </ul>
@@ -696,6 +708,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>In analyses/03, “uplands” are land outside the study area at or above 3,000 ft, and distance to them is split at 3, 10 and 25 miles; settings in config.yml <code>fire_landscape</code></td>
 <td>Proposed, pending Mike</td>
 <td>A simple way to compare the desert’s edge with the open desert</td>
+</tr>
+<tr class="odd">
+<td>2026-12-27</td>
+<td>Daily SPI, SPEI and EDDI on the PRISM grid for the last 30, 91, 182, 365 and 730 days (91 and 182 match the seasons); baseline 1991-2020</td>
+<td>Mike asked for the indices; baseline confirmed by Mike 2026-12-27 (next row); windows proposed, pending Mike</td>
+<td>Season totals and fire-date values come from the same files; the baseline is the same as the normal years in <code>seasons.yml</code> and lies inside the fire record; both are settings in <code>config.yml</code></td>
+</tr>
+<tr class="even">
+<td>2026-12-27</td>
+<td>Try daily indices of how a season unfolds (soil wetness, growth days and memory, drying clock, heat clock, drying speed, wet-then-dry, rain rhythm, look-alike years) at 10 stations before making any on the grid (analyses/04)</td>
+<td>Mike asked for daily-resolution indices of temperature and rain; the set and thresholds are proposed, pending Mike</td>
+<td>Cheap to compare and change at stations; only those worth keeping go to the 4 km grid</td>
+</tr>
+<tr class="odd">
+<td>2026-12-27</td>
+<td>Baseline for all daily drought indices: 1991-2020</td>
+<td>Mike</td>
+<td>The current standard climate normal, so results compare with other products, and it stays fixed as years are added. Considered 1981-2010 (leaves out the recent dry, hot years) and 1981-2025 (more data, but not a standard period and would shift)</td>
 </tr>
 </tbody>
 </table>
@@ -1285,7 +1315,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-23 <span class="pp">|</span> Look at fires that cross the study area's edge on their own page (analyses/02), leaning toward a separate analysis from the main desert one <span class="pp">|</span> Mike <span class="pp">|</span> They burn up a complex elevation gradient through mixed fuels <span class="pp">|</span></span>
 <span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-23 <span class="pp">|</span> In analyses/02 a fire crosses the edge when at least 5% of its acres lie on each side, and goes uphill when its outside part is at least 500 ft higher (medians); settings in config.yml <span class="in">`crossing_fires`</span> <span class="pp">|</span> Proposed, pending Mike <span class="pp">|</span> The edge also ends at river bottoms and level ground, so "outside" is not always "above" <span class="pp">|</span></span>
 <span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-25 <span class="pp">|</span> The MTBS page gives acres inside each boundary beside whole-fire acres, and marks fires that share acres across the study area's edge (<span class="in">`edge_group`</span>, <span class="in">`acres_in_...`</span>) <span class="pp">|</span> Mike <span class="pp">|</span> Only 30% of the acres of fires touching the study area burned inside it <span class="pp">|</span></span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-25 <span class="pp">|</span> In analyses/03, "uplands" are land outside the study area at or above 3,000 ft, and distance to them is split at 3, 10 and 25 miles; settings in config.yml <span class="in">`fire_landscape`</span> <span class="pp">|</span> Proposed, pending Mike <span class="pp">|</span> A simple way to compare the desert's edge with the open desert <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-25 <span class="pp">|</span> In analyses/03, "uplands" are land outside the study area at or above 3,000 ft, and distance to them is split at 3, 10 and 25 miles; settings in config.yml <span class="in">`fire_landscape`</span> <span class="pp">|</span> Proposed, pending Mike <span class="pp">|</span> A simple way to compare the desert's edge with the open desert <span class="pp">|</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-27 <span class="pp">|</span> Daily SPI, SPEI and EDDI on the PRISM grid for the last 30, 91, 182, 365 and 730 days (91 and 182 match the seasons); baseline 1991-2020 <span class="pp">|</span> Mike asked for the indices; baseline confirmed by Mike 2026-12-27 (next row); windows proposed, pending Mike <span class="pp">|</span> Season totals and fire-date values come from the same files; the baseline is the same as the normal years in <span class="in">`seasons.yml`</span> and lies inside the fire record; both are settings in <span class="in">`config.yml`</span> <span class="pp">|</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-27 <span class="pp">|</span> Try daily indices of how a season unfolds (soil wetness, growth days and memory, drying clock, heat clock, drying speed, wet-then-dry, rain rhythm, look-alike years) at 10 stations before making any on the grid (analyses/04) <span class="pp">|</span> Mike asked for daily-resolution indices of temperature and rain; the set and thresholds are proposed, pending Mike <span class="pp">|</span> Cheap to compare and change at stations; only those worth keeping go to the 4 km grid <span class="pp">|</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-27 <span class="pp">|</span> Baseline for all daily drought indices: 1991-2020 <span class="pp">|</span> Mike <span class="pp">|</span> The current standard climate normal, so results compare with other products, and it stays fixed as years are added. Considered 1981-2010 (leaves out the recent dry, hot years) and 1981-2025 (more data, but not a standard period and would shift) <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

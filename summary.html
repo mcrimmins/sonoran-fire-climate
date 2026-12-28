@@ -238,6 +238,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="./catalog/drought.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Drought indices: SPI, SPEI and EDDI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="./catalog/urma.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">URMA / RTMA hourly 2.5 km</span></a>
   </div>
@@ -338,6 +344,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="./analyses/03_where_desert_fires_burn.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">03. Where in the desert fires burn</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./analyses/04_daily_climate_indices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Daily indices: how a season unfolds</span></a>
   </div>
 </li>
       </ul>
@@ -512,14 +524,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Edge fires:</strong> does “crossing” mean at least 5% of a fire’s acres on each side, and “uphill” at least 500 ft higher outside?</li>
 <li><strong>Uplands:</strong> is 3,000 ft the right line?</li>
 <li><strong>One desert or two?</strong> The results favor analyzing the land near the uplands and the open desert separately.</li>
-<li><strong>Baseline years</strong> for the drought indices.</li>
 </ul>
 </section>
 <section id="analyses" class="level3">
 <h3 class="anchored" data-anchor-id="analyses">Analyses</h3>
 <ol type="1">
 <li><strong>Finish the fire baseline:</strong> fires, acres and large-fire years, for all, lightning and human-caused fires, near the uplands and in the open desert.</li>
-<li><strong>Test the climate link:</strong> compare rain, temperature and dryness over the seasons before active and quiet fire years, with 2005 as the first case. This needs the drought indices, which aren’t computed yet.</li>
+<li><strong>Test the climate link:</strong> compare rain, temperature and dryness over the seasons before active and quiet fire years, with 2005 as the first case. This needs the <a href="./catalog/drought.html">drought indices</a>, whose scripts are ready to run, and may use some of the <a href="./analyses/04_daily_climate_indices.html">daily indices</a> now being tried out.</li>
 <li><strong>Bring in fuel directly:</strong> compare rain and plant production with distance from the uplands, then look for years with fuel but little fire.</li>
 <li><strong>Estimate when plants dry out</strong> each spring and after the monsoon from the satellite greenness record, checked against the USGS weekly maps.</li>
 <li><strong>Trace how the largest crossing fires grew</strong> day by day, to see which way they ran.</li>
@@ -1129,23 +1140,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Edge fires:** does "crossing" mean at least 5% of a fire's acres on each side, and "uphill" at least 500 ft higher outside?</span>
 <span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Uplands:** is 3,000 ft the right line?</span>
 <span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**One desert or two?** The results favor analyzing the land near the uplands and the open desert separately.</span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Baseline years** for the drought indices.</span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="fu">### Analyses</span></span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Finish the fire baseline:** fires, acres and large-fire years, for all, lightning and human-caused fires, near the uplands and in the open desert.</span>
-<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Test the climate link:** compare rain, temperature and dryness over the seasons before active and quiet fire years, with 2005 as the first case. This needs the drought indices, which aren't computed yet.</span>
-<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Bring in fuel directly:** compare rain and plant production with distance from the uplands, then look for years with fuel but little fire.</span>
-<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Estimate when plants dry out** each spring and after the monsoon from the satellite greenness record, checked against the USGS weekly maps.</span>
-<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Trace how the largest crossing fires grew** day by day, to see which way they ran.</span>
-<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**Compare weather on fire days and ordinary days,** hour by hour.</span>
-<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a><span class="fu">### Turning results into something useful</span></span>
-<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Talk with fire and land managers** about the decisions they face and how far ahead they need information.</span>
-<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Prototype one fire event summary,** from the climate of the years before to the weather during the fire.</span>
-<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>The <span class="co">[</span><span class="ot">analysis framework</span><span class="co">](docs/analysis_framework.md)</span> has the methods behind these steps, the <span class="co">[</span><span class="ot">decision log</span><span class="co">](docs/decision_log.md)</span> records what has been settled, and <span class="co">[</span><span class="ot">Cautions</span><span class="co">](catalog/cautions.qmd)</span> lists the limits of each dataset.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="fu">### Analyses</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Finish the fire baseline:** fires, acres and large-fire years, for all, lightning and human-caused fires, near the uplands and in the open desert.</span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Test the climate link:** compare rain, temperature and dryness over the seasons before active and quiet fire years, with 2005 as the first case. This needs the <span class="co">[</span><span class="ot">drought indices</span><span class="co">](catalog/drought.qmd)</span>, whose scripts are ready to run, and may use some of the <span class="co">[</span><span class="ot">daily indices</span><span class="co">](analyses/04_daily_climate_indices.qmd)</span> now being tried out.</span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Bring in fuel directly:** compare rain and plant production with distance from the uplands, then look for years with fuel but little fire.</span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Estimate when plants dry out** each spring and after the monsoon from the satellite greenness record, checked against the USGS weekly maps.</span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Trace how the largest crossing fires grew** day by day, to see which way they ran.</span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**Compare weather on fire days and ordinary days,** hour by hour.</span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="fu">### Turning results into something useful</span></span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Talk with fire and land managers** about the decisions they face and how far ahead they need information.</span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Prototype one fire event summary,** from the climate of the years before to the weather during the fire.</span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>The <span class="co">[</span><span class="ot">analysis framework</span><span class="co">](docs/analysis_framework.md)</span> has the methods behind these steps, the <span class="co">[</span><span class="ot">decision log</span><span class="co">](docs/decision_log.md)</span> records what has been settled, and <span class="co">[</span><span class="ot">Cautions</span><span class="co">](catalog/cautions.qmd)</span> lists the limits of each dataset.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
