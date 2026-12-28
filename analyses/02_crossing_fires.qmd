@@ -95,7 +95,7 @@ d |> mutate(group = factor(group, names(g_names))) |> group_by(group) |>
   show_tab(caption = "Wildfires that touch the study area, grouped by how much of each burned inside it.")
 ```
 
-The `r pct(s$min_share)` cutoff is a starting point, not a settled choice. At any of these cutoffs the crossing fires burned more outside than inside, but a stricter one drops some of the largest fires, because their desert share is small (see the list of the largest fires below).
+The `r pct(s$min_share)` cutoff is a [working choice](../docs/working_choices.md). At any of these cutoffs the crossing fires burned more outside than inside, but a stricter one drops some of the largest fires, because their desert share is small (see the list of the largest fires below).
 
 ```{r}
 #| label: cutoffs

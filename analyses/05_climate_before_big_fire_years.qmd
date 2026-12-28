@@ -315,4 +315,4 @@ ggplot(C, aes(cause, season, fill = r)) + geom_tile(colour = "white", linewidth 
 - **Climate:** daily [SPI, SPEI and EDDI](../catalog/drought.qmd) on the 4 km grid, averaged over each zone. Each season uses the window closest to its length, read on its last day. 0 is normal for `r paste(cfg$drought$baseline_years, collapse = "\u2013")`.
 - **By chance:** the share of `r num(s$shuffles)` random reshufflings of the years with a difference at least as large. "All tests" compares with the largest difference anywhere in the zone's table.
 - **Seasons:** version `r load_seasons()$version` of the [season definitions](01_season_definitions.qmd).
-- Settings are in `config.yml` (`fire_climate`), and the code is in `R/build_fire_climate.R`. The cutoffs for big, quiet and wet are proposals.
+- Settings are in `config.yml` (`fire_climate`), and the code is in `R/build_fire_climate.R`. The cutoffs for big, quiet and wet years are [working choices](../docs/working_choices.md).
