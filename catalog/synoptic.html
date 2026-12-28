@@ -159,6 +159,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Summary: what we know so far</span></a>
   </div>
 </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../managers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">For managers: questions and product ideas</span></a>
+  </div>
+</li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../catalog/index.html" class="sidebar-item-text sidebar-link">
@@ -358,6 +364,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Daily indices: how a season unfolds</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/05_climate_before_big_fire_years.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">05. The climate before big and quiet fire years</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -512,8 +524,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td style="text-align: left;">gaps</td>
-<td style="text-align: left;">Some station-years have few reports: the trial run found thin years at two of the test stations.</td>
-<td style="text-align: left;">Open: run R/check_synoptic.R and leave out thin station-years before computing normals. The results stay off the public site.</td>
+<td style="text-align: left;">Many station-years have few reports, and some stations have records too short for normals.</td>
+<td style="text-align: left;">Compute normals only for stations that pass the year and month screens in R/check_synoptic.R (normals_stations.csv). The results stay off the public site.</td>
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">R/check_synoptic.R</td>
 </tr>
@@ -596,8 +608,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>One row per station and year: % of hours with each variable, longest gap, reporting interval, and a flag for thin years</td>
 </tr>
 <tr class="even">
+<td><code>station_months.csv</code></td>
+<td>One row per station, year and month: % of hours with wind, temperature and humidity together</td>
+</tr>
+<tr class="odd">
 <td><code>stations.csv</code></td>
 <td>One row per station: years on record, thin and empty years, nearly full years</td>
+</tr>
+<tr class="even">
+<td><code>normals_stations.csv</code></td>
+<td>Which stations have enough usable years for normals, overall and in each month</td>
 </tr>
 <tr class="odd">
 <td><code>completeness.pdf</code></td>
@@ -605,10 +625,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>Use <code>station_years.csv</code> to leave out thin years before computing normals.</p>
+<p>A year can look complete while missing a whole season, so stations are screened for normals by month as well as by year. The rules are at the top of the script.</p>
 <p><em>Data aggregated by <a href="https://synopticdata.com">Synoptic</a>.</em></p>
 <hr>
-<p><em>Rendered 2026-12-28 10:57 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-28 14:26 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
@@ -1201,19 +1221,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> File <span class="pp">|</span> Contents <span class="pp">|</span></span>
 <span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
 <span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`station_years.csv`</span> <span class="pp">|</span> One row per station and year: % of hours with each variable, longest gap, reporting interval, and a flag for thin years <span class="pp">|</span></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`stations.csv`</span> <span class="pp">|</span> One row per station: years on record, thin and empty years, nearly full years <span class="pp">|</span></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`completeness.pdf`</span> <span class="pp">|</span> One heatmap of stations by year for each network <span class="pp">|</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>Use <span class="in">`station_years.csv`</span> to leave out thin years before computing normals.</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`station_months.csv`</span> <span class="pp">|</span> One row per station, year and month: % of hours with wind, temperature and humidity together <span class="pp">|</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`stations.csv`</span> <span class="pp">|</span> One row per station: years on record, thin and empty years, nearly full years <span class="pp">|</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`normals_stations.csv`</span> <span class="pp">|</span> Which stations have enough usable years for normals, overall and in each month <span class="pp">|</span></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`completeness.pdf`</span> <span class="pp">|</span> One heatmap of stations by year for each network <span class="pp">|</span></span>
 <span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>*Data aggregated by [Synoptic](https://synopticdata.com).*</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>A year can look complete while missing a whole season, so stations are screened for normals by month as well as by year. The rules are at the top of the script.</span>
 <span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>*Data aggregated by [Synoptic](https://synopticdata.com).*</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: footer</span></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="fu">catalog_footer</span>()</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

@@ -159,6 +159,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Summary: what we know so far</span></a>
   </div>
 </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../managers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">For managers: questions and product ideas</span></a>
+  </div>
+</li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../catalog/index.html" class="sidebar-item-text sidebar-link">
@@ -358,6 +364,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Daily indices: how a season unfolds</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/05_climate_before_big_fire_years.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">05. The climate before big and quiet fire years</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -496,21 +508,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td style="text-align: left;">Synoptic station weather (non-RAWS networks)</td>
-<td style="text-align: left;">gaps</td>
-<td style="text-align: left;">Some station-years have few reports: the trial run found thin years at two of the test stations.</td>
-<td style="text-align: left;">Open: run R/check_synoptic.R and leave out thin station-years before computing normals. The results stay off the public site.</td>
-<td style="text-align: left;">Our checks</td>
-<td style="text-align: left;">R/check_synoptic.R</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Synoptic station weather (non-RAWS networks)</td>
 <td style="text-align: left;">precipitation</td>
 <td style="text-align: left;">Networks report rain in different forms (since midnight, running total, last hour, last 5 minutes).</td>
 <td style="text-align: left;">Open: convert to amounts per interval before comparing.</td>
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">R/download_synoptic.R; PR 42</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">RAP</td>
 <td style="text-align: left;">sparse desert</td>
 <td style="text-align: left;">Estimates are probably least certain in the sparse low desert.</td>
@@ -518,7 +522,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">docs/data_manifest.csv</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">RPMS</td>
 <td style="text-align: left;">units</td>
 <td style="text-align: left;">The files give no units, scale or missing-data code. We take production as lbs/acre, NDVI as stored times 10,000, and -9999 as missing.</td>
@@ -526,7 +530,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_rpms.R; PR 27</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">RPMS</td>
 <td style="text-align: left;">sparse desert</td>
 <td style="text-align: left;">Production is probably least certain in the sparse low desert.</td>
@@ -534,7 +538,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">docs/data_manifest.csv</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</td>
 <td style="text-align: left;">satellite drift</td>
 <td style="text-align: left;">Terra has drifted from its fixed overpass time since 2020 and Aqua since 2021, changing sun angle and shadows. NASA’s assessment of the effect isn’t finished.</td>
@@ -542,7 +546,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://modis-land.gsfc.nasa.gov/news.html">link</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</td>
 <td style="text-align: left;">farmland and towns</td>
 <td style="text-align: left;">Irrigated fields and towns show as green all year.</td>
@@ -550,7 +554,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">catalog/modis_ndvi.qmd</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">USGS RCMAP weekly herbaceous and exotic annual grass cover (RCMAP-EAG)</td>
 <td style="text-align: left;">desert accuracy</td>
 <td style="text-align: left;">We have seen no accuracy figure for the Sonoran Desert itself; error there may differ from the published average.</td>
@@ -558,7 +562,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_rcmap_eag.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">USGS exotic annual grass phenology</td>
 <td style="text-align: left;">partly mapped</td>
 <td style="text-align: left;">Only about 46% of the study area is mapped in 2025: 27% west of 114 W and 82% east of 111 W. Measured on the published preview map, so approximate.</td>
@@ -566,7 +570,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">R/clip_eag_phenology.R</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Wildland-urban interface and housing density</td>
 <td style="text-align: left;">desert scrub</td>
 <td style="text-align: left;">Wildland vegetation is defined as forest, grassland and wetland; shrubland isn’t named, so desert scrub may not count.</td>
@@ -1417,8 +1421,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td style="text-align: left;">gaps</td>
-<td style="text-align: left;">Some station-years have few reports: the trial run found thin years at two of the test stations.</td>
-<td style="text-align: left;">Open: run R/check_synoptic.R and leave out thin station-years before computing normals. The results stay off the public site.</td>
+<td style="text-align: left;">Many station-years have few reports, and some stations have records too short for normals.</td>
+<td style="text-align: left;">Compute normals only for stations that pass the year and month screens in R/check_synoptic.R (normals_stations.csv). The results stay off the public site.</td>
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">R/check_synoptic.R</td>
 </tr>
