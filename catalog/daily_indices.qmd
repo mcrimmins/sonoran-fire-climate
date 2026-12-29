@@ -155,7 +155,7 @@ for (y in intersect(c(2005, 1993), gy)) print(suppressMessages(map_raster(gap[[m
 - **Germinating rain:** the first spell of at least `r s$germinate_mm` mm that starts between `r format(as.Date(paste0("2001-", s$germinate_dates[1])), "%B %-d")` and `r format(as.Date(paste0("2001-", s$germinate_dates[2])), "%B %-d")`, within the cool season. Blank where there was none.
 - A missing day counts as no rain, or repeats the day before for temperature and evaporation.
 
-These thresholds are starting guesses, the same for every cell. They are in `config.yml` (`daily_indices`), and the seasons are in `seasons.yml`. After changing one, run `Rscript R/run_daily_indices.R` again.
+These thresholds are starting guesses, the same for every cell, and are listed under [working choices](../docs/working_choices.md). They are in `config.yml` (`daily_indices`), and the seasons are in `seasons.yml`. After changing one, run `Rscript R/run_daily_indices.R` again.
 
 ```{r}
 #| label: footer
