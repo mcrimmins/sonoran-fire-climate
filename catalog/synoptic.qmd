@@ -61,7 +61,7 @@ It writes these files to `<processed>/synoptic_check/` on the project server:
 | `normals_stations.csv` | Which stations have enough usable years for normals, overall and in each month |
 | `completeness.pdf` | One heatmap of stations by year for each network |
 
-A year can look complete while missing a whole season, so stations are screened for normals by month as well as by year. The rules are at the top of the script.
+A year can look complete while missing a whole season, so stations are screened for normals by month as well as by year. The rules are in `R/station_screen.R`, and RAWS stations go through the same ones (`R/check_raws.R`).
 
 *Data aggregated by [Synoptic](https://synopticdata.com).*
 
