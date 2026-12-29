@@ -355,31 +355,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/01_season_definitions.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">01. Defining seasons and the fire year from data</span></a>
+ <span class="menu-text">01. Defining seasons and the fire year from data<br><small class="text-muted">Updated Dec 22, 2026</small></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/02_crossing_fires.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">02. Fires that cross the desert’s edge</span></a>
+ <span class="menu-text">02. Fires that cross the desert’s edge<br><small class="text-muted">Updated Dec 23, 2026</small></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/03_where_desert_fires_burn.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">03. Where in the desert fires burn</span></a>
+ <span class="menu-text">03. Where in the desert fires burn<br><small class="text-muted">Updated Dec 25, 2026</small></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/04_daily_climate_indices.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Daily indices: how a season unfolds</span></a>
+ <span class="menu-text">04. Daily indices: how a season unfolds<br><small class="text-muted">Updated Dec 27, 2026</small></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/05_climate_before_big_fire_years.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">05. The climate before big and quiet fire years</span></a>
+ <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 28, 2026</small></span></a>
   </div>
 </li>
       </ul>
@@ -637,10 +637,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>A year can look complete while missing a whole season, so stations are screened for normals by month as well as by year. The rules are at the top of the script.</p>
+<p>A year can look complete while missing a whole season, so stations are screened for normals by month as well as by year. The rules are in <code>R/station_screen.R</code>, and RAWS stations go through the same ones (<code>R/check_raws.R</code>).</p>
 <p><em>Data aggregated by <a href="https://synopticdata.com">Synoptic</a>.</em></p>
 <hr>
-<p><em>Rendered 2026-12-29 12:21 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-29 13:58 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
@@ -1238,7 +1238,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`normals_stations.csv`</span> <span class="pp">|</span> Which stations have enough usable years for normals, overall and in each month <span class="pp">|</span></span>
 <span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`completeness.pdf`</span> <span class="pp">|</span> One heatmap of stations by year for each network <span class="pp">|</span></span>
 <span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>A year can look complete while missing a whole season, so stations are screened for normals by month as well as by year. The rules are at the top of the script.</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>A year can look complete while missing a whole season, so stations are screened for normals by month as well as by year. The rules are in <span class="in">`R/station_screen.R`</span>, and RAWS stations go through the same ones (<span class="in">`R/check_raws.R`</span>).</span>
 <span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>*Data aggregated by [Synoptic](https://synopticdata.com).*</span>
 <span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>

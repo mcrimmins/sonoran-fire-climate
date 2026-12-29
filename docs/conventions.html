@@ -355,31 +355,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/01_season_definitions.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">01. Defining seasons and the fire year from data</span></a>
+ <span class="menu-text">01. Defining seasons and the fire year from data<br><small class="text-muted">Updated Dec 22, 2026</small></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/02_crossing_fires.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">02. Fires that cross the desert’s edge</span></a>
+ <span class="menu-text">02. Fires that cross the desert’s edge<br><small class="text-muted">Updated Dec 23, 2026</small></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/03_where_desert_fires_burn.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">03. Where in the desert fires burn</span></a>
+ <span class="menu-text">03. Where in the desert fires burn<br><small class="text-muted">Updated Dec 25, 2026</small></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/04_daily_climate_indices.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Daily indices: how a season unfolds</span></a>
+ <span class="menu-text">04. Daily indices: how a season unfolds<br><small class="text-muted">Updated Dec 27, 2026</small></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/05_climate_before_big_fire_years.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">05. The climate before big and quiet fire years</span></a>
+ <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 28, 2026</small></span></a>
   </div>
 </li>
       </ul>
@@ -457,6 +457,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Every dataset</strong> gets a key in <code>config.yml</code> (<code>datasets:</code>), a row in <code>docs/data_manifest.csv</code>, a theme in <code>docs/data_themes.csv</code>, its cautions in <code>docs/data_cautions.csv</code>, and a page in the <a href="../docs/data_catalog.html">data catalog</a>.</li>
 <li><strong>Every decision</strong> goes in <code>docs/decision_log.md</code>. A definition or threshold that results rest on also gets a row in <code>docs/working_choices.md</code>.</li>
 <li><strong>Analysis documents</strong> are numbered (<code>analyses/01_...qmd</code>) and start with the question, data versions used, and the decision they inform.</li>
+<li><strong>Last updated dates.</strong> Each analysis page has a <code>date-modified</code> in its header, shown at the top of the page and beside its title in the sidebar. Change it when the page is really revisited: new or changed results, methods, settings or conclusions. Leave it for typos, links and relabeling. Re-running or publishing the site doesn’t change it; that date is shown separately as “Results re-run”.</li>
 </ul>
 
 
@@ -1004,7 +1005,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Seasons and fire year** are defined once, in <span class="in">`seasons.yml`</span>. Use <span class="in">`season_of()`</span> and <span class="in">`season_windows()`</span> (<span class="in">`R/seasons.R`</span>) and <span class="in">`fire_year()`</span> (<span class="in">`R/setup.R`</span>), or the daily table <span class="in">`processed/seasons/season_calendar_&lt;version&gt;.csv`</span> from other languages. Never write season dates into an analysis. Name the version used.</span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Every dataset** gets a key in <span class="in">`config.yml`</span> (<span class="in">`datasets:`</span>), a row in <span class="in">`docs/data_manifest.csv`</span>, a theme in <span class="in">`docs/data_themes.csv`</span>, its cautions in <span class="in">`docs/data_cautions.csv`</span>, and a page in the <span class="co">[</span><span class="ot">data catalog</span><span class="co">](data_catalog.md)</span>.</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Every decision** goes in <span class="in">`docs/decision_log.md`</span>. A definition or threshold that results rest on also gets a row in <span class="in">`docs/working_choices.md`</span>.</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Analysis documents** are numbered (<span class="in">`analyses/01_...qmd`</span>) and start with the question, data versions used, and the decision they inform.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Analysis documents** are numbered (<span class="in">`analyses/01_...qmd`</span>) and start with the question, data versions used, and the decision they inform.</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Last updated dates.** Each analysis page has a <span class="in">`date-modified`</span> in its header, shown at the top of the page and beside its title in the sidebar. Change it when the page is really revisited: new or changed results, methods, settings or conclusions. Leave it for typos, links and relabeling. Re-running or publishing the site doesn't change it; that date is shown separately as "Results re-run".</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
