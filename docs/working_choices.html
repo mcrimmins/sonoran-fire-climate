@@ -460,7 +460,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li><strong>Confirmed:</strong> Mike agreed to it. It stays until we have a reason to change it.</li>
 <li><strong>Fine for now:</strong> good enough to work with, and expected to be looked at again.</li>
-<li><strong>Not confirmed:</strong> a starting value that the team hasn’t agreed to yet.</li>
+<li><strong>Not confirmed:</strong> a starting value that the team hasn’t agreed to yet. Nothing has this status now, but new choices start here.</li>
 </ul>
 <section id="study-area-and-seasons" class="level2">
 <h2 class="anchored" data-anchor-id="study-area-and-seasons">Study area and seasons</h2>
@@ -506,7 +506,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td><strong>The same season dates every year,</strong> instead of each year’s own.</td>
 <td>Both describe daily weather about equally well.</td>
-<td>Not confirmed</td>
+<td>Confirmed Dec 29, 2026</td>
 <td>We test whether the monsoon’s start matters for fire</td>
 <td><code>seasons.yml</code></td>
 </tr>
@@ -543,7 +543,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td><strong>Uphill fire:</strong> the part outside the desert is at least 500 ft higher than the part inside, comparing middle elevations.</td>
 <td>Separates fires that climbed from those on river bottoms and level ground.</td>
-<td>Not confirmed</td>
+<td>Confirmed Dec 29, 2026</td>
 <td>We study which way crossing fires ran</td>
 <td><code>crossing_fires: min_rise_ft</code></td>
 </tr>
@@ -601,28 +601,28 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td><strong>Drought windows</strong> of 30, 91, 182, 365 and 730 days.</td>
 <td>91 and 182 days match the seasons.</td>
-<td>Not confirmed</td>
+<td>Confirmed Dec 29, 2026</td>
 <td>A signal builds over some other length of time</td>
 <td><code>drought: windows</code></td>
 </tr>
 <tr class="odd">
 <td><strong>Wet and dry seasons:</strong> an SPI of 0.5 or more is wet, and −0.5 or less is dry.</td>
 <td>Splits the years into three usable groups.</td>
-<td>Not confirmed</td>
+<td>Confirmed Dec 29, 2026</td>
 <td>The count of big years after wet seasons is used as evidence</td>
 <td><code>fire_climate: wet</code></td>
 </tr>
 <tr class="even">
 <td><strong>Daily index thresholds:</strong> a soil layer that holds 50 mm, growth between set wetness and night temperature limits, growth that fades over 365 days, and 10 mm for a soaking spell.</td>
 <td>Starting guesses, the same for every place.</td>
-<td>Not confirmed</td>
+<td>Confirmed Dec 29, 2026, as starting guesses</td>
 <td>Before any conclusion rests on one of these indices, or a partner can advise on desert plants</td>
 <td><code>daily_indices</code></td>
 </tr>
 <tr class="odd">
 <td><strong>Stations used for normals:</strong> wind, temperature and humidity in at least 75% of hours, in at least 10 of the years 2014–2025.</td>
 <td>The longest period most station networks share.</td>
-<td>Not confirmed</td>
+<td>Confirmed Dec 29, 2026</td>
 <td>We compute station normals</td>
 <td><code>R/check_synoptic.R</code></td>
 </tr>
@@ -1183,7 +1183,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Confirmed:** Mike agreed to it. It stays until we have a reason to change it.</span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fine for now:** good enough to work with, and expected to be looked at again.</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Not confirmed:** a starting value that the team hasn't agreed to yet.</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Not confirmed:** a starting value that the team hasn't agreed to yet. Nothing has this status now, but new choices start here.</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Study area and seasons</span></span>
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
@@ -1192,7 +1192,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Study area:** the larger exploratory boundary, Arizona and California. The official project boundaries are used to narrow results. <span class="pp">|</span> It covers the whole Sonoran desertscrub, and the official layers fit inside it. <span class="pp">|</span> Confirmed Dec 14, 2026 <span class="pp">|</span> Results differ inside the official boundary <span class="pp">|</span> <span class="in">`study_area`</span> in <span class="in">`config.yml`</span> <span class="pp">|</span></span>
 <span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Seasons in whole months:** dry foresummer April–June, monsoon July–September, cool season October–March. <span class="pp">|</span> Simple to explain, and nearly as good as the best three-way split (77% against 78%). <span class="pp">|</span> Confirmed Dec 22, 2026 <span class="pp">|</span> A result depends on fires or weather near a season's edge <span class="pp">|</span> <span class="in">`seasons.yml`</span> <span class="pp">|</span></span>
 <span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Fire year from October 1.** <span class="pp">|</span> Matches the water year and the cool season. About 5% of large fires start within 30 days of it, against 2% for November 1. <span class="pp">|</span> Confirmed Dec 28, 2026 <span class="pp">|</span> A large fire near October 1 decides a result. King Valley (October 2005) is one <span class="pp">|</span> <span class="in">`seasons.yml`</span> <span class="pp">|</span></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **The same season dates every year,** instead of each year's own. <span class="pp">|</span> Both describe daily weather about equally well. <span class="pp">|</span> Not confirmed <span class="pp">|</span> We test whether the monsoon's start matters for fire <span class="pp">|</span> <span class="in">`seasons.yml`</span> <span class="pp">|</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **The same season dates every year,** instead of each year's own. <span class="pp">|</span> Both describe daily weather about equally well. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> We test whether the monsoon's start matters for fire <span class="pp">|</span> <span class="in">`seasons.yml`</span> <span class="pp">|</span></span>
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>: {tbl-colwidths="<span class="co">[</span><span class="ot">30,27,13,18,12</span><span class="co">]</span>"}</span>
 <span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
@@ -1201,7 +1201,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Choice <span class="pp">|</span> Why <span class="pp">|</span> Status <span class="pp">|</span> Revisit when <span class="pp">|</span> Set in <span class="pp">|</span></span>
 <span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
 <span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Crossing fire:** at least 5% of a fire's acres lie on each side of the desert's edge. <span class="pp">|</span> Drops fires that only touch the edge, and keeps large ones with a small desert share. A 1% cutoff gives 120 crossing fires, 5% gives 99 and 10% gives 73. <span class="pp">|</span> Confirmed Dec 28, 2026 <span class="pp">|</span> A finding about crossing fires changes at 1% or 10% <span class="pp">|</span> <span class="in">`crossing_fires: min_share`</span> <span class="pp">|</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Uphill fire:** the part outside the desert is at least 500 ft higher than the part inside, comparing middle elevations. <span class="pp">|</span> Separates fires that climbed from those on river bottoms and level ground. <span class="pp">|</span> Not confirmed <span class="pp">|</span> We study which way crossing fires ran <span class="pp">|</span> <span class="in">`crossing_fires: min_rise_ft`</span> <span class="pp">|</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Uphill fire:** the part outside the desert is at least 500 ft higher than the part inside, comparing middle elevations. <span class="pp">|</span> Separates fires that climbed from those on river bottoms and level ground. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> We study which way crossing fires ran <span class="pp">|</span> <span class="in">`crossing_fires: min_rise_ft`</span> <span class="pp">|</span></span>
 <span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Near the uplands:** desert within 3 miles of land at 3,000 ft or higher outside the study area. <span class="pp">|</span> A simple way to pick out the desert's edge with higher country. It is 11% of the desert. <span class="pp">|</span> Confirmed Dec 28, 2026 <span class="pp">|</span> We compare fire with fuel or rain directly, which may replace distance <span class="pp">|</span> <span class="in">`fire_landscape: upland_ft`</span>, <span class="in">`distance_mi`</span> <span class="pp">|</span></span>
 <span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Open desert:** 25 miles or more from that land. The desert in between is left out of the climate comparison. <span class="pp">|</span> Keeps the two areas clearly apart. It is 44% of the desert. <span class="pp">|</span> Confirmed Dec 28, 2026 <span class="pp">|</span> The land in between turns out to matter <span class="pp">|</span> <span class="in">`fire_landscape: distance_mi`</span> <span class="pp">|</span></span>
 <span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Big and quiet fire years:** the top quarter and the bottom third of years, ranked in each area by acres of large fires that started April to September. <span class="pp">|</span> Gives 10 big years. Every quiet year so far had no large fire at all, so ties count as quiet. <span class="pp">|</span> Fine for now, Dec 28, 2026 <span class="pp">|</span> We predict acres or odds directly, or add fires under 1,000 acres <span class="pp">|</span> <span class="in">`fire_climate: big_share`</span>, <span class="in">`quiet_share`</span> <span class="pp">|</span></span>
@@ -1213,10 +1213,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Choice <span class="pp">|</span> Why <span class="pp">|</span> Status <span class="pp">|</span> Revisit when <span class="pp">|</span> Set in <span class="pp">|</span></span>
 <span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
 <span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **"Normal" is 1991–2020** for all drought indices. <span class="pp">|</span> The current standard, so results compare with other products. <span class="pp">|</span> Confirmed Dec 27, 2026 <span class="pp">|</span> We read a long-term trend. Warming makes years after 2020 look drier against this baseline <span class="pp">|</span> <span class="in">`drought: baseline_years`</span> <span class="pp">|</span></span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Drought windows** of 30, 91, 182, 365 and 730 days. <span class="pp">|</span> 91 and 182 days match the seasons. <span class="pp">|</span> Not confirmed <span class="pp">|</span> A signal builds over some other length of time <span class="pp">|</span> <span class="in">`drought: windows`</span> <span class="pp">|</span></span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Wet and dry seasons:** an SPI of 0.5 or more is wet, and −0.5 or less is dry. <span class="pp">|</span> Splits the years into three usable groups. <span class="pp">|</span> Not confirmed <span class="pp">|</span> The count of big years after wet seasons is used as evidence <span class="pp">|</span> <span class="in">`fire_climate: wet`</span> <span class="pp">|</span></span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Daily index thresholds:** a soil layer that holds 50 mm, growth between set wetness and night temperature limits, growth that fades over 365 days, and 10 mm for a soaking spell. <span class="pp">|</span> Starting guesses, the same for every place. <span class="pp">|</span> Not confirmed <span class="pp">|</span> Before any conclusion rests on one of these indices, or a partner can advise on desert plants <span class="pp">|</span> <span class="in">`daily_indices`</span> <span class="pp">|</span></span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Stations used for normals:** wind, temperature and humidity in at least 75% of hours, in at least 10 of the years 2014–2025. <span class="pp">|</span> The longest period most station networks share. <span class="pp">|</span> Not confirmed <span class="pp">|</span> We compute station normals <span class="pp">|</span> <span class="in">`R/check_synoptic.R`</span> <span class="pp">|</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Drought windows** of 30, 91, 182, 365 and 730 days. <span class="pp">|</span> 91 and 182 days match the seasons. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> A signal builds over some other length of time <span class="pp">|</span> <span class="in">`drought: windows`</span> <span class="pp">|</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Wet and dry seasons:** an SPI of 0.5 or more is wet, and −0.5 or less is dry. <span class="pp">|</span> Splits the years into three usable groups. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> The count of big years after wet seasons is used as evidence <span class="pp">|</span> <span class="in">`fire_climate: wet`</span> <span class="pp">|</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Daily index thresholds:** a soil layer that holds 50 mm, growth between set wetness and night temperature limits, growth that fades over 365 days, and 10 mm for a soaking spell. <span class="pp">|</span> Starting guesses, the same for every place. <span class="pp">|</span> Confirmed Dec 29, 2026, as starting guesses <span class="pp">|</span> Before any conclusion rests on one of these indices, or a partner can advise on desert plants <span class="pp">|</span> <span class="in">`daily_indices`</span> <span class="pp">|</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Stations used for normals:** wind, temperature and humidity in at least 75% of hours, in at least 10 of the years 2014–2025. <span class="pp">|</span> The longest period most station networks share. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> We compute station normals <span class="pp">|</span> <span class="in">`R/check_synoptic.R`</span> <span class="pp">|</span></span>
 <span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>: {tbl-colwidths="<span class="co">[</span><span class="ot">30,27,13,18,12</span><span class="co">]</span>"}</span>
 <span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a></span>
