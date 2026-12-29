@@ -1,6 +1,7 @@
 project:
   type: website
   output-dir: _site
+  post-render: tools/sidebar_dates.R   # shows each analysis page's date-modified in the sidebar
   render:
     - index.qmd
     - summary.qmd

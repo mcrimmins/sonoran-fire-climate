@@ -1,0 +1,5 @@
+# Labels for the two dates at the top of an analysis page: date-modified (set by hand when the page
+# is revisited) and date (today, for pages that re-run on every render)
+language:
+  title-block-modified: "Last updated"
+  title-block-published: "Results re-run"

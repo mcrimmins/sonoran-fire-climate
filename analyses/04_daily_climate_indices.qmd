@@ -1,5 +1,6 @@
 ---
-title: "Daily indices: how a season unfolds"
+title: "04. Daily indices: how a season unfolds"
+date-modified: 2026-12-27   # last real revisit; change it by hand (docs/conventions.md)
 ---
 
 ```{r}
