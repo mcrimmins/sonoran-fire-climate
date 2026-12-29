@@ -17,7 +17,7 @@ catalog_header(ds)
 catalog_exit_if_missing(ds)
 ```
 
-One file per product, variable group and month (`<product>/<year>/era5_<product>_<group>_<YYYY>-<MM>.grib`; months split to get under the CDS request limit are saved as `_pNN` pieces). Products, domains and variables are set in `config.yml` (`era5: products`). The download is still running, so gaps below are expected until it finishes.
+One file per product, variable group and month (`<product>/<year>/era5_<product>_<group>_<YYYY>-<MM>.grib`; months split to get under the CDS request limit are saved as `_pNN` pieces). Products, domains and variables are set in `config.yml` (`era5: products`). Only the jet-level winds (`synoptic_jet`) are still downloading as of December 29, 2026, so expect gaps there until they finish.
 
 ## Download progress
 

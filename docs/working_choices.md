@@ -9,7 +9,7 @@ The definitions and assumptions our results rest on, kept in one place so we can
 
 - **Confirmed:** Mike agreed to it. It stays until we have a reason to change it.
 - **Fine for now:** good enough to work with, and expected to be looked at again.
-- **Not confirmed:** a starting value that the team hasn't agreed to yet.
+- **Not confirmed:** a starting value that the team hasn't agreed to yet. Nothing has this status now, but new choices start here.
 
 ## Study area and seasons
 
@@ -18,7 +18,7 @@ The definitions and assumptions our results rest on, kept in one place so we can
 | **Study area:** the larger exploratory boundary, Arizona and California. The official project boundaries are used to narrow results. | It covers the whole Sonoran desertscrub, and the official layers fit inside it. | Confirmed Dec 14, 2026 | Results differ inside the official boundary | `study_area` in `config.yml` |
 | **Seasons in whole months:** dry foresummer April–June, monsoon July–September, cool season October–March. | Simple to explain, and nearly as good as the best three-way split (77% against 78%). | Confirmed Dec 22, 2026 | A result depends on fires or weather near a season's edge | `seasons.yml` |
 | **Fire year from October 1.** | Matches the water year and the cool season. About 5% of large fires start within 30 days of it, against 2% for November 1. | Confirmed Dec 28, 2026 | A large fire near October 1 decides a result. King Valley (October 2005) is one | `seasons.yml` |
-| **The same season dates every year,** instead of each year's own. | Both describe daily weather about equally well. | Not confirmed | We test whether the monsoon's start matters for fire | `seasons.yml` |
+| **The same season dates every year,** instead of each year's own. | Both describe daily weather about equally well. | Confirmed Dec 29, 2026 | We test whether the monsoon's start matters for fire | `seasons.yml` |
 
 : {tbl-colwidths="[30,27,13,18,12]"}
 
@@ -27,7 +27,7 @@ The definitions and assumptions our results rest on, kept in one place so we can
 | Choice | Why | Status | Revisit when | Set in |
 |---|---|---|---|---|
 | **Crossing fire:** at least 5% of a fire's acres lie on each side of the desert's edge. | Drops fires that only touch the edge, and keeps large ones with a small desert share. A 1% cutoff gives 120 crossing fires, 5% gives 99 and 10% gives 73. | Confirmed Dec 28, 2026 | A finding about crossing fires changes at 1% or 10% | `crossing_fires: min_share` |
-| **Uphill fire:** the part outside the desert is at least 500 ft higher than the part inside, comparing middle elevations. | Separates fires that climbed from those on river bottoms and level ground. | Not confirmed | We study which way crossing fires ran | `crossing_fires: min_rise_ft` |
+| **Uphill fire:** the part outside the desert is at least 500 ft higher than the part inside, comparing middle elevations. | Separates fires that climbed from those on river bottoms and level ground. | Confirmed Dec 29, 2026 | We study which way crossing fires ran | `crossing_fires: min_rise_ft` |
 | **Near the uplands:** desert within 3 miles of land at 3,000 ft or higher outside the study area. | A simple way to pick out the desert's edge with higher country. It is 11% of the desert. | Confirmed Dec 28, 2026 | We compare fire with fuel or rain directly, which may replace distance | `fire_landscape: upland_ft`, `distance_mi` |
 | **Open desert:** 25 miles or more from that land. The desert in between is left out of the climate comparison. | Keeps the two areas clearly apart. It is 44% of the desert. | Confirmed Dec 28, 2026 | The land in between turns out to matter | `fire_landscape: distance_mi` |
 | **Big and quiet fire years:** the top quarter and the bottom third of years, ranked in each area by acres of large fires that started April to September. | Gives 10 big years. Every quiet year so far had no large fire at all, so ties count as quiet. | Fine for now, Dec 28, 2026 | We predict acres or odds directly, or add fires under 1,000 acres | `fire_climate: big_share`, `quiet_share` |
@@ -39,10 +39,10 @@ The definitions and assumptions our results rest on, kept in one place so we can
 | Choice | Why | Status | Revisit when | Set in |
 |---|---|---|---|---|
 | **"Normal" is 1991–2020** for all drought indices. | The current standard, so results compare with other products. | Confirmed Dec 27, 2026 | We read a long-term trend. Warming makes years after 2020 look drier against this baseline | `drought: baseline_years` |
-| **Drought windows** of 30, 91, 182, 365 and 730 days. | 91 and 182 days match the seasons. | Not confirmed | A signal builds over some other length of time | `drought: windows` |
-| **Wet and dry seasons:** an SPI of 0.5 or more is wet, and −0.5 or less is dry. | Splits the years into three usable groups. | Not confirmed | The count of big years after wet seasons is used as evidence | `fire_climate: wet` |
-| **Daily index thresholds:** a soil layer that holds 50 mm, growth between set wetness and night temperature limits, growth that fades over 365 days, and 10 mm for a soaking spell. | Starting guesses, the same for every place. | Not confirmed | Before any conclusion rests on one of these indices, or a partner can advise on desert plants | `daily_indices` |
-| **Stations used for normals:** wind, temperature and humidity in at least 75% of hours, in at least 10 of the years 2014–2025. | The longest period most station networks share. | Not confirmed | We compute station normals | `R/check_synoptic.R` |
+| **Drought windows** of 30, 91, 182, 365 and 730 days. | 91 and 182 days match the seasons. | Confirmed Dec 29, 2026 | A signal builds over some other length of time | `drought: windows` |
+| **Wet and dry seasons:** an SPI of 0.5 or more is wet, and −0.5 or less is dry. | Splits the years into three usable groups. | Confirmed Dec 29, 2026 | The count of big years after wet seasons is used as evidence | `fire_climate: wet` |
+| **Daily index thresholds:** a soil layer that holds 50 mm, growth between set wetness and night temperature limits, growth that fades over 365 days, and 10 mm for a soaking spell. | Starting guesses, the same for every place. | Confirmed Dec 29, 2026, as starting guesses | Before any conclusion rests on one of these indices, or a partner can advise on desert plants | `daily_indices` |
+| **Stations used for normals:** wind, temperature and humidity in at least 75% of hours, in at least 10 of the years 2014–2025. | The longest period most station networks share. | Confirmed Dec 29, 2026 | We compute station normals | `R/check_synoptic.R` |
 
 : {tbl-colwidths="[30,27,13,18,12]"}
 

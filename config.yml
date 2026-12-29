@@ -103,7 +103,7 @@ default:
     scratch_dir: null              # folder for temporary files; null = the drought folder. `run_drought.R test` says how much space they need
 
   # Daily indices of temperature and rain (R/daily_indices.R, tried out in analyses/04). Growth days, growth memory, the
-  # drying clock and rain rhythm are made on the grid (R/run_daily_indices.R): Mike, 2026-12-28. The values are PROPOSED.
+  # drying clock and rain rhythm are made on the grid (R/run_daily_indices.R): Mike, 2026-12-28. The values are starting guesses, fine to work with (Mike, 2026-12-29).
   # A change to the first four, soak_mm or the germination settings redoes the grids.
   daily_indices:
     soil_mm: 50            # water a shallow soil layer holds

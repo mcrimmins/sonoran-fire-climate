@@ -27,7 +27,7 @@ ink <- "grey25"; blue <- "#2a78d6"; orange <- "#eb6834"
 
 **Question.** Drought indices say how much rain or heat a period had. Can we also describe *how it arrived* (a few soaking storms or many small ones, a slow or a sudden dry-down), day by day, and does that say more about the fire season?
 
-**Status: candidates for discussion.** Nothing here is settled. The thresholds are our starting guesses (`config.yml`, `daily_indices`), "growth" means weather that suits growth and not measured plants, and only `r ns` stations are used, with evaporation estimated from temperature alone. The standard indices (SPI, SPEI, EDDI) are on [their own page](../catalog/drought.qmd).
+**Status: candidates for discussion.** The thresholds are starting guesses we have agreed to work with for now ([working choices](../docs/working_choices.md)), "growth" means weather that suits growth and not measured plants, and only `r ns` stations are used, with evaporation estimated from temperature alone. The standard indices (SPI, SPEI, EDDI) are on [their own page](../catalog/drought.qmd).
 
 **Decision it informs.** Which daily indices to make for every 4 km grid cell and carry into the climate and fire comparison.
 

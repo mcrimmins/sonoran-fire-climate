@@ -29,7 +29,7 @@ suppressPackageStartupMessages(library(data.table))
 
 THIN_PCT <- 75   # below this a station-year is flagged as thin (our choice)
 
-# Stations for normals (proposed 2026-12-28): wind, temperature and humidity together in at least THIN_PCT of
+# Stations for normals (confirmed by Mike 2026-12-29): wind, temperature and humidity together in at least THIN_PCT of
 # the hours, in at least NORMALS_MIN_YEARS of these years. Judged for whole years and for each calendar
 # month, because a year can pass while missing a whole season. Months are UTC months.
 NORMALS_YEARS <- 2014:2025
