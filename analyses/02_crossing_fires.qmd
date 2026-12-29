@@ -1,5 +1,6 @@
 ---
 title: "02. Fires that cross the desert's edge"
+date-modified: 2026-12-23   # last real revisit; change it by hand (docs/conventions.md)
 date: today
 execute:
   freeze: false   # re-run on every render, so new data show up

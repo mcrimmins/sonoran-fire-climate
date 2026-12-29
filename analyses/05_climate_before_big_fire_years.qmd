@@ -1,5 +1,6 @@
 ---
 title: "05. The climate before big and quiet fire years"
+date-modified: 2026-12-28   # last real revisit; change it by hand (docs/conventions.md)
 date: today
 execute:
   freeze: false   # re-run on every render, so new data show up

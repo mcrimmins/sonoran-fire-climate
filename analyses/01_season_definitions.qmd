@@ -1,5 +1,6 @@
 ---
 title: "01. Defining seasons and the fire year from data"
+date-modified: 2026-12-22   # last real revisit; change it by hand (docs/conventions.md)
 date: today
 execute:
   freeze: false   # re-run on every render, so new data show up
