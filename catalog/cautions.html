@@ -161,6 +161,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../docs/working_choices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Working choices to revisit</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../managers.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">For managers: questions and product ideas</span></a>
   </div>
@@ -246,6 +252,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/drought.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Drought indices: SPI, SPEI and EDDI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/daily_indices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Daily indices: growth days, growth memory, drying clock and rain rhythm</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -435,6 +447,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#rpms-rpms-fuelcast-rpms-ndvi-rigge-based-rpms-peak-production-all-ppa" id="toc-rpms-rpms-fuelcast-rpms-ndvi-rigge-based-rpms-peak-production-all-ppa" class="nav-link" data-scroll-target="#rpms-rpms-fuelcast-rpms-ndvi-rigge-based-rpms-peak-production-all-ppa">RPMS (RPMS / Fuelcast; RPMS NDVI (Rigge-based); RPMS peak production all (PPA))</a></li>
   <li><a href="#ncei-swdi-lightning-tiles" id="toc-ncei-swdi-lightning-tiles" class="nav-link" data-scroll-target="#ncei-swdi-lightning-tiles">NCEI SWDI lightning tiles</a></li>
   <li><a href="#drought-indices-spi-spei-eddi" id="toc-drought-indices-spi-spei-eddi" class="nav-link" data-scroll-target="#drought-indices-spi-spei-eddi">Drought indices (SPI, SPEI, EDDI)</a></li>
+  <li><a href="#daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm" id="toc-daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm" class="nav-link" data-scroll-target="#daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm">Daily indices (growth days, growth memory, drying clock, rain rhythm)</a></li>
   <li><a href="#ghcn-daily-stations" id="toc-ghcn-daily-stations" class="nav-link" data-scroll-target="#ghcn-daily-stations">GHCN-Daily stations</a></li>
   <li><a href="#modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua" id="toc-modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua" class="nav-link" data-scroll-target="#modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</a></li>
   <li><a href="#usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag" id="toc-usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag" class="nav-link" data-scroll-target="#usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag">USGS RCMAP weekly herbaceous and exotic annual grass cover (RCMAP-EAG)</a></li>
@@ -539,6 +552,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">docs/data_manifest.csv</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Daily indices (growth days, growth memory, drying clock, rain rhythm)</td>
+<td style="text-align: left;">thresholds</td>
+<td style="text-align: left;">The soil layer (50 mm), the wetness and temperature limits and the fading time are starting guesses, the same for every cell.</td>
+<td style="text-align: left;">Open: rerun with other values before resting a conclusion on one index.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">config.yml</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</td>
 <td style="text-align: left;">satellite drift</td>
 <td style="text-align: left;">Terra has drifted from its fixed overpass time since 2020 and Aqua since 2021, changing sun angle and shadows. NASA’s assessment of the effect isn’t finished.</td>
@@ -546,7 +567,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://modis-land.gsfc.nasa.gov/news.html">link</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</td>
 <td style="text-align: left;">farmland and towns</td>
 <td style="text-align: left;">Irrigated fields and towns show as green all year.</td>
@@ -554,7 +575,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">catalog/modis_ndvi.qmd</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">USGS RCMAP weekly herbaceous and exotic annual grass cover (RCMAP-EAG)</td>
 <td style="text-align: left;">desert accuracy</td>
 <td style="text-align: left;">We have seen no accuracy figure for the Sonoran Desert itself; error there may differ from the published average.</td>
@@ -562,7 +583,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_rcmap_eag.R</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">USGS exotic annual grass phenology</td>
 <td style="text-align: left;">partly mapped</td>
 <td style="text-align: left;">Only about 46% of the study area is mapped in 2025: 27% west of 114 W and 82% east of 111 W. Measured on the published preview map, so approximate.</td>
@@ -570,7 +591,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">R/clip_eag_phenology.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Wildland-urban interface and housing density</td>
 <td style="text-align: left;">desert scrub</td>
 <td style="text-align: left;">Wildland vegetation is defined as forest, grassland and wetland; shrubland isn’t named, so desert scrub may not count.</td>
@@ -589,10 +610,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 14%">
+<col style="width: 17%">
 <col style="width: 4%">
-<col style="width: 39%">
-<col style="width: 30%">
+<col style="width: 37%">
+<col style="width: 29%">
 <col style="width: 2%">
 <col style="width: 8%">
 </colgroup>
@@ -744,6 +765,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">config.yml</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Daily indices (growth days, growth memory, drying clock, rain rhythm)</td>
+<td style="text-align: left;">not vegetation</td>
+<td style="text-align: left;">Growth days and growth memory describe weather. They ignore soils, plant cover, grazing and earlier fires.</td>
+<td style="text-align: left;">Compare with RAP production and MODIS greenness before reading them as fuel.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/daily_indices.R</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">GHCN-Daily stations</td>
 <td style="text-align: left;">observation time</td>
 <td style="text-align: left;">Volunteer stations report for the 24 hours up to their own reading time, often in the morning, so a day can hold mostly the day before.</td>
@@ -751,7 +780,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_ghcn_stations.R</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</td>
 <td style="text-align: left;">after the fire</td>
 <td style="text-align: left;">The map shows the land in 2025, so at an older fire it may show what grew back.</td>
@@ -759,7 +788,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_landfire.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</td>
 <td style="text-align: left;">desert grass</td>
 <td style="text-align: left;">Fuel models probably miss grass that comes and goes with the rains.</td>
@@ -767,7 +796,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_landfire.R</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Wildland-urban interface and housing density</td>
 <td style="text-align: left;">block size</td>
 <td style="text-align: left;">Desert census blocks can be very large, so one density can cover a wide area.</td>
@@ -775,7 +804,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_wui.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">USGS 3DEP elevation, slope and aspect</td>
 <td style="text-align: left;">survey dates</td>
 <td style="text-align: left;">Elevation tiles come from surveys of different years.</td>
@@ -783,7 +812,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">docs/data_manifest.csv</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">BLM Surface Management Agency</td>
 <td style="text-align: left;">one date</td>
 <td style="text-align: left;">The map shows who manages the land now, not at the time of older fires.</td>
@@ -1812,13 +1841,64 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 </section>
+<section id="daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm" class="level3">
+<h3 class="anchored" data-anchor-id="daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm"><a href="../catalog/daily_indices.html">Daily indices (growth days, growth memory, drying clock, rain rhythm)</a></h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 5%">
+<col style="width: 39%">
+<col style="width: 44%">
+<col style="width: 3%">
+<col style="width: 7%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">thresholds</td>
+<td style="text-align: left;">The soil layer (50 mm), the wetness and temperature limits and the fading time are starting guesses, the same for every cell.</td>
+<td style="text-align: left;">Open: rerun with other values before resting a conclusion on one index.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">config.yml</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">not vegetation</td>
+<td style="text-align: left;">Growth days and growth memory describe weather. They ignore soils, plant cover, grazing and earlier fires.</td>
+<td style="text-align: left;">Compare with RAP production and MODIS greenness before reading them as fuel.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/daily_indices.R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">comparing places</td>
+<td style="text-align: left;">Values are in days and mm, so wetter ground is always higher.</td>
+<td style="text-align: left;">Compare each cell with its own other years first.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/build_daily_indices.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">mixed sources</td>
+<td style="text-align: left;">Rain and temperature are PRISM and evaporation is gridMET, on different grids and days.</td>
+<td style="text-align: left;">Handled: evaporation is interpolated to the PRISM grid; the 5-hour difference in the day is ignored. The cautions for both sources carry over.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/build_daily_indices.R</td>
+</tr>
+</tbody>
+</table>
+</section>
 <section id="ghcn-daily-stations" class="level3">
 <h3 class="anchored" data-anchor-id="ghcn-daily-stations">GHCN-Daily stations</h3>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 6%">
-<col style="width: 50%">
-<col style="width: 25%">
+<col style="width: 51%">
+<col style="width: 22%">
 <col style="width: 4%">
 <col style="width: 14%">
 </colgroup>
@@ -1849,7 +1929,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">evaporation</td>
 <td style="text-align: left;">Evaporation at stations is estimated from temperature alone (Hargreaves), without humidity, wind or sun.</td>
-<td style="text-align: left;">Use gridMET evaporation when the daily indices are made on the grid.</td>
+<td style="text-align: left;">Handled: the 4 km daily indices use gridMET evaporation.</td>
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">analyses/04_daily_climate_indices.qmd</td>
 </tr>

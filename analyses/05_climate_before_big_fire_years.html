@@ -162,6 +162,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../docs/working_choices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Working choices to revisit</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../managers.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">For managers: questions and product ideas</span></a>
   </div>
@@ -247,6 +253,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/drought.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Drought indices: SPI, SPEI and EDDI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/daily_indices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Daily indices: growth days, growth memory, drying clock and rain rhythm</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -1381,7 +1393,7 @@ Figure&nbsp;5: Rank correlation of the yearly number of fires of 100 acres or mo
 <li><strong>Climate:</strong> daily <a href="../catalog/drought.html">SPI, SPEI and EDDI</a> on the 4 km grid, averaged over each zone. Each season uses the window closest to its length, read on its last day. 0 is normal for 1991–2020.</li>
 <li><strong>By chance:</strong> the share of 5,000 random reshufflings of the years with a difference at least as large. “All tests” compares with the largest difference anywhere in the zone’s table.</li>
 <li><strong>Seasons:</strong> version draft-2 of the <a href="../analyses/01_season_definitions.html">season definitions</a>.</li>
-<li>Settings are in <code>config.yml</code> (<code>fire_climate</code>), and the code is in <code>R/build_fire_climate.R</code>. The cutoffs for big, quiet and wet are proposals.</li>
+<li>Settings are in <code>config.yml</code> (<code>fire_climate</code>), and the code is in <code>R/build_fire_climate.R</code>. The cutoffs for big, quiet and wet years are <a href="../docs/working_choices.html">working choices</a>.</li>
 </ul>
 
 
@@ -2234,7 +2246,7 @@ Figure&nbsp;5: Rank correlation of the yearly number of fires of 100 acres or mo
 <span id="cb15-349"><a href="#cb15-349" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Climate:** daily <span class="co">[</span><span class="ot">SPI, SPEI and EDDI</span><span class="co">](../catalog/drought.qmd)</span> on the 4 km grid, averaged over each zone. Each season uses the window closest to its length, read on its last day. 0 is normal for <span class="in">`r paste(cfg$drought$baseline_years, collapse = "\u2013")`</span>.</span>
 <span id="cb15-350"><a href="#cb15-350" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**By chance:** the share of <span class="in">`r num(s$shuffles)`</span> random reshufflings of the years with a difference at least as large. "All tests" compares with the largest difference anywhere in the zone's table.</span>
 <span id="cb15-351"><a href="#cb15-351" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Seasons:** version <span class="in">`r load_seasons()$version`</span> of the <span class="co">[</span><span class="ot">season definitions</span><span class="co">](01_season_definitions.qmd)</span>.</span>
-<span id="cb15-352"><a href="#cb15-352" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Settings are in <span class="in">`config.yml`</span> (<span class="in">`fire_climate`</span>), and the code is in <span class="in">`R/build_fire_climate.R`</span>. The cutoffs for big, quiet and wet are proposals.</span>
+<span id="cb15-352"><a href="#cb15-352" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Settings are in <span class="in">`config.yml`</span> (<span class="in">`fire_climate`</span>), and the code is in <span class="in">`R/build_fire_climate.R`</span>. The cutoffs for big, quiet and wet years are <span class="co">[</span><span class="ot">working choices</span><span class="co">](../docs/working_choices.md)</span>.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

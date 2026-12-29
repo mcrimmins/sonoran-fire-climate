@@ -162,6 +162,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../docs/working_choices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Working choices to revisit</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../managers.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">For managers: questions and product ideas</span></a>
   </div>
@@ -247,6 +253,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../catalog/drought.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Drought indices: SPI, SPEI and EDDI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../catalog/daily_indices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Daily indices: growth days, growth memory, drying clock and rain rhythm</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -531,7 +543,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>The 5% cutoff is a starting point, not a settled choice. At any of these cutoffs the crossing fires burned more outside than inside, but a stricter one drops some of the largest fires, because their desert share is small (see the list of the largest fires below).</p>
+<p>The 5% cutoff is a <a href="../docs/working_choices.html">working choice</a>. At any of these cutoffs the crossing fires burned more outside than inside, but a stricter one drops some of the largest fires, because their desert share is small (see the list of the largest fires below).</p>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">lapply</span>(<span class="fu">c</span>(<span class="fl">0.01</span>, <span class="fl">0.05</span>, <span class="fl">0.10</span>, <span class="fl">0.20</span>), <span class="cf">function</span>(m) {</span>
@@ -1730,7 +1742,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-105"><a href="#cb13-105" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_tab</span>(<span class="at">caption =</span> <span class="st">"Wildfires that touch the study area, grouped by how much of each burned inside it."</span>)</span>
 <span id="cb13-106"><a href="#cb13-106" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb13-107"><a href="#cb13-107" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-108"><a href="#cb13-108" aria-hidden="true" tabindex="-1"></a>The <span class="in">`r pct(s$min_share)`</span> cutoff is a starting point, not a settled choice. At any of these cutoffs the crossing fires burned more outside than inside, but a stricter one drops some of the largest fires, because their desert share is small (see the list of the largest fires below).</span>
+<span id="cb13-108"><a href="#cb13-108" aria-hidden="true" tabindex="-1"></a>The <span class="in">`r pct(s$min_share)`</span> cutoff is a <span class="co">[</span><span class="ot">working choice</span><span class="co">](../docs/working_choices.md)</span>. At any of these cutoffs the crossing fires burned more outside than inside, but a stricter one drops some of the largest fires, because their desert share is small (see the list of the largest fires below).</span>
 <span id="cb13-109"><a href="#cb13-109" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-112"><a href="#cb13-112" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
 <span id="cb13-113"><a href="#cb13-113" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: cutoffs</span></span>
