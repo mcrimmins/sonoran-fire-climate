@@ -379,7 +379,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/05_climate_before_big_fire_years.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 28, 2026</small></span></a>
+ <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 29, 2026</small></span></a>
   </div>
 </li>
       </ul>
@@ -524,13 +524,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="cautions" class="level2">
 <h2 class="anchored" data-anchor-id="cautions">Cautions</h2>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 3%">
-<col style="width: 42%">
-<col style="width: 32%">
-<col style="width: 3%">
-<col style="width: 17%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Topic</th>
@@ -568,6 +561,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Check the weather record behind any unusual index value.</td>
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_raws_nfdrs.R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">filled values</td>
+<td style="text-align: left;">FEMS fills missing hours with estimates based on ERA5-Land reanalysis (documented for 2005-2022), so a complete record is not all measurements. Every file has flag columns: 1 = estimated, 2 = suspicious but kept. In our stations 1 to 7% of values a year are estimated from 2005 to 2025.</td>
+<td style="text-align: left;">Handled: R/check_raws.R counts estimated hours as missing when choosing stations. Leave out values flagged 1 in any analysis that needs measured weather, such as fire-day wind.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;"><a href="https://www.wildfire.gov/page/fems-climatology-data;">link</a> R/check_raws.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">missing flags</td>
+<td style="text-align: left;">The newest values have no quality flag: 21% of 2025 wind values and all of 2026 in the files downloaded in December 2026. Estimated or suspicious hours cannot be told apart there.</td>
+<td style="text-align: left;">R/check_raws.R counts them as measured and reports whether that changes which stations pass. Download recent years again once FEMS has flagged them.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/check_raws.R</td>
 </tr>
 </tbody>
 </table>
@@ -1890,7 +1897,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">45749 WIRE MOUNTAIN</td>
 <td style="text-align: left;">2014–2026</td>
 <td style="text-align: right;">13</td>
-<td style="text-align: right;">97</td>
+<td style="text-align: right;">96</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">49</td>
 </tr>
@@ -1980,7 +1987,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">55522343 PILOT ROCK FIRE CENTER</td>
 <td style="text-align: left;">2022–2026</td>
 <td style="text-align: right;">5</td>
-<td style="text-align: right;">82</td>
+<td style="text-align: right;">81</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
 </tr>
@@ -2403,7 +2410,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-29 13:57 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-29 20:11 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

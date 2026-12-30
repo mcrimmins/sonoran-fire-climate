@@ -379,7 +379,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../analyses/05_climate_before_big_fire_years.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 28, 2026</small></span></a>
+ <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 29, 2026</small></span></a>
   </div>
 </li>
       </ul>
@@ -1366,13 +1366,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="raws-raws-fems-raws-nfdrs-fems" class="level3">
 <h3 class="anchored" data-anchor-id="raws-raws-fems-raws-nfdrs-fems"><a href="../catalog/raws.html">RAWS (RAWS (FEMS); RAWS NFDRS (FEMS))</a></h3>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 3%">
-<col style="width: 42%">
-<col style="width: 32%">
-<col style="width: 3%">
-<col style="width: 17%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Topic</th>
@@ -1410,6 +1403,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Check the weather record behind any unusual index value.</td>
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_raws_nfdrs.R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">filled values</td>
+<td style="text-align: left;">FEMS fills missing hours with estimates based on ERA5-Land reanalysis (documented for 2005-2022), so a complete record is not all measurements. Every file has flag columns: 1 = estimated, 2 = suspicious but kept. In our stations 1 to 7% of values a year are estimated from 2005 to 2025.</td>
+<td style="text-align: left;">Handled: R/check_raws.R counts estimated hours as missing when choosing stations. Leave out values flagged 1 in any analysis that needs measured weather, such as fire-day wind.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;"><a href="https://www.wildfire.gov/page/fems-climatology-data;">link</a> R/check_raws.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">missing flags</td>
+<td style="text-align: left;">The newest values have no quality flag: 21% of 2025 wind values and all of 2026 in the files downloaded in December 2026. Estimated or suspicious hours cannot be told apart there.</td>
+<td style="text-align: left;">R/check_raws.R counts them as measured and reports whether that changes which stations pass. Download recent years again once FEMS has flagged them.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/check_raws.R</td>
 </tr>
 </tbody>
 </table>
@@ -1532,7 +1539,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">accumulations</td>
 <td style="text-align: left;">ERA5-Land rain, radiation and evaporation are running totals since 00 UTC, and the 00 UTC value is the previous day’s total. ERA5 is not the same: its values cover one hour.</td>
-<td style="text-align: left;">Take differences between hours for ERA5-Land only.</td>
+<td style="text-align: left;">Handled in the summaries (R/build_era5_summary.R). Reading the files yourself: take differences between hours for ERA5-Land only.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://confluence.ecmwf.int/spaces/CKB/pages/140385202/ERA5-Land%2Bdata%2Bdocumentation">link</a></td>
 </tr>
@@ -1581,7 +1588,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">mixed file format</td>
 <td style="text-align: left;">Regional hourly files mix two GRIB versions, and R’s terra skips the K index and Total Totals without an error.</td>
-<td style="text-align: left;">Read those two with cfgrib or eccodes.</td>
+<td style="text-align: left;">Handled: R/grib_read.R reads both. In Python use cfgrib or eccodes.</td>
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">PR 37</td>
 </tr>
