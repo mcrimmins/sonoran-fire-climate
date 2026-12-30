@@ -389,38 +389,49 @@ era5_season_table <- function(r, years) {
 
 # ---- Check of the reader (Rscript R/run_era5_summary.R test) -----------------------------------
 
-# The same fields through GDAL, as an independent check of R/grib_read.R. Each GDAL layer is found by the variable name
-# and time in its own metadata, never by its position: GDAL can leave out or reorder fields.
+# The same fields through GDAL, as an independent check of R/grib_read.R. Each GDAL band is found by the variable name
+# and time in its own metadata, never by its position. The bands are copied out by GDAL itself, because terra can keep
+# fewer layers than the file has bands (it skips K index and Total Totals), and then its layer numbers are shifted.
 gdal_names <- list(t2m = "2T", d2m = "2D", u10 = "10U", v10 = "10V", sp = "SP", skt = "SKT", sm1 = "SWVL1", sm4 = "SWVL4", cape = "CAPE",
-                blh = "BLH", tcwv = c("TCWV", "PWC"), z = "Z", t = "T", q = "Q", u = "U", v = "V", w = "W", msl = "MSL")
+                   blh = "BLH", tcwv = c("TCWV", "PWC"), z = "Z", t = "T", q = "Q", u = "U", v = "V", w = "W", msl = "MSL")
+compare_gdal_file <- function(p, product) {
+  g <- grib_open(p); x <- g$index; prm <- unlist(unname(era5_param[[product]])); r <- suppressWarnings(terra::rast(p))
+  d <- suppressWarnings(terra::describe(p)); band <- cumsum(grepl("^Band [0-9]+", d))
+  pick <- function(key) { i <- grep(paste0("^ *", key, "="), d); i <- i[band[i] > 0]; v <- rep(NA_character_, max(band)); v[band[i]] <- trimws(sub("^[^=]*=", "", d[i])); v }
+  el <- pick("GRIB_ELEMENT"); vt <- as.numeric(sub("[^0-9].*$", "", pick("GRIB_VALID_TIME"))); lev <- suppressWarnings(as.numeric(sub("-.*$", "", pick("GRIB_SHORT_NAME"))))
+  lev <- ifelse(lev > 1100, lev / 100, lev)                         # hPa in GRIB1, Pa in GRIB2
+  cat("  ", basename(p), ": ", nrow(x), " fields here, ", length(el), " bands in GDAL, ", terra::nlyr(r), " layers in terra",
+      if (length(el) != nrow(x) || !isTRUE(all(vt == x$time))) " (GDAL has another order or left some out)", "\n", sep = "")
+  ok <- TRUE; e <- max(abs(as.vector(terra::ext(r)) - as.vector(terra::ext(grib_raster(g)))))
+  if (e > 0.01) { ok <- FALSE; cat("    the two place the grid differently, by up to", signif(e, 3), "degrees\n") }
+  times <- sort(unique(x$time)); times <- times[unique(round(seq(1, length(times), length.out = 4)))]
+  k <- which(x$param %in% prm[names(prm) %in% names(gdal_names)] & x$time %in% times); k <- k[!duplicated(x[k, c("param", "level", "time")])]
+  if (!length(k)) return(list(ok = ok, n = 0, worst = 0))
+  var <- names(prm)[match(x$param[k], prm)]; label <- ifelse(x$level[k] >= 100, paste(var, x$level[k]), var)
+  b <- vapply(seq_along(k), function(j) { l <- x$level[k[j]]
+    m <- which(el %in% gdal_names[[var[j]]] & vt == x$time[k[j]] & (l < 100 | is.na(lev) | abs(lev - l) < 0.5)); if (length(m) == 1) m else NA_integer_ }, 0L)
+  if (anyNA(b)) cat("    not found in GDAL:", paste(unique(label[is.na(b)]), collapse = ", "), "- it has", paste(unique(el), collapse = " "), "\n")
+  k <- k[!is.na(b)]; var <- var[!is.na(b)]; label <- label[!is.na(b)]; b <- b[!is.na(b)]
+  if (!length(b)) return(list(ok = ok, n = 0, worst = 0))
+  tif <- tempfile(fileext = ".tif"); on.exit(unlink(tif))
+  sf::gdal_utils("translate", p, tif, options = c("-q", "-of", "GTiff", "-ot", "Float64", as.vector(rbind("-b", b))), quiet = TRUE)
+  m <- terra::values(terra::rast(tif)); if (ncol(m) != length(b)) stop("GDAL copied ", ncol(m), " bands, not ", length(b))
+  res <- lapply(seq_along(b), function(j) {
+    ours <- grib_field(g, k[j]); theirs <- m[, j]
+    if (var[j] %in% c("t2m", "d2m", "skt", "t") && stats::median(theirs, na.rm = TRUE) < 150) theirs <- theirs + 273.15     # GDAL turns K into C
+    data.frame(dif = max(abs(ours - theirs), 0, na.rm = TRUE) / max(abs(ours), 1e-9, na.rm = TRUE), mask = identical(is.na(ours), is.na(theirs)))
+  })
+  res <- do.call(rbind, res)
+  for (v in unique(label[!res$mask | res$dif > 1e-5])) { ok <- FALSE; i <- label == v
+    cat("   ", v, ": DIFFERENT, by up to", signif(100 * max(res$dif[i]), 3), "%", if (!all(res$mask[i])) "and in which cells are empty", "\n") }
+  list(ok = ok, n = nrow(res), worst = max(res$dif))
+}
 compare_gdal <- function(files, set, month) {
-  ok <- TRUE; n <- 0; worst <- 0; cat("\n", set, " against terra: ", sep = "")
-  prod <- era5_sets[[set]]; grp <- c("instant", "upper", "jet")
-  for (p in files$path[files$product %in% prod & files$group %in% grp & files$month == month]) {
-    g <- grib_open(p); x <- g$index; prm <- unlist(unname(era5_param[[files$product[files$path == p]]])); r <- suppressWarnings(terra::rast(p))
-    d <- suppressWarnings(terra::describe(p)); band <- cumsum(grepl("^Band [0-9]+", d)); pick <- function(key) {
-      i <- grep(paste0("^ *", key, "="), d); v <- rep(NA_character_, max(band)); v[band[i]] <- trimws(sub("^[^=]*=", "", d[i])); v }
-    el <- pick("GRIB_ELEMENT"); vt <- as.numeric(sub("[^0-9].*$", "", pick("GRIB_VALID_TIME"))); lev <- suppressWarnings(as.numeric(sub("-.*$", "", pick("GRIB_SHORT_NAME"))))
-    lev <- ifelse(lev > 1100, lev / 100, lev)                       # hPa in GRIB1, Pa in GRIB2
-    same_order <- length(el) == nrow(x) && all(vt == x$time)
-    cat("\n  ", basename(p), ": ", nrow(x), " fields here, ", length(el), " in terra", if (!same_order) ", in another order or some left out", "\n", sep = "")
-    e <- max(abs(as.vector(terra::ext(r)) - as.vector(terra::ext(grib_raster(g))))); if (e > 0.01) { ok <- FALSE; cat("   the two place the grid differently, by up to", signif(e, 3), "degrees\n") }
-    times <- sort(unique(x$time)); times <- times[round(seq(1, length(times), length.out = 4))]
-    for (v in intersect(names(prm), names(gdal_names))) for (l in unique(x$level[x$param == prm[[v]]])) {
-      dif <- numeric(); mask <- TRUE
-      for (tt in times) {
-        i <- which(x$param == prm[[v]] & x$level == l & x$time == tt)[1]
-        b <- which(el %in% gdal_names[[v]] & vt == tt & (l < 100 | is.na(lev) | abs(lev - l) < 0.5))
-        if (is.na(i) || length(b) != 1) next
-        ours <- grib_field(g, i); theirs <- as.vector(terra::values(r[[b]])); if (length(theirs) != length(ours)) { mask <- FALSE; next }
-        if (v %in% c("t2m", "d2m", "skt", "t") && stats::median(theirs, na.rm = TRUE) < 150) theirs <- theirs + 273.15     # GDAL turns K into C
-        dif <- c(dif, max(abs(ours - theirs), na.rm = TRUE) / max(abs(ours), 1e-9, na.rm = TRUE)); mask <- mask && identical(is.na(ours), is.na(theirs))
-      }
-      if (!length(dif) && mask) { cat("   ", v, if (l >= 100) l, ": not found in terra, which has", paste(unique(el), collapse = " "), "\n"); next }
-      n <- n + length(dif); worst <- max(worst, dif)
-      if (!mask || any(dif > 1e-5)) { ok <- FALSE; cat("   ", v, if (l >= 100) l, ": DIFFERENT, by up to", signif(100 * max(dif, 0), 3), "%", if (!mask) "and in which cells are empty", "\n") }
-    }
-  }
-  cat(sprintf("   %d fields compared, largest difference %.1e of the value\n", n, worst))
-  ok && n > 0
+  cat("\n", set, " against GDAL:\n", sep = "")
+  f <- files[files$product %in% era5_sets[[set]] & files$group %in% c("instant", "upper", "jet") & files$month == month, ]
+  out <- lapply(seq_len(nrow(f)), function(i) tryCatch(compare_gdal_file(f$path[i], f$product[i]), error = function(e) {
+    cat("    could not compare", basename(f$path[i]), ":", conditionMessage(e), "\n"); list(ok = FALSE, n = 0, worst = 0) }))
+  n <- sum(vapply(out, `[[`, 0, "n"))
+  cat(sprintf("  %d fields compared, largest difference %.1e of the value\n", n, max(0, vapply(out, `[[`, 0, "worst"))))
+  all(vapply(out, `[[`, NA, "ok")) && n > 0
 }
