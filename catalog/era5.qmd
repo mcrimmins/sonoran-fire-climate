@@ -6,6 +6,7 @@ title: "ERA5 and ERA5-Land"
 #| label: setup
 #| include: false
 source(here::here("R/catalog.R"))
+source(here::here("R/build_era5_summary.R"))
 ds <- catalog_dataset("era5", pattern = "^era5_.*\\.(grib|nc)$")
 ```
 
@@ -17,7 +18,7 @@ catalog_header(ds)
 catalog_exit_if_missing(ds)
 ```
 
-One file per product, variable group and month (`<product>/<year>/era5_<product>_<group>_<YYYY>-<MM>.grib`; months split to get under the CDS request limit are saved as `_pNN` pieces). Products, domains and variables are set in `config.yml` (`era5: products`). Only the jet-level winds (`synoptic_jet`) are still downloading as of December 29, 2026, so expect gaps there until they finish.
+One file per product, variable group and month (`<product>/<year>/era5_<product>_<group>_<YYYY>-<MM>.grib`; months split to get under the CDS request limit are saved as `_pNN` pieces). Products, domains and variables are set in `config.yml` (`era5: products`). All five products are downloaded from January 1979 through November 2026. Each later month is added after it ends.
 
 ## Download progress
 
@@ -77,26 +78,242 @@ ggplot(mon, aes(month, mb_per_day)) + geom_point(size = 0.6) + facet_wrap(~paste
   labs(x = NULL, y = "MB per day", title = "File size per day of data")
 ```
 
-## Quick look
+```{r}
+#| label: summaries
+#| results: asis
+#| echo: false
+S <- lapply(setNames(nm = names(era5_sets)), read_era5_set)
+S <- Filter(Negate(is.null), S)
+have_land <- !is.null(S$land); have_reg <- !is.null(S$regional); have_syn <- !is.null(S$synoptic)
+yrs <- unlist(cfg$catalog$climatology_years)
+seas <- load_seasons()$table; seas_col <- setNames(seas$colour, seas$name)
+season_name <- function(x) factor(seas$name[match(as.character(x), seas$key)], seas$name)
+if (length(S) < length(era5_sets)) cat("::: {.callout-warning}\n## Summaries not made yet\n\nNo summaries on the machine that rendered this page for: ",
+  paste(setdiff(names(era5_sets), names(S)), collapse = ", "), ". Run `Rscript R/run_era5_summary.R`, then publish again.\n:::\n\n", sep = "")
+if (length(S)) {
+  to <- max(S[[1]]$months); newest <- max(done$month)
+  if (to < newest) cat("::: {.callout-note}\nThe summaries below stop at ", format(to, "%B %Y"), ", and files are here through ", format(newest, "%B %Y"),
+                       ". Run `Rscript R/run_era5_summary.R` to add the new months.\n:::\n\n", sep = "")
+}
+if (!length(S)) { catalog_footer(); knitr::knit_exit() }
+```
+
+## Are the values plausible?
+
+Every hourly field is checked over the study area: whether it is there, and whether any value falls outside a wide physical range.
 
 ```{r}
-#| label: quicklook
-#| fig-height: 4.5
-p <- f |> filter(product == "synoptic_sl") |> arrange(desc(month)) |> slice(1)
-if (nrow(p) == 0) p <- f |> arrange(desc(month)) |> slice(1)
-r <- tryCatch(terra::rast(p$path), error = function(e) NULL)
-if (!is.null(r)) {
-  lyr <- r[[1]]
-  df <- as.data.frame(terra::project(lyr, "EPSG:4326"), xy = TRUE, na.rm = TRUE); names(df)[3] <- "value"
-  st <- state_lines()
-  e <- terra::ext(terra::project(lyr, "EPSG:4326"))
-  g <- ggplot(df) + geom_raster(aes(x, y, fill = value)) + scale_fill_viridis_c(name = terra::units(lyr) %||% NULL)
-  if (!is.null(st)) g <- g + geom_sf(data = st, fill = NA, colour = "white", linewidth = 0.2, inherit.aes = FALSE)
-  g + boundary_layers() + coord_sf(xlim = c(e$xmin, e$xmax), ylim = c(e$ymin, e$ymax), expand = FALSE) +
-    labs(x = NULL, y = NULL, title = paste0(basename(p$path), ": first field"),
-         subtitle = paste(names(lyr), format(terra::time(lyr))))
-} else cat("Could not read", basename(p$path), "with terra.\n")
+#| label: value-checks
+chk <- bind_rows(lapply(S, `[[`, "checks"))
+sg <- function(x) vapply(x, function(v) if (is.na(v)) "" else format(signif(v, 3), scientific = abs(v) < 0.01 & v != 0, big.mark = ",", trim = TRUE), "")
+chk |> group_by(Product = product, Variable = variable) |>
+  summarise(`Times expected` = sum(expected), Missing = sum(expected) - sum(found), Duplicates = sum(duplicates), `Empty fields` = sum(all_missing),
+            Lowest = if (all(is.na(min))) NA_real_ else min(min, na.rm = TRUE), Highest = if (all(is.na(max))) NA_real_ else max(max, na.rm = TRUE), `Fields outside range` = sum(outside), .groups = "drop") |>
+  mutate(`Plausible range` = mapply(function(p, v) paste(sg(era5_bounds[[p]][[v]]), collapse = " to "), Product, Variable), Lowest = sg(Lowest), Highest = sg(Highest)) |>
+  kable_df(caption = "Study-area cells, in the units of the files (K, m, Pa, J/m\u00b2, m\u00b2/s\u00b2 for heights). ERA5-Land amounts are per hour, after taking differences. Convective inhibition (cin) is empty where there is none to measure, so empty fields are normal there.")
 ```
+
+```{r}
+#| label: value-problems
+bad <- chk |> filter(found < expected | outside > 0 | duplicates > 0 | (all_missing > expected - found & variable != "cin"))
+if (nrow(bad)) {
+  bad |> arrange(desc(expected - found), desc(outside)) |> head(20) |>
+    transmute(Month = format(month, "%Y-%m"), Product = product, Variable = variable, Missing = expected - found, Duplicates = duplicates, `Empty fields` = all_missing,
+              Lowest = sg(min), Highest = sg(max), `Fields outside range` = outside) |>
+    kable_df(caption = sprintf("Months to look at (%d found, up to 20 shown)", nrow(bad)))
+} else cat("No missing times, duplicates or values outside the ranges.\n")
+```
+
+## A typical day in each season
+
+Averages over the study area. Days run from midnight to midnight Arizona time. "Highest" and "lowest" are the most extreme hour of each day. Rain, sun and evaporation are totals for the whole season.
+
+```{r}
+#| label: season-table
+span <- function(r) paste(r$normals, collapse = "\u2013")
+st <- bind_rows(lapply(S[names(S) != "synoptic"], function(r) {
+  a <- era5_season_table(r, yrs); a <- a[a$region == "Study area", ]
+  bind_rows(lapply(names(r$fun), function(v) data.frame(Measure = r$labels[[v]], Unit = r$units[[v]], season = season_name(a$season), v = a[[v]],
+                                                        Source = if (r$set == "land") "ERA5-Land" else "ERA5"))) }))
+st |> mutate(v = sg(v)) |> tidyr::pivot_wider(names_from = season, values_from = v, names_expand = TRUE) |> relocate(Source, .after = last_col()) |>
+  kable_df(caption = sprintf("Study-area means, %s. Season dates are in seasons.yml.", span(S[[1]])))
+```
+
+## Hour by hour
+
+This is what ERA5 adds to the daily datasets: when in the day it gets hot, dry, windy and deeply mixed.
+
+```{r}
+#| label: fig-day
+#| fig-cap: "The average day in each season, study-area mean. Hours are Arizona time. Gusts are the highest in the hour that starts at the time shown."
+#| fig-width: 8
+#| fig-height: 6
+lab <- list(temp = "Temperature (\u00b0C)", rh = "Relative humidity (%)", vpd = "VPD (kPa)", wind = "10 m wind (m/s)",
+            gust = "Highest gust (m/s)", blh = "Mixing height (m)", cape = "CAPE (J/kg)", ppt = "Rain (mm per hour)")
+cyc <- bind_rows(lapply(S[names(S) != "synoptic"], function(r) {
+  k <- r$cycle; k <- k[k$region == "Study area" & k$year >= r$normals[1] & k$year <= r$normals[2], ]
+  v <- setdiff(era5_cycle_vars[[r$set]], if (r$set == "regional" && have_land) "ppt")
+  tidyr::pivot_longer(k[c("mon", "hour", v)], all_of(v), names_to = "var") }))
+cyc |> mutate(season = season_name(month_seasons()$season[mon]), var = factor(unlist(lab[var]), unlist(lab))) |>
+  group_by(var, season, hour) |> summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>
+  ggplot(aes(hour, value, colour = season)) + geom_line(linewidth = 0.8) + facet_wrap(~var, scales = "free_y", ncol = 3) +
+  scale_colour_manual(values = seas_col, name = NULL) + scale_x_continuous(breaks = c(0, 6, 12, 18), labels = c("midnight", "6 am", "noon", "6 pm")) +
+  labs(x = NULL, y = NULL) + theme(legend.position = "bottom", panel.grid.minor = element_blank(), strip.text = element_text(hjust = 0))
+```
+
+## Where: maps by season
+
+```{r}
+#| label: maps
+#| fig-width: 8
+#| fig-height: 2.9
+season_map <- function(r, var, palette, direction = 1, title = r$labels[[var]]) {
+  m <- era5_season_map(r, var); m <- m[!is.na(m$value), ]; m$season <- season_name(m$season)
+  ggplot(m) + geom_raster(aes(x, y, fill = value)) + facet_wrap(~season, drop = FALSE) +
+    scale_fill_viridis_c(option = palette, direction = direction, name = r$units[[var]]) + base_layers() +
+    scale_x_continuous(breaks = c(-116, -113, -110)) +
+    labs(title = paste0(title, if (r$fun[[var]] == "sum") ", season total" else ", mean day", ", ", span(r))) + theme(plot.title = element_text(size = 11))
+}
+if (have_land) {
+  print(season_map(S$land, "vpdmax", "rocket", -1))
+  print(season_map(S$land, "rhmin", "mako", -1))
+  print(season_map(S$land, "windmax", "viridis"))
+  print(season_map(S$land, "sm1", "mako", -1))
+}
+if (have_reg) {
+  print(season_map(S$regional, "gustmax", "viridis"))
+  print(season_map(S$regional, "blhmax", "inferno"))
+  print(season_map(S$regional, "capemax", "rocket", -1))
+}
+```
+
+## The large-scale pattern
+
+The wide-area fields are for sorting days into weather patterns. These are the averages those patterns depart from.
+
+```{r}
+#| label: patterns
+#| eval: !expr have_syn
+#| fig-width: 8
+#| fig-height: 3
+syn <- S$synoptic
+sm <- function(v) { m <- era5_season_map(syn, v); m$season <- season_name(m$season); m }
+wide <- function(fill, name, title, palette, direction = 1, contour = NULL, by = NULL, arrows = NULL, scale = 1) {
+  m <- sm(fill); e <- as.vector(terra::ext(terra::unwrap(syn$template))); sl <- state_lines()
+  g <- ggplot(m[!is.na(m$value), ]) + geom_raster(aes(x, y, fill = value)) + facet_wrap(~season, drop = FALSE) +
+    scale_fill_viridis_c(option = palette, direction = direction, name = name)
+  if (!is.null(sl)) g <- g + geom_sf(data = sl, fill = NA, colour = "grey70", linewidth = 0.2, inherit.aes = FALSE)
+  if (!is.null(contour)) { k <- sm(contour); g <- g + geom_contour(data = k[!is.na(k$value), ], aes(x, y, z = value), colour = "white", linewidth = 0.4, binwidth = by) }
+  if (!is.null(arrows)) {
+    a <- sm(arrows[1]); a$v <- sm(arrows[2])$value; xs <- sort(unique(a$x)); ys <- sort(unique(a$y))
+    a <- a[a$x %in% xs[seq(5, length(xs), 9)] & a$y %in% ys[seq(5, length(ys), 9)] & !is.na(a$value), ]
+    g <- g + geom_segment(data = a, aes(x, y, xend = x + value * scale, yend = y + v * scale), colour = "white", linewidth = 0.3, arrow = arrow(length = unit(0.05, "cm")))
+  }
+  b <- catalog_boundaries()$Exploratory
+  if (!is.null(b)) g <- g + geom_sf(data = sf::st_sf(geometry = sf::st_transform(b, 4326)), fill = NA, colour = "red", linewidth = 0.3, inherit.aes = FALSE)
+  g + scale_x_continuous(breaks = c(-130, -115, -100)) + coord_sf(xlim = e[1:2], ylim = e[3:4], expand = FALSE) + labs(x = NULL, y = NULL, title = paste0(title, ", ", span(syn))) + theme(plot.title = element_text(size = 11))
+}
+print(wide("wind500", "m/s", "500 hPa wind speed, with height lines every 60 m", "viridis", contour = "z500", by = 60))
+print(wide("pw", "mm", "Precipitable water, with moisture transport arrows", "mako", -1, arrows = c("ivte", "ivtn"), scale = 0.02))
+print(wide("msl", "hPa", "Sea-level pressure, lines every 2 hPa", "cividis", contour = "msl", by = 2))
+print(wide("wind250", "m/s", "Jet-level (250 hPa) wind speed", "viridis"))
+```
+
+```{r}
+#| label: pattern-table
+#| eval: !expr have_syn
+a <- era5_season_table(S$synoptic, yrs); a <- a[a$region == "Study area", ]
+bind_rows(lapply(c("z500", "t850", "q700", "w700", "wind700", "wind500", "wind250", "msl", "pw", "ivt"), function(v)
+  data.frame(Measure = S$synoptic$labels[[v]], Unit = S$synoptic$units[[v]], season = season_name(a$season), v = formatC(a[[v]], format = "f", digits = if (v == "w700") 3 else if (v %in% c("z500", "msl", "ivt")) 0 else 1)))) |>
+  tidyr::pivot_wider(names_from = season, values_from = v, names_expand = TRUE) |>
+  kable_df(caption = sprintf("The same fields above the study area, %s", span(S$synoptic)))
+```
+
+The red outline is the study area.
+
+## Through the year and over the years
+
+```{r}
+#| label: fig-months
+#| fig-cap: "Study-area mean by month. Grey lines are single years and black is the average of all years. Amounts are per day."
+#| fig-width: 8
+#| fig-height: 8
+show <- list(land = c("tmax", "rhmin", "vpdmax", "windmax", "sm1", "sm3", "ppt"), regional = c("gustmax", "blhmax", "capemax", "kxmax", "pw"))
+dl <- bind_rows(lapply(S[names(S) != "synoptic"], function(r) {
+  v <- show[[r$set]]; d <- r$daily[r$daily$region == "Study area", c("date", v)]
+  names(d)[-1] <- sprintf("%s (%s)", r$labels[v], r$units[v]); tidyr::pivot_longer(d, -date, names_to = "var") }))
+dl$var <- factor(dl$var, unique(dl$var)); dl$year <- as.integer(format(dl$date, "%Y")); dl$month <- as.integer(format(dl$date, "%m"))
+mo <- dl |> group_by(var, year, month) |> summarise(value = mean(value, na.rm = TRUE), .groups = "drop")
+ggplot(mo, aes(month, value, group = year)) + geom_line(colour = "grey75", linewidth = 0.25) +
+  stat_summary(aes(group = 1), fun = mean, geom = "line", linewidth = 0.9) + facet_wrap(~var, scales = "free_y", ncol = 3) +
+  scale_x_continuous(breaks = c(1, 4, 7, 10), labels = month.abb[c(1, 4, 7, 10)]) + labs(x = NULL, y = NULL) + theme(panel.grid.minor = element_blank(), strip.text = element_text(hjust = 0, size = 8))
+```
+
+```{r}
+#| label: fig-years
+#| fig-cap: "Dry foresummer average of each year, study-area mean."
+#| fig-width: 8
+#| fig-height: 6
+key <- seas$key[1]; w <- season_windows(range(dl$year)[1]:range(dl$year)[2]); w <- w[w$season == key, ]
+ys <- dl |> filter(season_of(date) == key) |> group_by(var, year) |> summarise(n = n(), value = mean(value, na.rm = TRUE), .groups = "drop") |> filter(n >= w$days[1])
+if (nrow(ys)) ggplot(ys, aes(year, value)) + geom_line(colour = "grey50", linewidth = 0.4) + geom_point(size = 0.8, colour = seas$colour[1]) +
+  facet_wrap(~var, scales = "free_y", ncol = 3) + scale_x_continuous(breaks = year_breaks) + labs(x = NULL, y = NULL) +
+  theme(panel.grid.minor = element_blank(), strip.text = element_text(hjust = 0, size = 8)) else cat("No complete season yet.\n")
+```
+
+These are model values, so a slow change over the years can come from changes in what the model was fed. Check any trend against stations.
+
+## By boundary
+
+```{r}
+#| label: by-boundary
+#| results: asis
+as_summ <- function(r) lapply(setNames(nm = names(r$fun)), function(v) { d <- r$daily[r$daily$region != "Study area", ]
+  list(by_region = data.frame(date = d$date, year = as.integer(format(d$date, "%Y")), region = d$region, mean = d[[v]]), fun = r$fun[[v]]) })
+for (r in S[names(S) != "synoptic"]) {
+  tab <- region_table(as_summ(r))
+  if (is.null(tab)) { cat("No complete year yet, or no boundary files on this machine.\n\n"); next }
+  y <- attr(tab, "years"); nc <- r$region_cells[-1]
+  tab <- tab[match(names(r$fun), tab$var), ]
+  tab <- tab |> mutate(Measure = unname(r$labels[var]), Unit = unname(r$units[var]), Annual = annual, .before = 1) |> select(-var, -annual) |> mutate(across(where(is.numeric), sg))
+  print(kable_df(tab, caption = sprintf("%s, mean over full years, %d\u2013%d. Grid cells: %s", if (r$set == "land") "ERA5-Land (0.1\u00b0)" else "ERA5 (0.25\u00b0)",
+                                        y[1], y[2], paste(names(nc), nc, sep = " = ", collapse = "; "))))
+  cat("\n\n")
+}
+```
+
+## Against PRISM and gridMET
+
+ERA5 is a coarser model product, so this shows where it can stand in for the daily datasets and where it can't. "Follows month to month" is the correlation after removing each calendar month's average: 1 means the two agree on which months were unusually hot, dry, wet or windy.
+
+```{r}
+#| label: compare
+pairs <- list(c("tmax", "prism", "tmax", "PRISM", "mean"), c("tmin", "prism", "tmin", "PRISM", "mean"), c("vpdmax", "prism", "vpdmax", "PRISM", "mean"),
+              c("ppt", "prism", "ppt", "PRISM", "sum"), c("rhmin", "gridmet", "rmin", "gridMET", "mean"), c("wind", "gridmet", "vs", "gridMET", "mean"))
+scale_to <- list(vpdmax = function(x) x / 10)            # PRISM VPD is in hPa
+cmp <- if (have_land) bind_rows(lapply(pairs, function(p) {
+  inv <- grid_inventory(p[2], p[3]); if (!nrow(inv)) return(NULL)
+  o <- summarise_grid_var(p[2], p[3], inv, annual = p[5])$daily[c("date", "mean")]; f <- scale_to[[p[1]]]; if (!is.null(f)) o$mean <- f(o$mean)
+  e <- S$land$daily[S$land$daily$region == "Study area", c("date", p[1])]; names(e)[2] <- "era5"
+  inner_join(e, o, by = "date") |> filter(!is.na(era5), !is.na(mean)) |> mutate(ym = format(date, "%Y-%m")) |> group_by(ym) |>
+    summarise(n = n(), era5 = mean(era5), other = mean(mean), .groups = "drop") |> filter(n >= 28) |>
+    mutate(mon = as.integer(substr(ym, 6, 7)), var = p[1], against = p[4]) }))
+if (!is.null(cmp) && nrow(cmp)) {
+  k <- season_windows(2001)
+  cmp |> mutate(season = month_seasons()$season[mon]) |> group_by(var, against, mon) |> mutate(a = era5 - mean(era5), b = other - mean(other)) |>
+    group_by(var, against, season) |>
+    summarise(Months = n(), e = mean(era5), o = mean(other), r = if (n() >= 24 && sd(a) > 0 && sd(b) > 0) cor(a, b) else NA_real_, .groups = "drop") |>
+    mutate(f = ifelse(S$land$fun[var] == "sum", k$days[match(season, k$season)], 1), e = e * f, o = o * f) |>
+    arrange(match(var, sapply(pairs, `[`, 1)), season) |>
+    transmute(Measure = unname(S$land$labels[var]), Unit = unname(S$land$units[var]), Against = against, Season = season_name(season), Months, ERA5 = sg(e), Other = sg(o),
+              `ERA5 minus other` = ifelse(S$land$fun[var] == "sum", sprintf("%.0f", e - o), sprintf("%.1f", e - o)), `Follows month to month` = ifelse(is.na(r), "", sprintf("%.2f", r))) |>
+    kable_df(caption = "ERA5-Land against the daily datasets, study-area mean over the months both have. Rain is the season's total. PRISM days end at 5 am Arizona time, which matters little for monthly values.")
+} else cat("PRISM or gridMET not on this machine; comparison skipped.\n")
+```
+
+## Using these values
+
+Daily values for each boundary are in `zones/land_daily.csv`, `regional_daily.csv` and `synoptic_daily.csv` in the `era5_summary` folder. In R, `source(here::here("R/build_era5_summary.R")); read_era5_set("land")$daily`. `R/grib_read.R` reads any field straight from the files, including the K index and Total Totals that `terra` skips.
 
 ```{r}
 #| label: footer

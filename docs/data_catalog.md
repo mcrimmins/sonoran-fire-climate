@@ -55,6 +55,8 @@ tools/publish_site.sh
 
 The script renders the site and publishes it. Catalog pages and the home page always re-run (`catalog/_metadata.yml` turns Quarto's "freeze" off for them), so they show the data on disk; analysis pages reuse their last results unless their code changed. Slow summaries are cached in `<processed_dir>/catalog_cache/` and redone only for files that changed, so after the first run a refresh takes minutes.
 
+The ERA5 files are too large to read on every publish, so that page shows summaries made beforehand. After downloading new ERA5 months, run `Rscript R/run_era5_summary.R` first. It reads only new or changed months.
+
 **One-time setup**
 
 1. On nimbus: install Quarto (`sudo dpkg -i quarto-<version>-linux-amd64.deb` from <https://quarto.org/docs/download/>) and the extra R packages: `install.packages(c("rmarkdown", "knitr", "data.table", "R.utils", "tidyr", "scales", "maps"))`.
