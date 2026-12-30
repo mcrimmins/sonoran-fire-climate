@@ -26,16 +26,12 @@ test_era5 <- function() {
     cat("\n", set, ", July 2020, study area (", r$region_cells[[1]], " cells), daily values:\n", sep = "")
     print(data.frame(variable = v, unit = unname(r$units), lowest = vapply(d[v], min, 0, na.rm = TRUE), mean = vapply(d[v], mean, 0, na.rm = TRUE),
                      highest = vapply(d[v], max, 0, na.rm = TRUE)), digits = 3, row.names = FALSE)
-    k <- r$checks; bad <- k[k$found < k$expected | k$outside > 0 | k$duplicates > 0 | k$all_missing > 0, ]
+    k <- r$checks; bad <- k[k$found < k$expected | k$outside > 0 | k$duplicates > 0 | (k$all_missing > 0 & k$variable != "cin"), ]   # cin: empty where there is none
     if (nrow(bad)) { cat("Look at these:\n"); print(bad, digits = 4, row.names = FALSE) } else cat("Every hour is there and every value is plausible.\n")
     cat(sprintf("%.0f seconds for one month\n", sec))
   }
-  # The same field through terra (GDAL), as an independent check of our reader
-  f <- files[files$product == "land" & files$group == "instant" & files$month == month, ][1, ]
-  g <- grib_open(f$path); i <- grib_rows(g, "128.167")[1]; ours <- grib_field(g, i)
-  theirs <- as.vector(terra::values(terra::rast(f$path, lyrs = i))); if (stats::median(theirs, na.rm = TRUE) < 150) theirs <- theirs + 273.15
-  d <- max(abs(ours - theirs), na.rm = TRUE); same <- identical(is.na(ours), is.na(theirs)) && d < 0.01
-  cat(sprintf("\nOur reader against terra, first July temperature field: largest difference %.4f K, %s\n", d, if (same) "OK" else "NOT THE SAME: stop here and tell Claude"))
+  same <- vapply(names(era5_sets), function(set) compare_gdal(files, set, month), NA)
+  cat(if (all(same)) "\nOur reader agrees with terra (GDAL): OK\n" else "\nOur reader and terra (GDAL) DIFFER: stop here and send Claude everything above\n")
   cat(sprintf("Full run: up to about %.1f hours with %d months at a time (less if the disk keeps up)\n", total / s$workers / 3600 * 1.3, s$workers))
 }
 

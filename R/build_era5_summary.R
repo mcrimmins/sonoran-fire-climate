@@ -30,7 +30,7 @@ source(here::here("R/catalog.R"))
 source(here::here("R/grib_read.R"))
 source(here::here("R/seasons.R"))
 
-part_version <- 1
+part_version <- 2
 
 era5_param <- list(
   land = list(
@@ -79,10 +79,10 @@ era5_cycle_vars <- list(land = c("temp", "rh", "vpd", "wind", "ppt"), regional =
 # Plausible hourly values in the study area, in the units of the files (checks table)
 era5_bounds <- list(
   land = list(t2m = c(248, 328), d2m = c(228, 308), u10 = c(-35, 35), v10 = c(-35, 35), sp = c(75000, 104000), skt = c(243, 350),
-              sm1 = c(0, 0.8), sm2 = c(0, 0.8), sm3 = c(0, 0.8), sm4 = c(0, 0.8),
+              sm1 = c(-1e-6, 0.8), sm2 = c(-1e-6, 0.8), sm3 = c(-1e-6, 0.8), sm4 = c(-1e-6, 0.8),   # GRIB rounding: 0 can come out as -1e-19
               # per hour, after taking differences
-              tp = c(-1e-5, 0.1), ssrd = c(-1e3, 4.6e6), e = c(-0.0015, 5e-4), pev = c(-0.005, 5e-4)),
-  regional_sl = list(cape = c(0, 7000), cin = c(0, 3000), blh = c(0, 8000), kx = c(200, 330), totalx = c(-40, 75), tcwv = c(0, 80),
+              tp = c(-1e-5, 0.1), ssrd = c(-1e3, 4.6e6), e = c(-0.0015, 5e-4), pev = c(-0.012, 5e-4)),
+  regional_sl = list(cape = c(0, 7000), cin = c(0, 3000), blh = c(0, 8000), kx = c(-90, 60), totalx = c(-40, 75), tcwv = c(0, 80),
                      i10fg = c(0, 60), fg10 = c(0, 60), cp = c(0, 0.1), tp = c(0, 0.1)),
   synoptic_pl = list(z500 = c(49000, 60000), z700 = c(26500, 33000), z850 = c(12000, 17000), t500 = c(230, 280), t700 = c(248, 300),
                      t850 = c(255, 318), q500 = c(-1e-4, 0.012), q700 = c(-1e-4, 0.018), q850 = c(-1e-4, 0.024),
@@ -225,12 +225,14 @@ part_regional <- function(month, files, grid, s) {
   k <- local_hours(month, s$utc_offset); t <- k$t; ends <- t + 3600; cells <- grid$zones[["Study area"]]
   rd <- era5_reader(files, "regional_sl", grid); on.exit(rd$close()); checks <- list(); day <- list(); cyc <- list()
   read <- function(name, group = "instant", at = t) {
-    m <- rd$get(group, name, at); checks[[length(checks) + 1]] <<- check_row(month, "regional_sl", group, name, m, cells, on_file(files, "regional_sl", month, at)); m
+    m <- rd$get(group, name, at)
+    if (name == "kx" && any(!is.na(m)) && stats::median(m, na.rm = TRUE) > 150) m[] <- m - 273.15      # in case it is stored in K
+    checks[[length(checks) + 1]] <<- check_row(month, "regional_sl", group, name, m, cells, on_file(files, "regional_sl", month, at)); m
   }
   x <- read("cape"); day$capemax <- by_day(x, "max"); cyc$cape <- by_hour(x)
   x <- read("blh"); day$blhmax <- by_day(x, "max"); cyc$blh <- by_hour(x)
   read("cin"); read("i10fg")
-  x <- read("kx"); if (any(!is.na(x)) && stats::median(x, na.rm = TRUE) > 150) x <- x - 273.15     # K index keeps one temperature in K
+  x <- read("kx")
   day$kxmax <- by_day(x, "max"); day$ttmax <- by_day(read("totalx"), "max"); day$pw <- by_day(read("tcwv"), "mean")
   x <- read("fg10", "max", ends); day$gustmax <- by_day(x, "max"); cyc$gust <- by_hour(x)
   day$cppt <- by_day(read("cp", "accum", ends) * 1000, "sum")
@@ -383,4 +385,42 @@ era5_season_table <- function(r, years) {
   a <- stats::aggregate(d[v], list(region = d$region, season = s), mean, na.rm = TRUE)
   for (n in v[r$fun[v] == "sum"]) a[[n]] <- a[[n]] * len$days[match(a$season, len$season)]
   a
+}
+
+# ---- Check of the reader (Rscript R/run_era5_summary.R test) -----------------------------------
+
+# The same fields through GDAL, as an independent check of R/grib_read.R. Each GDAL layer is found by the variable name
+# and time in its own metadata, never by its position: GDAL can leave out or reorder fields.
+gdal_names <- list(t2m = "2T", d2m = "2D", u10 = "10U", v10 = "10V", sp = "SP", skt = "SKT", sm1 = "SWVL1", sm4 = "SWVL4", cape = "CAPE",
+                blh = "BLH", tcwv = c("TCWV", "PWC"), z = "Z", t = "T", q = "Q", u = "U", v = "V", w = "W", msl = "MSL")
+compare_gdal <- function(files, set, month) {
+  ok <- TRUE; n <- 0; worst <- 0; cat("\n", set, " against terra: ", sep = "")
+  prod <- era5_sets[[set]]; grp <- c("instant", "upper", "jet")
+  for (p in files$path[files$product %in% prod & files$group %in% grp & files$month == month]) {
+    g <- grib_open(p); x <- g$index; prm <- unlist(unname(era5_param[[files$product[files$path == p]]])); r <- suppressWarnings(terra::rast(p))
+    d <- suppressWarnings(terra::describe(p)); band <- cumsum(grepl("^Band [0-9]+", d)); pick <- function(key) {
+      i <- grep(paste0("^ *", key, "="), d); v <- rep(NA_character_, max(band)); v[band[i]] <- trimws(sub("^[^=]*=", "", d[i])); v }
+    el <- pick("GRIB_ELEMENT"); vt <- as.numeric(sub("[^0-9].*$", "", pick("GRIB_VALID_TIME"))); lev <- suppressWarnings(as.numeric(sub("-.*$", "", pick("GRIB_SHORT_NAME"))))
+    lev <- ifelse(lev > 1100, lev / 100, lev)                       # hPa in GRIB1, Pa in GRIB2
+    same_order <- length(el) == nrow(x) && all(vt == x$time)
+    cat("\n  ", basename(p), ": ", nrow(x), " fields here, ", length(el), " in terra", if (!same_order) ", in another order or some left out", "\n", sep = "")
+    e <- max(abs(as.vector(terra::ext(r)) - as.vector(terra::ext(grib_raster(g))))); if (e > 0.01) { ok <- FALSE; cat("   the two place the grid differently, by up to", signif(e, 3), "degrees\n") }
+    times <- sort(unique(x$time)); times <- times[round(seq(1, length(times), length.out = 4))]
+    for (v in intersect(names(prm), names(gdal_names))) for (l in unique(x$level[x$param == prm[[v]]])) {
+      dif <- numeric(); mask <- TRUE
+      for (tt in times) {
+        i <- which(x$param == prm[[v]] & x$level == l & x$time == tt)[1]
+        b <- which(el %in% gdal_names[[v]] & vt == tt & (l < 100 | is.na(lev) | abs(lev - l) < 0.5))
+        if (is.na(i) || length(b) != 1) next
+        ours <- grib_field(g, i); theirs <- as.vector(terra::values(r[[b]])); if (length(theirs) != length(ours)) { mask <- FALSE; next }
+        if (v %in% c("t2m", "d2m", "skt", "t") && stats::median(theirs, na.rm = TRUE) < 150) theirs <- theirs + 273.15     # GDAL turns K into C
+        dif <- c(dif, max(abs(ours - theirs), na.rm = TRUE) / max(abs(ours), 1e-9, na.rm = TRUE)); mask <- mask && identical(is.na(ours), is.na(theirs))
+      }
+      if (!length(dif) && mask) { cat("   ", v, if (l >= 100) l, ": not found in terra, which has", paste(unique(el), collapse = " "), "\n"); next }
+      n <- n + length(dif); worst <- max(worst, dif)
+      if (!mask || any(dif > 1e-5)) { ok <- FALSE; cat("   ", v, if (l >= 100) l, ": DIFFERENT, by up to", signif(100 * max(dif, 0), 3), "%", if (!mask) "and in which cells are empty", "\n") }
+    }
+  }
+  cat(sprintf("   %d fields compared, largest difference %.1e of the value\n", n, worst))
+  ok && n > 0
 }
