@@ -31,7 +31,7 @@ test_era5 <- function() {
     cat(sprintf("%.0f seconds for one month\n", sec))
   }
   same <- vapply(names(era5_sets), function(set) compare_gdal(files, set, month), NA)
-  cat(if (all(same)) "\nOur reader agrees with terra (GDAL): OK\n" else "\nOur reader and terra (GDAL) DIFFER: stop here and send Claude everything above\n")
+  cat(if (all(same)) "\nOur reader agrees with GDAL: OK\n" else "\nOur reader and GDAL DIFFER, or could not be compared: stop here and send Claude everything above\n")
   cat(sprintf("Full run: up to about %.1f hours with %d months at a time (less if the disk keeps up)\n", total / s$workers / 3600 * 1.3, s$workers))
 }
 
