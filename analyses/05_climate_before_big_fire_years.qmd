@@ -103,6 +103,7 @@ if (have_fod) {
   yearly <- function(z, cause = NULL) { x <- F1[F1$large & F1$season %in% s$fire_seasons & F1$zone == z & (is.null(cause) | F1$cause %in% cause), ]; n <- as.vector(tapply(x$fires, factor(x$fire_year, fy), sum)); n[is.na(n)] <- 0; n }
   CT <- bind_rows(lapply(zones, function(z) { X <- wide(z)[as.character(fy), ]; n <- yearly(z); k <- fy != 2005; id <- strsplit(colnames(X), " ")
     data.frame(zone = z, index = vapply(id, `[`, "", 1), back = as.integer(vapply(id, `[`, "", 2)), rank_cor_test(X, n, fy, s$shuffles), no05 = rank_cor(X[k, ], n[k], fy[k]),
+               rain = replace(rank_cor(beyond_rain(wide(z), z)[as.character(fy), ], n, fy), grepl(paste(drought_ix, collapse = "|"), colnames(X)), NA),
                Human = rank_cor(X, yearly(z, "Human"), fy), Lightning = rank_cor(X, yearly(z, "Lightning"), fy), row.names = NULL) }))
 }
 
@@ -130,9 +131,9 @@ TH <- bind_rows(lapply(c("acres", if (have_fod) "counts"), function(what) {
 #| label: summary
 #| results: asis
 #| echo: false
-best_of <- function(z, ix) { k <- R[R$zone == z & R$index %in% ix, ]; k[which.min(k$p), ] }
+best_of <- function(z, ix) { k <- R[R$zone == z & R$index %in% ix, ]; k[order(k$p_all, -abs(k$diff))[1], ] }
 say_daily <- function() {
-  p <- vapply(zones, function(z) best_of(z, daily_ix)$p_all, 0); beats <- vapply(zones, function(z) best_of(z, daily_ix)$p < best_of(z, drought_ix)$p, TRUE)
+  p <- vapply(zones, function(z) best_of(z, daily_ix)$p_all, 0); beats <- vapply(zones, function(z) best_of(z, daily_ix)$p_all < best_of(z, drought_ix)$p_all, TRUE)
   k <- R[R$index %in% daily_ix & R$clear, ]; add <- k[!is.na(k$rain_p) & k$rain_p < 0.05, ]
   paste0("- **The four daily indices ", if (nrow(add)) "add something" else if (nrow(k)) "mostly repeat what the rain totals say" else "don't separate big from quiet years clearly", ".** ",
     paste(vapply(zones, function(z) { b <- best_of(z, daily_ix); sprintf("Their strongest signal %s: %s %s before big years (%s, %s), matched %s of the time by chance over all %d comparisons", if (z == "near") "near the uplands" else "in the open desert", in_words(b$back), wetter(b), short_name[[b$index]], sgn(b$diff), pv(b$p_all), n_tests) }, ""), collapse = ". "),
@@ -145,7 +146,7 @@ say_leads <- function() {
     ". These are big minus quiet years, in standard deviations, one test each.\n") }
 say_counts <- function() if (!have_fod) "" else {
   paste0("- **Counting every fire of ", s$small_fire_ac, " acres or more, not acres.** ", paste(vapply(zones, function(z) {
-    k <- CT[CT$zone == z, ]; w <- k[k$index == "spi" & k$back == 1, ]; b <- k[which.min(k$p), ]
+    k <- CT[CT$zone == z, ]; w <- k[k$index == "spi" & k$back == 1, ]; b <- k[order(k$p_all, -abs(k$r))[1], ]
     sprintf("%s, the yearly number of these fires has a rank correlation of %s with SPI in %s (%s without 2005; %s by chance as a single test). The strongest signal of all %s, %s in %s: %s (%s without 2005), matched %s of the time by chance over all %d comparisons", if (z == "near") "Near the uplands" else "In the open desert",
             sgn(w$r, 2), in_words(1), sgn(w$no05, 2), pv(w$p), if (b$p_all < 0.1) "stands out" else "doesn't stand out", if (b$index %in% drought_ix) short_name[[b$index]] else tolower(short_name[[b$index]]), in_words(b$back), sgn(b$r, 2), sgn(b$no05, 2), pv(b$p_all), n_tests) }, ""), collapse = ". "), ".\n") }
 say_thresholds <- function() {
@@ -416,10 +417,10 @@ cor_plot(daily_ix)
 #| label: counts-table
 #| results: asis
 if (have_fod) {
-  k <- bind_rows(lapply(zones, function(z) { x <- CT[CT$zone == z & !is.na(CT$p) & CT$p < 0.05, ]; head(x[order(x$p, -abs(x$r)), ], 8) }))
+  k <- bind_rows(lapply(zones, function(z) { x <- CT[CT$zone == z & !is.na(CT$p) & CT$p < 0.05, ]; head(x[order(x$p_all, -abs(x$r)), ], 8) }))
   if (!nrow(k)) note("No season and index passes even a single test at the 5% level.") else
-  data.frame(Zone = zone_names[k$zone], Season = lab[as.character(k$back)], Index = short_name[k$index], `Rank correlation` = sgn(k$r, 2), `Without 2005` = sgn(k$no05, 2), `By chance, one test` = pv(k$p), `By chance, all tests` = pv(k$p_all), check.names = FALSE) |>
-    show_tab(caption = sprintf("The strongest correlations with the number of fires of %s acres or more, up to 8 per zone. 'All tests' allows for all %d comparisons made in each zone. This isn't independent of the comparison by acres, because the large fires are in both.", s$small_fire_ac, n_tests))
+  data.frame(Zone = zone_names[k$zone], Season = lab[as.character(k$back)], Index = short_name[k$index], `Rank correlation` = sgn(k$r, 2), `Without 2005` = sgn(k$no05, 2), `Rain (SPI) taken out` = sgn(k$rain, 2), `By chance, one test` = pv(k$p), `By chance, all tests` = pv(k$p_all), check.names = FALSE) |>
+    show_tab(caption = sprintf("The strongest correlations with the number of fires of %s acres or more, up to 8 per zone. 'All tests' allows for all %d comparisons made in each zone. This isn't independent of the comparison by acres, because the large fires are in both. 'Rain taken out' is for the daily indices only, as in the table for big and quiet years.", s$small_fire_ac, n_tests))
 }
 ```
 
