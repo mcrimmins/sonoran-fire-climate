@@ -1,6 +1,6 @@
 ---
 title: "05. The climate before big and quiet fire years"
-date-modified: 2026-12-28   # last real revisit; change it by hand (docs/conventions.md)
+date-modified: 2026-12-29   # last real revisit; change it by hand (docs/conventions.md)
 date: today
 execute:
   freeze: false   # re-run on every render, so new data show up
@@ -28,7 +28,7 @@ pv <- function(p) ifelse(p < 0.01, "under 1%", pct(p))
 theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
 col <- c(big = "#eb6834", middle = "grey70", quiet = "#2a78d6")
 zones <- c("near", "open"); zn <- function(z) factor(zone_names[z], zone_names)
-need <- c(landscape_inputs(cfg)[c("mtbs", "elevation", "study_area")], drought = data_path("drought", "settings.txt"))
+need <- c(landscape_inputs(cfg)[c("mtbs", "elevation", "study_area")], drought = data_path("drought", "settings.txt"), daily_indices = data_path("daily_indices", "settings.txt"))
 ready <- all(file.exists(need))
 ```
 
@@ -51,12 +51,23 @@ have_fod <- file.exists(fire_climate_file("starts.csv", cfg))
 starts <- if (have_fod) read.csv(fire_climate_file("starts.csv", cfg)) else NULL
 Y <- classify_years(large, s)
 clim <- setNames(lapply(cfg$drought$indices, read_zone_climate, cfg = cfg), cfg$drought$indices)
-S <- season_climate(clim, yrs, s)
+daily <- read.csv(fire_climate_file("climate_daily.csv", cfg))
+S <- bind_rows(season_climate(clim, yrs, s), season_daily(daily[daily$zone %in% zones, ], yrs, s))
 key <- unique(S[S$fire_year == max(yrs), c("back", "label", "season")])
 lab <- setNames(key$label, key$back)
-index_names <- c(spi = "SPI (rain; + is wet)", spei = "SPEI (rain minus demand; + is wet)", eddi = "EDDI (thirsty air; + is dry)")
+index_names <- c(spi = "SPI (rain; + is wet)", spei = "SPEI (rain minus demand; + is wet)", eddi = "EDDI (thirsty air; + is dry)",
+                 growth_days = "Growth days (days with weather for growth)", growth_memory = "Growth memory (growth days, older ones fading)", drying_clock = "Drying clock (drying since the soil was last wet)",
+                 soaks = "Soaking rains (how many)", longest_gap = "Longest gap between soaking rains")
+drought_ix <- names(clim); daily_ix <- names(daily_measures)
+short_name <- c(spi = "SPI", spei = "SPEI", eddi = "EDDI", setNames(daily_measures, daily_ix))
+n_tests <- s$seasons_before * length(index_names)
 wide <- function(z, back = seq_len(s$seasons_before)) { x <- S[S$zone == z & S$back %in% back, ]; tapply(x$value, list(x$fire_year, paste(x$index, x$back)), sum) }
 yc <- function(z) Y[Y$zone == z, ]
+# Daily indices with the rain (SPI) taken out: do they say more than how much it rained? The rain of the same season, or, for
+# growth memory, which reaches back further, of the 365 days up to its end
+rain_of <- function(z, ix, b) { k <- seasons_before(yrs, s); k <- k[k$back == b, ]; x <- clim$spi[clim$spi$zone == z, ]; w <- if (ix == "growth_memory") rep(365, nrow(k)) else k$window
+  as.matrix(x[paste0("d", unlist(s$windows))])[cbind(match(k$end, x$date), match(w, unlist(s$windows)))] }
+beyond_rain <- function(X, z) vapply(colnames(X), function(n) { id <- strsplit(n, " ")[[1]]; take_out(X[, n], rain_of(z, id[1], as.integer(id[2]))) }, numeric(nrow(X)))
 set.seed(1)
 # Every zone: big minus quiet for each index and season; again without 2005; without each big year in turn; with trends taken out
 R <- bind_rows(lapply(zones, function(z) {
@@ -64,19 +75,53 @@ R <- bind_rows(lapply(zones, function(z) {
   a <- compare_years(X, y$class, s$shuffles, s$bootstrap)
   b <- compare_years(X[k, ], y$class[k], s$shuffles, s$bootstrap); tr <- compare_years(take_out_trend(X, yrs), y$class, s$shuffles, 10)
   gap <- function(i) colMeans(X[y$class == "big" & i, , drop = FALSE], na.rm = TRUE) - colMeans(X[y$class == "quiet" & i, , drop = FALSE], na.rm = TRUE)
+  dy <- grep(paste(drought_ix, collapse = "|"), colnames(X), invert = TRUE); xr <- compare_years(beyond_rain(X[, dy], z), y$class, s$shuffles, 10)
   each <- vapply(y$fire_year[y$class == "big"], function(v) gap(y$fire_year != v), numeric(ncol(X)))
   id <- strsplit(colnames(X), " ")
   data.frame(zone = z, index = vapply(id, `[`, "", 1), back = as.integer(vapply(id, `[`, "", 2)), a,
              no05 = b$diff, no05_lo = b$lo, no05_hi = b$hi, no05_p = b$p, weakest = ifelse(a$diff > 0, apply(each, 1, min), apply(each, 1, max)),
-             trend = tr$diff, trend_p = tr$p, r = rank_cor(X, y$acres, yrs), row.names = NULL)
+             trend = tr$diff, trend_p = tr$p,
+             rain = xr$diff[match(colnames(X), rownames(xr))], rain_p = xr$p[match(colnames(X), rownames(xr))], r = rank_cor(X, y$acres, yrs), row.names = NULL)
 }))
 R$holds <- R$p < 0.05 & R$no05_p < 0.1 & R$trend_p < 0.1 & sign(R$weakest) == sign(R$diff)
 R$clear <- R$holds & R$p_all < 0.1
 season_word <- function(b) { l <- lab[as.character(b)]; paste0(tolower(substr(l, 1, 1)), substr(l, 2, 99)) }
 # "the monsoon of the year before"
 in_words <- function(b) { p <- strsplit(season_word(b), ", ")[[1]]; paste0("the ", p[1], switch(p[2], "just before" = " just before", paste0(" of the ", sub("two years before", "year before last", p[2])))) }
-wetter <- function(r) if (r$index == "eddi") (if (r$diff > 0) "had thirstier air" else "had less thirsty air") else if (r$diff > 0) "was wetter" else "was drier"
+wetter <- function(r) if (r$index %in% daily_ix) {
+  w <- list(growth_days = c("had more growth days", "had fewer growth days"), growth_memory = c("ended with more growth memory", "ended with less growth memory"), drying_clock = c("ended after more drying", "ended after less drying"),
+            soaks = c("had more soaking rains", "had fewer soaking rains"), longest_gap = c("had longer gaps between soaking rains", "had shorter gaps between soaking rains"))[[r$index]]; w[if (r$diff > 0) 1 else 2]
+} else if (r$index == "eddi") (if (r$diff > 0) "had thirstier air" else "had less thirsty air") else if (r$diff > 0) "was wetter" else "was drier"
 season_months <- paste(vapply(s$fire_seasons, function(k) load_seasons()$table$name[load_seasons()$table$key == k], ""), collapse = " and ")
+
+# Fires of small_fire_ac acres or more, every index and season, with the chances; again without 2005 and by cause
+if (have_fod) {
+  fy <- max(min(starts$fire_year) + 1, yrs[1]):min(max(starts$fire_year) - 1, max(yrs))   # complete fire years only: FPA FOD runs from January to December
+  F1 <- starts[starts$zone %in% zones & starts$fire_year %in% fy, ]; ny <- length(fy)
+  big_ac <- s$small_fire_ac; sizes <- band_labels(as.numeric(unlist(cfg$fire_landscape$size_ac))); lower <- as.numeric(unlist(cfg$fire_landscape$size_ac))[seq_along(sizes)]
+  F1$large <- F1$size %in% sizes[lower >= big_ac]
+  yearly <- function(z, cause = NULL) { x <- F1[F1$large & F1$season %in% s$fire_seasons & F1$zone == z & (is.null(cause) | F1$cause %in% cause), ]; n <- as.vector(tapply(x$fires, factor(x$fire_year, fy), sum)); n[is.na(n)] <- 0; n }
+  CT <- bind_rows(lapply(zones, function(z) { X <- wide(z)[as.character(fy), ]; n <- yearly(z); k <- fy != 2005; id <- strsplit(colnames(X), " ")
+    data.frame(zone = z, index = vapply(id, `[`, "", 1), back = as.integer(vapply(id, `[`, "", 2)), rank_cor_test(X, n, fy, s$shuffles), no05 = rank_cor(X[k, ], n[k], fy[k]),
+               Human = rank_cor(X, yearly(z, "Human"), fy), Lightning = rank_cor(X, yearly(z, "Lightning"), fy), row.names = NULL) }))
+}
+
+# Other thresholds: every daily signal that passes a single test, and the two leads from 2005, for both outcomes
+leads <- data.frame(index = c("growth_memory", "longest_gap"), back = 1)
+variants <- setdiff(unique(daily$variant), "grid")
+again <- function(z, ix, b, what) {
+  one <- function(v) { x <- daily[daily$zone == z & daily$measure == ix & daily$variant %in% c("grid", v), ]; q <- season_daily(x, yrs, s, variant = v); q <- q[q$back == b, ]; q$value[match(yrs, q$fire_year)] }
+  vs <- c("grid", variants[variants %in% daily$variant[daily$measure == ix]])
+  bind_rows(lapply(vs, function(v) { X <- cbind(x = one(v)); r <- if (what == "acres") compare_years(X, yc(z)$class, 2000, 10) else rank_cor_test(X[match(fy, yrs), , drop = FALSE], yearly(z), fy, 2000)
+    data.frame(variant = v, value = r[[1]], p = r$p) }))
+}
+TH <- bind_rows(lapply(c("acres", if (have_fod) "counts"), function(what) {
+  T0 <- if (what == "acres") R else CT; T0 <- T0[T0$index %in% daily_ix, ]
+  T0$signal <- !is.na(T0$p) & T0$p < 0.05; T0 <- T0[T0$signal | paste(T0$index, T0$back) %in% paste(leads$index, leads$back), ]
+  if (!nrow(T0)) return(NULL)
+  bind_rows(lapply(seq_len(nrow(T0)), function(i) { a <- again(T0$zone[i], T0$index[i], T0$back[i], what); o <- a[-1, ]
+    data.frame(what = what, T0[i, c("zone", "index", "back", "signal")], value = a$value[1], lo = min(o$value), hi = max(o$value), tried = nrow(o), passed = sum(o$p < 0.05 & sign(o$value) == sign(a$value[1])), row.names = NULL) }))
+}))
 ```
 
 ## Summary
@@ -85,14 +130,39 @@ season_months <- paste(vapply(s$fire_seasons, function(k) load_seasons()$table$n
 #| label: summary
 #| results: asis
 #| echo: false
+best_of <- function(z, ix) { k <- R[R$zone == z & R$index %in% ix, ]; k[which.min(k$p), ] }
+say_daily <- function() {
+  p <- vapply(zones, function(z) best_of(z, daily_ix)$p_all, 0); beats <- vapply(zones, function(z) best_of(z, daily_ix)$p < best_of(z, drought_ix)$p, TRUE)
+  k <- R[R$index %in% daily_ix & R$clear, ]; add <- k[!is.na(k$rain_p) & k$rain_p < 0.05, ]
+  paste0("- **The four daily indices ", if (nrow(add)) "add something" else if (nrow(k)) "mostly repeat what the rain totals say" else "don't separate big from quiet years clearly", ".** ",
+    paste(vapply(zones, function(z) { b <- best_of(z, daily_ix); sprintf("Their strongest signal %s: %s %s before big years (%s, %s), matched %s of the time by chance over all %d comparisons", if (z == "near") "near the uplands" else "in the open desert", in_words(b$back), wetter(b), short_name[[b$index]], sgn(b$diff), pv(b$p_all), n_tests) }, ""), collapse = ". "),
+    ". ", if (all(beats)) "That is stronger than any drought index in both zones." else if (any(beats)) paste0("That is stronger than any drought index only ", if (beats[["near"]]) "near the uplands." else "in the open desert.") else "The drought indices have stronger signals in both zones.", "\n")
+}
+say_leads <- function() {
+  k <- inner_join(R[R$back == 1, ], leads, by = c("index", "back")); ok <- k$no05_p < 0.05
+  paste0("- **The two things that looked special before the 2005 fires", if (any(ok)) " hold only in part" else " aren't clearly shared by other big years", ".** Leaving out 2005, ",
+    paste(vapply(seq_len(nrow(k)), function(i) sprintf("%s %s: %s (%s by chance)", if (k$index[i] == "growth_memory") "growth memory at the end of the cool season," else "the longest gap between soaking rains,", if (k$zone[i] == "near") "near the uplands" else "open desert", sgn(k$no05[i]), pv(k$no05_p[i])), ""), collapse = "; "),
+    ". These are big minus quiet years, in standard deviations, one test each.\n") }
+say_counts <- function() if (!have_fod) "" else {
+  paste0("- **Counting every fire of ", s$small_fire_ac, " acres or more, not acres.** ", paste(vapply(zones, function(z) {
+    k <- CT[CT$zone == z, ]; w <- k[k$index == "spi" & k$back == 1, ]; b <- k[which.min(k$p), ]
+    sprintf("%s, the yearly number of these fires has a rank correlation of %s with SPI in %s (%s without 2005; %s by chance as a single test). The strongest signal of all %s, %s in %s: %s (%s without 2005), matched %s of the time by chance over all %d comparisons", if (z == "near") "Near the uplands" else "In the open desert",
+            sgn(w$r, 2), in_words(1), sgn(w$no05, 2), pv(w$p), if (b$p_all < 0.1) "stands out" else "doesn't stand out", if (b$index %in% drought_ix) short_name[[b$index]] else tolower(short_name[[b$index]]), in_words(b$back), sgn(b$r, 2), sgn(b$no05, 2), pv(b$p_all), n_tests) }, ""), collapse = ". "), ".\n") }
+say_thresholds <- function() {
+  v <- TH[TH$signal, ]
+  if (!nrow(v)) return("- **No daily index passes even a single test,** so its thresholds are not what decides the answer.\n")
+  keep <- v$passed == v$tried
+  paste0("- **", if (all(keep)) "The daily signals don't depend on our starting guesses for the thresholds" else if (any(keep)) "Some daily signals depend on our starting guesses for the thresholds" else "The daily signals depend on our starting guesses for the thresholds", ".** ",
+         sum(keep), " of the ", nrow(v), " daily signals that pass a single test at our settings also pass it with every other threshold tried.\n") }
 top <- function(z) { y <- yc(z); y[order(-y$acres), ] }
 say_zone <- function(z) {
   y <- yc(z); k <- R[R$zone == z & R$clear, ]; h <- R[R$zone == z & R$holds & !R$clear, ]
   first <- paste0("- **", zone_names[z], ".** ")
   each <- function(d) { d <- d[order(d$p), ]; d <- d[!duplicated(d$back), ]
-    paste(vapply(seq_len(nrow(d)), function(i) sprintf("%s %s than before quiet years (%s, %s)", in_words(d$back[i]), wetter(d[i, ]), toupper(d$index[i]), sgn(d$diff[i])), ""), collapse = "; ") }
+    paste(vapply(seq_len(nrow(d)), function(i) sprintf("%s %s than before quiet years (%s, %s)", in_words(d$back[i]), wetter(d[i, ]), short_name[[d$index[i]]], sgn(d$diff[i])), ""), collapse = "; ") }
   if (nrow(k)) h <- h[!h$back %in% k$back, ]
   txt <- if (nrow(k)) paste0("The strongest signal before big fire years: ", each(k), ". Shuffled years match it ", pv(min(k$p_all)), " of the time, allowing for every comparison made. ") else "No single season stands out once we allow for having looked at several seasons and indices. "
+  h <- head(h[order(h$p), ], 2)
   if (nrow(h)) txt <- paste0(txt, "Weaker, and could be chance, but it holds up without 2005 and without trends: ", each(h), ". ")
   paste0(first, txt, "\n")
 }
@@ -106,7 +176,7 @@ share_quiet <- vapply(zones, function(z) nw(z, "quiet") / sum(wet$zone == z), 0)
 a05 <- S[S$index == "spi" & S$zone == "open" & S$back %in% c(1, 4), ]; r05 <- vapply(c(1, 4), function(b) { q <- a05[a05$back == b, ]; rank(-q$value)[q$fire_year == 2005] }, 0)
 note("- **", if (min(share_quiet) >= 0.3) paste0("A wet ", first, " just before the fire season is not enough.") else paste0("After a wet ", first, ":"), "** Of the ", sum(wet$zone == "near"), " fire years that followed one near the uplands, ", nw("near", "big"), " were big and ", nw("near", "quiet"),
      " quiet. In the open desert it was ", nw("open", "big"), " and ", nw("open", "quiet"), " of ", sum(wet$zone == "open"), ".\n",
-     say_zone("near"), say_zone("open"),
+     say_zone("near"), say_zone("open"), say_daily(), say_leads(), say_counts(), say_thresholds(),
      "- **2005 matters most in the open desert.** It holds ", pct(o05("open")), " of the acres burned there in the fire seasons of ", yrs[1], "\u2013", max(yrs), ", against ", pct(o05("near")), " near the uplands. The other big years in the open desert were small: the second largest had ", num(top("open")$acres[2]), " acres.\n",
      "- **2005 had its own run-up.** In the open desert, the ", first, " just before it was number ", r05[1], " of ", length(yrs), " in wetness, and the one a year earlier number ", r05[2], ".\n",
      "- **These are ", length(yrs), " years and ", sum(yc("near")$class == "big"), " big ones per zone,** so read the signals as leads to test, not as a forecast rule.\n")
@@ -156,10 +226,6 @@ bind_rows(lapply(zones, function(z) { x <- L[L$zone == z, ]; a <- tapply(x$acres
 #| results: asis
 if (!have_fod) note("FPA FOD is not on the machine that made this page, so fires of all sizes and their causes are not shown.") else {
   note("### By cause, all fire sizes")
-  fy <- max(min(starts$fire_year) + 1, yrs[1]):min(max(starts$fire_year) - 1, max(yrs))   # complete fire years only: FPA FOD runs from January to December
-  F1 <- starts[starts$zone %in% zones & starts$fire_year %in% fy, ]; ny <- length(fy)
-  big_ac <- s$small_fire_ac; sizes <- band_labels(as.numeric(unlist(cfg$fire_landscape$size_ac))); lower <- as.numeric(unlist(cfg$fire_landscape$size_ac))[seq_along(sizes)]
-  F1$large <- F1$size %in% sizes[lower >= big_ac]
   F1 |> group_by(zone = factor(zone, zones), cause = factor(cause, c("Human", "Lightning", "Unknown"))) |>
     summarise(per_year = sum(fires) / ny, big = sum(fires[large]), acres = sum(acres), early = sum(fires[season == s$fire_seasons[1]]) / sum(fires), .groups = "drop_last") |>
     mutate(share = acres / sum(acres)) |> ungroup() |>
@@ -187,15 +253,26 @@ Each dot is the average index in big years minus the average in quiet years, for
 
 ```{r}
 #| label: fig-difference
-#| fig-cap: "Big minus quiet fire years. Lines: 90% range from resampling the years. Open circles leave out 2005. Rings mark differences that shuffled years rarely match (under 5%, one test at a time)."
+#| fig-cap: "Drought indices, big minus quiet fire years. Lines: 90% range from resampling the years. Open circles leave out 2005. Rings mark differences that shuffled years rarely match (under 5%, one test at a time)."
 #| fig-height: 7
 P <- R; P$zone <- zn(P$zone); P$index <- factor(index_names[P$index], index_names); P$season <- factor(lab[as.character(P$back)], lab[as.character(seq_len(s$seasons_before))])
-ggplot(P, aes(diff, season)) + geom_vline(xintercept = 0, colour = "grey50") +
+diff_plot <- function(P) ggplot(P, aes(diff, season)) + geom_vline(xintercept = 0, colour = "grey50") +
   geom_linerange(aes(xmin = lo, xmax = hi), colour = "#4a5b6c", linewidth = 0.7) +
   geom_point(data = P[P$p < 0.05, ], size = 5, shape = 21, fill = NA, colour = "#eb6834", stroke = 1) +
   geom_point(size = 2.6, colour = "#4a5b6c") + geom_point(aes(no05), shape = 21, fill = "white", colour = "#4a5b6c", size = 2, position = position_nudge(y = -0.28)) +
   facet_grid(index ~ zone, labeller = labeller(index = label_wrap_gen(18))) + scale_y_discrete(limits = rev) + labs(x = "Difference in the index (standard deviations)", y = NULL) +
   theme(panel.spacing = grid::unit(10, "pt"), strip.text.y = element_text(angle = 0, hjust = 0))
+is_daily <- P$index %in% index_names[daily_ix]
+diff_plot(P[!is_daily, ])
+```
+
+The next figure asks the same of the four [daily indices](../catalog/daily_indices.qmd), which follow how the rain and warmth arrived. Rain rhythm is shown by two of its measures: how many soaking rains there were (at least `r cfg$daily_indices$soak_mm` mm) and the longest gap between them. They are given as departures from the `r paste(cfg$drought$baseline_years, collapse = "\u2013")` average, in standard deviations, so they compare with the drought indices.
+
+```{r}
+#| label: fig-difference-daily
+#| fig-cap: "Daily indices, big minus quiet fire years. Lines, open circles and rings as above."
+#| fig-height: 10
+diff_plot(P[is_daily, ])
 ```
 
 ```{r}
@@ -203,10 +280,12 @@ ggplot(P, aes(diff, season)) + geom_vline(xintercept = 0, colour = "grey50") +
 #| results: asis
 k <- R[R$p < 0.05, ]; k <- k[order(match(k$zone, zones), k$back, k$p), ]
 if (!nrow(k)) note("No season and index passes even a single test at the 5% level.") else
-  data.frame(Zone = zone_names[k$zone], Season = lab[as.character(k$back)], Index = toupper(k$index), `Big minus quiet` = sgn(k$diff), `Without 2005` = sgn(k$no05), `Weakest, leaving out any one big year` = sgn(k$weakest),
-             `Trends taken out` = sgn(k$trend), `Rank correlation, all years` = sgn(k$r, 2), `By chance, one test` = pv(k$p), `By chance, all tests` = pv(k$p_all), check.names = FALSE) |>
-  show_tab(caption = sprintf("Differences that shuffled years match less than 5%% of the time, and the checks. 'All tests' allows for the %d comparisons made in each zone, and is the fairer number. The rank correlation compares the index with acres in every year, trends taken out, so it doesn't depend on where big and quiet are cut off.", s$seasons_before * length(clim)))
+  data.frame(Zone = zone_names[k$zone], Season = lab[as.character(k$back)], Index = short_name[k$index], `Big minus quiet` = sgn(k$diff), `Without 2005` = sgn(k$no05), `Weakest, leaving out any one big year` = sgn(k$weakest),
+             `Trends taken out` = sgn(k$trend), `Rain (SPI) taken out` = sgn(k$rain), `Rank correlation, all years` = sgn(k$r, 2), `By chance, one test` = pv(k$p), `By chance, all tests` = pv(k$p_all), check.names = FALSE) |>
+  show_tab(caption = sprintf("Differences that shuffled years match less than 5%% of the time, and the checks. 'All tests' allows for the %d comparisons made in each zone, and is the fairer number. The rank correlation compares the index with acres in every year, trends taken out, so it doesn't depend on where big and quiet are cut off.", n_tests))
 ```
+
+**Do the daily indices say more than rain totals?** They are made mostly from rain, so they move with SPI. The "rain taken out" column shows what is left of a daily index's difference once a straight-line relation with the same season's SPI is removed (for growth memory, which reaches back further, the SPI of the last 365 days). Close to zero means the index repeats what SPI already says.
 
 **Trends matter here.** The air has become thirstier over these decades, and many of the big years are recent. Two things that both rise will look related even if they aren't, so the "trends taken out" column removes a straight-line trend from the climate first.
 
@@ -240,12 +319,38 @@ ggplot(A, aes(lag, value, colour = line, linewidth = line, linetype = line)) + a
 ```{r}
 #| label: case-2005
 #| results: asis
-x <- S[S$fire_year == 2005 & S$zone %in% zones, ]
+x <- S[S$fire_year == 2005 & S$zone %in% zones & S$index %in% drought_ix, ]
 rk <- function(i) { v <- S$value[S$zone == x$zone[i] & S$index == x$index[i] & S$back == x$back[i]]; sprintf("%s (%d)", sgn(x$value[i]), rank(-v)[yrs == 2005]) }
 x$txt <- vapply(seq_len(nrow(x)), rk, "")
 g <- function(z, ix) { k <- x[x$zone == z & x$index == ix, ]; k$txt[match(s$seasons_before:0, k$back)] }
 data.frame(Season = lab[as.character(s$seasons_before:0)], `SPI, near` = g("near", "spi"), `SPI, open` = g("open", "spi"), `EDDI, near` = g("near", "eddi"), `EDDI, open` = g("open", "eddi"), check.names = FALSE) |>
   show_tab(caption = sprintf("The two years before the 2005 fires, and the first part of the fire season itself (last row). In brackets: rank among the %d fire years, 1 = highest index value (wettest for SPI, thirstiest air for EDDI).", length(yrs)))
+```
+
+### Two leads from 2005
+
+Two things looked special about the cool season before the 2005 fires: a lot of growth weather carried over from earlier, and soaking rains that kept coming without a long break. Do other big years share them?
+
+```{r}
+#| label: fig-leads
+#| fig-cap: !expr sprintf("Growth memory on the last day of the cool season just before the fire season, and the longest gap between soaking rains during it. One dot per fire year, %d\u2013%d.", yrs[1], max(yrs))
+#| fig-height: 5.5
+LD <- bind_rows(lapply(seq_len(nrow(leads)), function(i) S[S$index == leads$index[i] & S$back == leads$back[i] & S$zone %in% zones, ])) |> left_join(Y[c("zone", "fire_year", "class")], by = c("zone", "fire_year"))
+LD$what <- factor(c(growth_memory = "Growth memory (days)", longest_gap = "Longest gap (days)")[LD$index]); LD$kind <- factor(LD$class, c("quiet", "middle", "big"), c("Quiet", "Middle", "Big"))
+ggplot(LD[!is.na(LD$raw), ], aes(raw, kind, colour = class)) + geom_point(size = 2.4, alpha = 0.75, position = position_jitter(height = 0.12, width = 0, seed = 1), show.legend = FALSE) +
+  geom_point(data = LD[!is.na(LD$raw), ] |> group_by(zone, what, kind, class) |> summarise(raw = mean(raw), .groups = "drop"), shape = 124, size = 9, show.legend = FALSE) +
+  geom_text(data = LD[LD$fire_year %in% c(1993, 2005) & !is.na(LD$raw), ], aes(label = fire_year), nudge_y = 0.32, size = 3, colour = "grey25") +
+  facet_grid(factor(zone_names[zone], zone_names) ~ what, scales = "free_x") + scale_colour_manual(values = c(col[c("big", "quiet")], middle = "grey55")) + labs(x = "Days (vertical bars: averages)", y = "Fire year")
+```
+
+```{r}
+#| label: leads-table
+#| results: asis
+out <- bind_rows(lapply(zones, function(z) bind_rows(lapply(seq_len(nrow(leads)), function(i) {
+  k <- LD[LD$zone == z & LD$index == leads$index[i], ]; m <- function(u) mean(k$raw[u], na.rm = TRUE); r <- R[R$zone == z & R$index == leads$index[i] & R$back == leads$back[i], ]
+  data.frame(Zone = zone_names[[z]], Lead = as.character(k$what[1]), `2005 (rank, 1 = highest)` = sprintf("%s (%d)", num(k$raw[k$fire_year == 2005]), as.integer(rank(-k$raw, ties.method = "min", na.last = "keep")[k$fire_year == 2005])),
+             `Big years, without 2005` = num(m(k$class == "big" & k$fire_year != 2005)), `Quiet years` = num(m(k$class == "quiet")), `By chance, without 2005` = pv(r$no05_p), `By chance, all years, rain (SPI) taken out` = pv(r$rain_p), check.names = FALSE) }))))
+show_tab(out, caption = "Averages in days. 2005 suggested these leads, so the test that counts leaves it out. Each chance is for one test.")
 ```
 
 ### Wet cool seasons with and without fire
@@ -258,9 +363,10 @@ A wet `r sub(", just before", "", season_word(1))` grows fine fuel, so why did s
 for (z in zones) {
   k <- wet[wet$zone == z, ]; k <- k[order(-k$acres, -k$value), ]
   v <- function(ix, b) { q <- S[S$zone == z & S$index == ix & S$back == b, ]; q$value[match(k$fire_year, q$fire_year)] }
-  out <- data.frame(`Fire year` = as.character(k$fire_year), Year = as.character(k$class), Acres = num(k$acres), a = sgn(k$value), b = sgn(v("eddi", 2)), c = sgn(v("spi", 4)), d = sgn(v("eddi", 0)), check.names = FALSE)
-  names(out)[4:7] <- paste(c("SPI,", "EDDI,", "SPI,", "EDDI,"), vapply(c(1, 2, 4, 0), season_word, ""))
-  show_tab(out, caption = paste0(zone_names[z], ": fire years after a wet ", sub(", just before", "", season_word(1)), ". The last column overlaps the fires."))
+  raw1 <- function(ix) { q <- S[S$zone == z & S$index == ix & S$back == 1, ]; q$raw[match(k$fire_year, q$fire_year)] }
+  out <- data.frame(`Fire year` = as.character(k$fire_year), Year = as.character(k$class), Acres = num(k$acres), a = sgn(k$value), b = sgn(v("eddi", 2)), c = sgn(v("spi", 4)), d = sgn(v("eddi", 0)), e = num(raw1("growth_memory")), f = num(raw1("longest_gap")), check.names = FALSE)
+  names(out)[4:7] <- paste(c("SPI,", "EDDI,", "SPI,", "EDDI,"), vapply(c(1, 2, 4, 0), season_word, "")); names(out)[8:9] <- c("Growth memory at its end (days)", "Longest gap during it (days)")
+  show_tab(out, caption = paste0(zone_names[z], ": fire years after a wet ", sub(", just before", "", season_word(1)), ". The last EDDI column overlaps the fires."))
 }
 ```
 
@@ -278,7 +384,7 @@ w1[!is.na(w1$kind), ] |> group_by(zone = factor(zone, zones), kind) |> summarise
 #| results: asis
 if (have_fod) {
   note("### Does it hold for smaller fires, and by cause?")
-  note("Large desert fires are rare, so here is the same question for every fire that reached ", s$small_fire_ac, " acres (FPA FOD, fire years ", fy[1], "\u2013", max(fy), "). The number is the rank correlation between fires in the ", tolower(season_months), " seasons and the index, with trends taken out of both. With ", length(fy), " years, anything between about \u2212", num(1.96 / sqrt(length(fy) - 2), 2), " and +", num(1.96 / sqrt(length(fy) - 2), 2), " can easily be chance.")
+  note("Large desert fires are rare, so here is the same question for every fire that reached ", s$small_fire_ac, " acres (FPA FOD, fire years ", fy[1], "\u2013", max(fy), "). The number is the rank correlation between fires in the ", tolower(season_months), " seasons and the index, with trends taken out of both. The second column leaves out 2005. With ", length(fy), " years, anything between about \u2212", num(1.96 / sqrt(length(fy) - 2), 2), " and +", num(1.96 / sqrt(length(fy) - 2), 2), " can easily be chance.")
 }
 ```
 
@@ -287,17 +393,47 @@ if (have_fod) {
 #| eval: !expr have_fod
 #| fig-cap: !expr sprintf("Rank correlation of the yearly number of fires of %s acres or more with SPI and EDDI in the seasons before.", s$small_fire_ac)
 #| fig-height: 5.5
-FF <- F1[F1$large & F1$season %in% s$fire_seasons, ]
-C <- bind_rows(lapply(zones, function(z) bind_rows(lapply(c("All", "Human", "Lightning"), function(ca) {
-  x <- FF[FF$zone == z & (ca == "All" | FF$cause == ca), ]; n <- as.vector(tapply(x$fires, factor(x$fire_year, fy), sum)); n[is.na(n)] <- 0
-  X <- wide(z)[as.character(fy), ]; X <- X[, !grepl("^spei", colnames(X))]; id <- strsplit(colnames(X), " ")
-  data.frame(zone = z, cause = ca, index = vapply(id, `[`, "", 1), back = as.integer(vapply(id, `[`, "", 2)), r = rank_cor(X, n, fy), fires = sum(n)) }))))
-C$lab <- factor(sprintf("%s (%s)", C$cause, num(C$fires))); C$season <- factor(lab[as.character(C$back)], lab[as.character(seq_len(s$seasons_before))])
-C$cause <- factor(C$cause, c("All", "Human", "Lightning"))
-ggplot(C, aes(cause, season, fill = r)) + geom_tile(colour = "white", linewidth = 1) + geom_text(aes(label = ifelse(is.na(r), "too few", sgn(r, 2))), size = 3) +
-  facet_grid(factor(index_names[index], index_names) ~ zn(zone), labeller = labeller(.rows = label_wrap_gen(18))) + scale_y_discrete(limits = rev) +
+kinds <- c("All", "All, no 2005", "Human", "Lightning")
+C <- bind_rows(lapply(seq_along(kinds), function(i) data.frame(CT[c("zone", "index", "back")], cause = kinds[i], r = CT[[c("r", "no05", "Human", "Lightning")[i]]])))
+C$cause <- factor(C$cause, kinds); C$season <- factor(lab[as.character(C$back)], lab[as.character(seq_len(s$seasons_before))])
+cor_plot <- function(ix) ggplot(C[C$index %in% ix, ], aes(cause, season, fill = r)) + geom_tile(colour = "white", linewidth = 1) + geom_text(aes(label = ifelse(is.na(r), "too few", sgn(r, 2))), size = 3) +
+  facet_grid(factor(index_names[index], index_names) ~ zn(zone), labeller = labeller(.rows = label_wrap_gen(18))) + scale_y_discrete(limits = rev) + scale_x_discrete(labels = label_wrap(7)) +
   scale_fill_gradient2(low = "#c98a3a", mid = "grey96", high = "#3b8f8a", limits = c(-0.8, 0.8), oob = scales::squish, na.value = "grey92", name = "Rank correlation") + labs(x = NULL, y = NULL) +
   theme(panel.grid = element_blank(), strip.text.y = element_text(angle = 0, hjust = 0))
+label_wrap <- function(w) function(x) vapply(x, function(v) paste(strwrap(v, w), collapse = "\n"), "")
+cor_plot(c("spi", "eddi"))
+```
+
+```{r}
+#| label: fig-smaller-daily
+#| eval: !expr have_fod
+#| fig-cap: "The same for the daily indices."
+#| fig-height: 11
+cor_plot(daily_ix)
+```
+
+```{r}
+#| label: counts-table
+#| results: asis
+if (have_fod) {
+  k <- bind_rows(lapply(zones, function(z) { x <- CT[CT$zone == z & !is.na(CT$p) & CT$p < 0.05, ]; head(x[order(x$p, -abs(x$r)), ], 8) }))
+  if (!nrow(k)) note("No season and index passes even a single test at the 5% level.") else
+  data.frame(Zone = zone_names[k$zone], Season = lab[as.character(k$back)], Index = short_name[k$index], `Rank correlation` = sgn(k$r, 2), `Without 2005` = sgn(k$no05, 2), `By chance, one test` = pv(k$p), `By chance, all tests` = pv(k$p_all), check.names = FALSE) |>
+    show_tab(caption = sprintf("The strongest correlations with the number of fires of %s acres or more, up to 8 per zone. 'All tests' allows for all %d comparisons made in each zone. This isn't independent of the comparison by acres, because the large fires are in both.", s$small_fire_ac, n_tests))
+}
+```
+
+### Do the daily signals depend on our thresholds?
+
+The daily indices rest on starting guesses, such as how much water the soil holds or how fast growth fades. Here each one is recalculated from the daily weather with one setting changed at a time.
+
+```{r}
+#| label: threshold-table
+#| results: asis
+o <- TH[order(TH$what, match(TH$zone, zones), !TH$signal, TH$back), ]
+data.frame(Compared = c(acres = "Big and quiet years", counts = paste("Fires of", s$small_fire_ac, "acres or more"))[o$what], Zone = zone_names[o$zone], Season = lab[as.character(o$back)], Index = short_name[o$index],
+           `Our settings` = sgn(o$value, 2), `Range with other settings` = paste(sgn(o$lo, 2), "to", sgn(o$hi, 2)), `Still pass one test` = sprintf("%d of %d", o$passed, o$tried), `Passes at our settings` = ifelse(o$signal, "yes", "no (lead from 2005)"), check.names = FALSE) |>
+  show_tab(caption = "Differences between big and quiet years in standard deviations, or rank correlations with the number of fires. Listed: daily signals that pass a single test (under 5% by chance), and the two leads from 2005 either way.")
 ```
 
 ## What this can't tell us
@@ -306,6 +442,7 @@ ggplot(C, aes(cause, season, fill = r)) + geom_tile(colour = "white", linewidth 
 - **MTBS covers fires of about 1,000 acres or more,** and the newest year may still gain fires.
 - **A quiet year is not a safe one.** It may have had fuel and no ignition, or a fast response. Fuel, ignitions and fire weather are not on this page.
 - **The index is averaged over a whole zone,** while a fire burns one place. Rain that is patchy across the desert gets blurred. Testing at each 4 km grid cell comes later.
+- **The daily indices are simple.** "Growth" is weather that suits growth, not measured plants, and one set of thresholds is used everywhere.
 - **The zones share most of their climate.** The two are averages over neighboring land, so agreement between them is not independent evidence.
 - **Fire years start on October 1.** Fires from October to March are left out of the ranking because they overlap the season before. That includes the King Valley Fire of October 2005.
 - **People, land use and invasive grasses changed** over these four decades, and a straight-line trend only partly allows for that.
@@ -314,6 +451,7 @@ ggplot(C, aes(cause, season, fill = r)) + geom_tile(colour = "white", linewidth 
 
 - **Zones:** near the uplands is desert within `r cfg$fire_landscape$distance_mi[[2]]` miles of land at `r num(cfg$fire_landscape$upland_ft)` ft or higher outside the study area; open desert is `r cfg$fire_landscape$distance_mi[[length(cfg$fire_landscape$distance_mi) - 1]]` miles or more from it ([page 03](03_where_desert_fires_burn.qmd)). Land in between is left out of the comparison.
 - **Climate:** daily [SPI, SPEI and EDDI](../catalog/drought.qmd) on the 4 km grid, averaged over each zone. Each season uses the window closest to its length, read on its last day. 0 is normal for `r paste(cfg$drought$baseline_years, collapse = "\u2013")`.
+- **Daily indices:** [growth days, growth memory, the drying clock and rain rhythm](../catalog/daily_indices.qmd) on the same grid and averaged the same way. Growth days are those gained during the season; growth memory and the drying clock are read on its last day. Before trying other thresholds, the code rebuilds the default ones from the daily weather and stops unless they match the grids. Settings tried: `r paste(gsub("_", " ", variants), collapse = "; ")`.
 - **By chance:** the share of `r num(s$shuffles)` random reshufflings of the years with a difference at least as large. "All tests" compares with the largest difference anywhere in the zone's table.
 - **Seasons:** version `r load_seasons()$version` of the [season definitions](01_season_definitions.qmd).
 - Settings are in `config.yml` (`fire_climate`), and the code is in `R/build_fire_climate.R`. The cutoffs for big, quiet and wet years are [working choices](../docs/working_choices.md).

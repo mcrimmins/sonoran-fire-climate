@@ -188,6 +188,14 @@ default:
     small_fire_ac: 100     # FPA FOD check: starts that reached this size
     shuffles: 5000         # years shuffled, to see how large a difference arises by chance
     bootstrap: 2000        # resamples of the years
+    # Other thresholds for the daily indices (daily_indices above), changed one at a time, to see whether a signal depends on
+    # our starting guesses: about half and double, or a shift either way
+    daily_variants:
+      soil_mm: [25, 100]
+      wet_ramp: [[0.05, 0.4], [0.25, 0.6]]
+      tmin_ramp: [[-5, 2], [1, 8]]
+      fade_days: [180, 730]
+      soak_mm: [5, 20]
     workers: 2
 
   # ICS-209-PLUS incident status reports, 1999-2020 (R/download_ics209.R), from figshare, no login.
