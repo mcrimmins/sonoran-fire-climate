@@ -110,7 +110,7 @@ chk |> group_by(Product = product, Variable = variable) |>
   summarise(`Times expected` = sum(expected), Missing = sum(expected) - sum(found), Duplicates = sum(duplicates), `Empty fields` = sum(all_missing),
             Lowest = if (all(is.na(min))) NA_real_ else min(min, na.rm = TRUE), Highest = if (all(is.na(max))) NA_real_ else max(max, na.rm = TRUE), `Fields outside range` = sum(outside), .groups = "drop") |>
   mutate(`Plausible range` = mapply(function(p, v) paste(sg(era5_bounds[[p]][[v]]), collapse = " to "), Product, Variable), Lowest = sg(Lowest), Highest = sg(Highest)) |>
-  kable_df(caption = "Study-area cells, in the units of the files (K, m, Pa, J/m\u00b2, m\u00b2/s\u00b2 for heights). ERA5-Land amounts are per hour, after taking differences. Convective inhibition (cin) is empty where there is none to measure, so empty fields are normal there.")
+  kable_df(caption = "Study-area cells, in the units of the files (K, m, Pa, J/m\u00b2, m\u00b2/s\u00b2 for heights, \u00b0C for the K index). ERA5-Land amounts are per hour, after taking differences. Convective inhibition (cin) is empty where there is none to measure, so empty fields are normal there.")
 ```
 
 ```{r}
