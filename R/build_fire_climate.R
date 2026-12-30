@@ -9,12 +9,15 @@
 #   starts.csv          FPA FOD fires by zone of the start, fire year, season, cause and size class: count and acres
 #                       (only when FPA FOD is on this machine)
 #   climate_<index>.csv daily mean SPI, SPEI or EDDI over each zone, one column per window
+#   climate_daily.csv   the daily indices (R/build_daily_indices.R) over each zone, one value per season, as made on the grid
+#                       (variant "grid") and rebuilt with other thresholds (config.yml fire_climate: daily_variants)
 #
-# Usage (first run about 10 minutes, for the climate part; needs MTBS, terrain, the study area and the drought grids):
+# Usage (first run about 10 minutes for the drought indices and 5 to 10 for the daily ones; needs MTBS, terrain, the study
+# area, the drought and daily index grids, and PRISM rain and minimum temperature and gridMET pet for the other thresholds):
 #   source("R/build_fire_climate.R"); build_fire_climate()     # makes only what is missing or out of date
 
 source(here::here("R/build_fire_landscape.R"))
-source(here::here("R/build_drought.R"))
+source(here::here("R/build_daily_indices.R"))      # also loads R/build_drought.R
 source(here::here("R/download_mtbs.R"))
 
 fire_climate_file <- function(name, cfg = load_config()) file.path(cfg$processed_dir, "fire_climate", name)
@@ -107,11 +110,121 @@ build_zone_climate <- function(w, cfg = load_config()) {
   }
 }
 
+# ---- Daily indices over the zones, one value per season --------------------------------------------
+
+# What each season is described by. growth_days = those gained during the season; memory and clock = on its last day.
+daily_measures <- c(growth_days = "Growth days", growth_memory = "Growth memory", drying_clock = "Drying clock", soaks = "Soaking rains", longest_gap = "Longest gap")
+# The settings each one depends on, so other thresholds are tried only where they matter
+daily_depends <- list(growth_days = c("soil_mm", "wet_ramp", "tmin_ramp"), growth_memory = c("soil_mm", "wet_ramp", "tmin_ramp", "fade_days"),
+                      drying_clock = c("soil_mm", "wet_ramp"), soaks = "soak_mm", longest_gap = "soak_mm")
+
+# One changed setting at a time: name ("soil_mm 25"), setting, and the full settings
+daily_variants <- function(cfg = load_config()) {
+  out <- list(list(name = "default", setting = "", s = cfg$daily_indices))
+  for (k in names(cfg$fire_climate$daily_variants)) for (v in cfg$fire_climate$daily_variants[[k]]) {
+    s <- cfg$daily_indices; s[[k]] <- unlist(v); out <- c(out, list(list(name = paste(k, paste(unlist(v), collapse = " to ")), setting = k, s = s)))
+  }
+  out
+}
+
+# Values on each season's last day -> one row per zone and season. v = zones x seasons; growth days are counted from
+# October 1, so the count at the end of the season before is taken off, except in the season that starts the fire year.
+season_rows <- function(v, w, measure, variant) {
+  if (measure == "growth_days") {
+    start <- format(w$start, "%m-%d") == load_seasons()$fire_year_start
+    before <- cbind(NA, v[, -ncol(v), drop = FALSE]); before[, start] <- 0
+    v <- v - before
+  }
+  data.frame(variant = variant, measure = measure, zone = rownames(v), season = rep(as.character(w$season), each = nrow(v)),
+             season_year = rep(w$season_year, each = nrow(v)), value = round(as.vector(v), 4))
+}
+
+daily_from_grids <- function(w, cfg = load_config()) {
+  files <- lapply(names(daily_grids), function(n) list.files(data_path("daily_indices", n, cfg = cfg), "_[0-9]{4}\\.nc$", full.names = TRUE))
+  names(files) <- names(daily_grids)
+  yy <- as.integer(sub(".*_([0-9]{4})\\.nc$", "\\1", files[[1]]))
+  k <- season_windows(yy); k <- k[order(k$start), ]
+  if (format(k$start[1], "%m-%d") == load_seasons()$fire_year_start) k <- k[-1, ]
+  out <- lapply(names(files), function(n) {
+    v <- matrix(NA_real_, nrow(w), nrow(k), dimnames = list(rownames(w), NULL))
+    for (f in files[[n]]) {
+      r <- terra::rast(f); if (terra::ncell(r) != ncol(w)) stop("grid changed in ", basename(f))
+      j <- match(k$end, file_dates(r, as.integer(sub(".*_([0-9]{4})\\.nc$", "\\1", f))))
+      if (any(!is.na(j))) v[, !is.na(j)] <- zone_means(read_daily_matrix(f, r)[, j[!is.na(j)], drop = FALSE], w)
+    }
+    season_rows(v, k, n, "grid")
+  })
+  for (ms in intersect(names(rhythm_measures), names(daily_measures))) for (sn in unique(as.character(k$season))) {
+    r <- terra::rast(rhythm_file(ms, sn)); if (terra::ncell(r) != ncol(w)) stop("grid changed in rain rhythm")
+    end <- as.Date(terra::time(r)); q <- k[match(end, k$end), ]; u <- !is.na(q$end)
+    out <- c(out, list(season_rows(zone_means(read_daily_matrix(rhythm_file(ms, sn), r)[, u, drop = FALSE], w), q[u, ], ms, "grid")))
+  }
+  drought_log("Daily indices averaged over the zones")
+  bind_rows(out)
+}
+
+# The same from the daily weather, for the cells of the two zones compared, once per set of thresholds. Follows
+# build_daily_indices(); the default thresholds must give the same values as the grids, which build_zone_daily() checks.
+daily_from_weather <- function(w, cfg = load_config(), variants = daily_variants(cfg)) {
+  src <- daily_sources(); yrs <- src$ppt$year; k <- drought_cells(src, Inf); grid <- k$grid
+  if (terra::ncell(grid) != ncol(w)) stop("PRISM grid and zones differ")
+  w <- w[c("near", "open"), ]; cells <- intersect(k$cells, which(colSums(w) > 0)); wc <- w[, cells]
+  wt <- bilinear_weights(terra::rast(src$pet$file[1]), grid)
+  sw <- season_windows(yrs[1]:(max(yrs) + 1)); sw <- sw[order(sw$start), ]
+  if (format(sw$start[1], "%m-%d") == load_seasons()$fire_year_start) sw <- sw[-1, ]
+  day0 <- as.Date(sprintf("%d-01-01", yrs[1])); n0 <- length(cells)
+  end_of <- function() matrix(NA_real_, 2, nrow(sw), dimnames = list(rownames(w), NULL))
+  acc <- lapply(variants, function(v) list(wet = numeric(n0), growth = rep(NA_real_, n0), memory = numeric(n0), clock = rep(NA_real_, n0),
+    out = sapply(names(daily_measures), function(m) if (v$setting == "" || v$setting %in% daily_depends[[m]]) end_of(), simplify = FALSE)))
+  last <- NULL; keep_p <- NULL; keep_d <- as.Date(character())
+  for (i in seq_along(yrs)) {
+    y <- yrs[i]; ends <- lapply(src, function(d) max(file_dates(terra::rast(d$file[i]), y)))
+    days <- seq(as.Date(sprintf("%d-01-01", y)), if (i < length(yrs)) as.Date(sprintf("%d-12-31", y)) else do.call(min, ends), by = "day")
+    p <- read_filled(src$ppt$file[i], "ppt", y, days, cells)
+    tn <- read_filled(src$tmin$file[i], "tmin", y, days, cells, before = last$tmin)
+    e <- read_filled(src$pet$file[i], "pet", y, days, cells, wt, before = last$pet)
+    n <- length(days); last <- list(tmin = tn[, n], pet = e[, n])
+    p2 <- cbind(keep_p, p); d2 <- c(keep_d, days)
+    hit <- which(sw$end %in% days); full <- hit[sw$start[hit] >= min(d2)]; j <- match(sw$end[hit], days)
+    for (b in seq_along(variants)) {
+      v <- variants[[b]]; a <- acc[[b]]; o <- a$out
+      if (!is.null(o$drying_clock) || !is.null(o$growth_memory)) {
+        wet <- soil_wetness(p, e, v$s$soil_mm, a$wet); g <- growth_days(wet, tn, v$s)
+        x <- list(growth_days = growth_so_far(g, days, a$growth), growth_memory = growth_memory(g, v$s$fade_days, a$memory),
+                  drying_clock = drying_clock(wet, e, v$s$wet_ramp[1], a$clock))
+        a$wet <- wet[, n]; a$growth <- x$growth_days[, n]; a$memory <- x$growth_memory[, n]; a$clock <- x$drying_clock[, n]
+        x$growth_memory[, days < day0 + memory_spin_up] <- NA
+        for (m in names(x)) if (!is.null(o[[m]]) && length(hit)) a$out[[m]][, hit] <- zone_means(x[[m]][, j, drop = FALSE], wc)
+      }
+      if (!is.null(o$soaks)) for (h in full) {
+        u <- which(d2 >= sw$start[h] & d2 <= sw$end[h]); q <- season_rhythm(p2[, u, drop = FALSE], d2[u], v$s)
+        for (m in c("soaks", "longest_gap")) a$out[[m]][, h] <- zone_means(q[, m, drop = FALSE], wc)
+      }
+      acc[[b]] <- a
+    }
+    keep_p <- p; keep_d <- days
+    if (y %% 5 == 0) drought_log("Other thresholds: ", y, " done")
+  }
+  bind_rows(lapply(seq_along(variants), function(b) bind_rows(lapply(names(daily_measures), function(m) {
+    v <- acc[[b]]$out[[m]]; if (!is.null(v)) season_rows(v, sw, m, variants[[b]]$name) }))))
+}
+
+build_zone_daily <- function(w, cfg = load_config()) {
+  a <- daily_from_grids(w, cfg); b <- daily_from_weather(w, cfg)
+  # the default thresholds must reproduce the grids: same gaps, and values apart by no more than the files' rounding
+  d <- inner_join(a, b[b$variant == "default", ], by = c("measure", "zone", "season", "season_year")); off <- abs(d$value.x - d$value.y)
+  if (!nrow(d) || any(is.na(d$value.x) != is.na(d$value.y)) || max(off / c(growth_days = 0.05, growth_memory = 0.05, drying_clock = 1, soaks = 0.01, longest_gap = 0.01)[d$measure], na.rm = TRUE) > 1)
+    stop("The daily index grids don't match what today's settings and weather files give. Run Rscript R/run_daily_indices.R fresh, then try again.")
+  f <- fire_climate_file("climate_daily.csv", cfg)
+  utils::write.csv(bind_rows(a, b[b$variant != "default", ]), paste0(f, ".part"), row.names = FALSE); file.rename(paste0(f, ".part"), f)
+  drought_log("Default thresholds match the grids")
+}
+
 # ---- All of it ------------------------------------------------------------------------------
 
 build_fire_climate <- function(cfg = load_config()) {
   p <- landscape_inputs(cfg)
-  miss <- c(p[c("mtbs", "elevation", "study_area")], drought = data_path("drought", "settings.txt", cfg = cfg))
+  miss <- c(p[c("mtbs", "elevation", "study_area")], drought = data_path("drought", "settings.txt", cfg = cfg), daily_indices = data_path("daily_indices", "settings.txt", cfg = cfg))
   miss <- miss[!file.exists(miss)]
   if (length(miss)) stop("Missing: ", paste(names(miss), collapse = ", "), " (see the header of R/build_fire_climate.R)")
   dir.create(fire_climate_file("", cfg), recursive = TRUE, showWarnings = FALSE)
@@ -130,6 +243,12 @@ build_fire_climate <- function(cfg = load_config()) {
   sf <- fire_climate_file("climate_made_with.txt", cfg)
   if (!all(file.exists(fire_climate_file(paste0("climate_", cfg$drought$indices, ".csv"), cfg))) || !file.exists(sf) || !identical(readLines(sf), stamp)) {
     unlink(sf); build_zone_climate(w, cfg); writeLines(stamp, sf)
+  }
+  ds <- data_path("daily_indices", "settings.txt", cfg = cfg)
+  stamp <- c(stamp[2], readLines(ds), paste("daily indices:", format(file.mtime(ds))), vapply(daily_variants(cfg), `[[`, "", "name"))
+  sf <- fire_climate_file("daily_made_with.txt", cfg)
+  if (!file.exists(fire_climate_file("climate_daily.csv", cfg)) || !file.exists(sf) || !identical(readLines(sf), stamp)) {
+    unlink(sf); build_zone_daily(w, cfg); writeLines(stamp, sf)
   }
   invisible(TRUE)
 }
@@ -179,22 +298,37 @@ season_climate <- function(clim, years, s = load_config()$fire_climate) {
   }))))
 }
 
-# Difference in means, big minus quiet years, for every column of X (years x measures), and how it holds up.
+# The daily indices in the same layout, for one set of thresholds. raw = in the index's own units; value = departure from the
+# baseline years' mean for that zone and season, in standard deviations, so it reads like the drought indices.
+season_daily <- function(daily, years, s = load_config()$fire_climate, base = load_config()$drought$baseline_years, variant = "grid") {
+  k <- seasons_before(years, s); k$season_year <- as.integer(format(k$end, "%Y")); d <- daily[daily$variant == variant, ]
+  bind_rows(lapply(unique(d$measure), function(m) bind_rows(lapply(intersect(names(zone_names), d$zone), function(z) {
+    x <- d[d$measure == m & d$zone == z, ]; u <- x$season_year >= base[1] & x$season_year <= base[2]
+    mu <- tapply(x$value[u], x$season[u], mean, na.rm = TRUE); sd <- tapply(x$value[u], x$season[u], stats::sd, na.rm = TRUE)
+    raw <- x$value[match(paste(k$season, k$season_year), paste(x$season, x$season_year))]
+    cbind(k[names(k) != "season_year"], zone = z, index = m, value = as.vector((raw - mu[k$season]) / sd[k$season]), raw = raw)
+  }))))
+}
+
+# Difference in means, big minus quiet years, for every column of X (years x measures), and how it holds up. A year without a
+# value in one column is left out of that column only.
 #   lo, hi   90% range from resampling the years within each class
 #   p        share of shuffled years with a difference at least as large
 #   p_all    the same, against the largest difference over all columns: allows for having looked at all of them
 compare_years <- function(X, class, shuffles = 5000, bootstrap = 2000) {
-  ok <- stats::complete.cases(X) & !is.na(class); X <- scale(X[ok, , drop = FALSE]); class <- class[ok]
-  b <- which(class == "big"); q <- which(class == "quiet"); u <- attr(X, "scaled:scale")
-  con <- numeric(nrow(X)); con[b] <- 1 / length(b); con[q] <- -1 / length(q)
-  obs <- drop(con %*% X)
-  sh <- abs(t(replicate(shuffles, sample(con))) %*% X)
-  most <- apply(sh, 1, max); a <- abs(obs) - 1e-9
-  count <- function(i, n) tabulate(i[sample.int(length(i), length(i), replace = TRUE)], n) / length(i)
-  bt <- t(replicate(bootstrap, count(b, nrow(X)) - count(q, nrow(X)))) %*% X
-  ci <- apply(bt, 2, stats::quantile, c(.05, .95))
-  data.frame(diff = obs * u, lo = ci[1, ] * u, hi = ci[2, ] * u, p = (colSums(sweep(sh, 2, a, ">=")) + 1) / (shuffles + 1),
-             p_all = vapply(a, function(v) (sum(most >= v) + 1) / (shuffles + 1), 0), n = nrow(X), row.names = colnames(X))
+  ok <- !is.na(class) & rowSums(!is.na(X)) > 0; X <- scale(X[ok, , drop = FALSE]); class <- class[ok]
+  b <- which(class == "big"); q <- which(class == "quiet"); u <- attr(X, "scaled:scale"); n <- nrow(X)
+  has <- !is.na(X); X0 <- X; X0[!has] <- 0
+  gap <- function(B, Q) (B %*% X0) / (B %*% has) - (Q %*% X0) / (Q %*% has)       # B, Q: one row per draw, how often each year counts
+  one <- function(i) { v <- numeric(n); v[i] <- 1; v }
+  obs <- drop(gap(t(one(b)), t(one(q))))
+  lab <- one(b) - one(q); sh <- t(replicate(shuffles, sample(lab)))
+  sh <- abs(gap((sh > 0) + 0, (sh < 0) + 0)); most <- apply(sh, 1, max, na.rm = TRUE); a <- abs(obs) - 1e-9
+  count <- function(i) tabulate(i[sample.int(length(i), length(i), replace = TRUE)], n)
+  bt <- gap(t(replicate(bootstrap, count(b))), t(replicate(bootstrap, count(q))))
+  ci <- apply(bt, 2, stats::quantile, c(.05, .95), na.rm = TRUE)
+  data.frame(diff = obs * u, lo = ci[1, ] * u, hi = ci[2, ] * u, p = (colSums(sweep(sh, 2, a, ">="), na.rm = TRUE) + 1) / (shuffles + 1),
+             p_all = vapply(a, function(v) (sum(most >= v) + 1) / (shuffles + 1), 0), n = colSums(has), row.names = colnames(X))
 }
 
 # Columns of X with their straight-line trend over the years taken out (the mean stays)
@@ -205,3 +339,23 @@ rank_cor <- function(X, y, years) apply(X, 2, function(x) {
   ok <- !is.na(x) & !is.na(y); if (sum(ok) < 10 || length(unique(y[ok])) < 3) return(NA)
   f <- function(v) stats::residuals(stats::lm(rank(v[ok]) ~ years[ok])); stats::cor(f(x), f(y))
 })
+
+# The same rank correlations with their chances: p for one test, p_all against the largest correlation over all columns.
+# Years are shuffled after the trends are taken out. Columns with missing years get a correlation but no chance.
+rank_cor_test <- function(X, y, years, shuffles = 5000) {
+  r <- rank_cor(X, y, years); full <- colSums(is.na(X)) == 0 & !is.na(r)
+  f <- function(v) { e <- stats::residuals(stats::lm(rank(v) ~ years)); e / sqrt(sum(e^2)) }
+  p <- p_all <- rep(NA_real_, ncol(X))
+  if (any(full)) {
+    E <- apply(X[, full, drop = FALSE], 2, f); e <- f(y)
+    sh <- t(replicate(shuffles, sample(e))); d <- years - mean(years); d <- d / sqrt(sum(d^2))
+    sh <- abs(sh %*% E) / sqrt(1 - drop(sh %*% d)^2)          # a shuffled series can have a trend again: take that out too
+    most <- apply(sh, 1, max); a <- abs(r[full]) - 1e-9
+    p[full] <- (colSums(sweep(sh, 2, a, ">=")) + 1) / (shuffles + 1)
+    p_all[full] <- vapply(a, function(v) (sum(most >= v) + 1) / (shuffles + 1), 0)
+  }
+  data.frame(r = r, p = p, p_all = p_all, row.names = colnames(X))
+}
+
+# X with what y explains in a straight line taken out, column by column (years with a gap stay missing)
+take_out <- function(x, y) stats::residuals(stats::lm(x ~ y, na.action = stats::na.exclude))
