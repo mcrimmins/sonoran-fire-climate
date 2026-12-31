@@ -694,6 +694,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;"></td>
 <td style="text-align: left;">11.2 GB</td>
 </tr>
+<tr class="odd">
+<td style="text-align: left;">cover</td>
+<td style="text-align: left;">4 km copy</td>
+<td style="text-align: left;">1986-2025</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">7.3 MB</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">production</td>
+<td style="text-align: left;">4 km copy</td>
+<td style="text-align: left;">1986-2025</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">2.7 MB</td>
+</tr>
 </tbody>
 </table>
 </section>
@@ -810,7 +826,33 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">note</span>(<span class="st">"No 4 km copy on this machine: run `build_rap_4km()` (or `Rscript R/run_rap_download.R 4km`) for value checks and maps.</span><span class="sc">\n</span><span class="st">"</span>)</span>
 <span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<p>No 4 km copy on this machine: run <code>build_rap_4km()</code> (or <code>Rscript R/run_rap_download.R 4km</code>) for value checks and maps.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 85%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">check</th>
+<th style="text-align: left;">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Cells with a value below 0</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cover above 100% / production above 6,000 lbs/acre</td>
+<td style="text-align: left;">none</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Mean share of each 4 km cell with RAP data (valid_frac), range over years</td>
+<td style="text-align: left;">0.94 to 0.94</td>
+</tr>
+</tbody>
+</table>
+<p><img src="rap_files/figure-html/value-checks-1.png" class="img-fluid" width="672"></p>
 </section>
 <section id="maps" class="level2">
 <h2 class="anchored" data-anchor-id="maps">Maps</h2>
@@ -851,7 +893,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>  }</span>
 <span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<p><img src="rap_files/figure-html/maps-1.png" class="img-fluid" width="672"></p>
+<p><img src="rap_files/figure-html/maps-1.png" class="img-fluid" width="672"><img src="rap_files/figure-html/maps-2.png" class="img-fluid" width="672"><img src="rap_files/figure-html/maps-3.png" class="img-fluid" width="672"></p>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>cov4 <span class="ot">&lt;-</span> f4[f4<span class="sc">$</span>product <span class="sc">==</span> <span class="st">"cover"</span>, ]</span>
@@ -863,6 +905,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  }</span>
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
+<p><img src="rap_files/figure-html/maps-4.png" class="img-fluid" width="672"><img src="rap_files/figure-html/maps-5.png" class="img-fluid" width="672"><img src="rap_files/figure-html/maps-6.png" class="img-fluid" width="672"><img src="rap_files/figure-html/maps-7.png" class="img-fluid" width="672"></p>
 </section>
 <section id="annual-cover-and-production-by-boundary" class="level2">
 <h2 class="anchored" data-anchor-id="annual-cover-and-production-by-boundary">Annual cover and production by boundary</h2>
@@ -907,7 +950,84 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_tab</span>(<span class="fu">kable_df</span>(tab, <span class="at">caption =</span> <span class="fu">sprintf</span>(<span class="st">"Mean %d-%d (cover %%, production lbs/acre)"</span>, ty[<span class="dv">1</span>], ty[<span class="dv">2</span>])))</span>
 <span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<p>Needs the 4 km copy (<code>build_rap_4km()</code>) and the boundary files.</p>
+<p><img src="rap_files/figure-html/annual-1.png" class="img-fluid" width="672"><img src="rap_files/figure-html/annual-2.png" class="img-fluid" width="672"></p>
+<table class="caption-top table">
+<caption>Mean 1991-2020 (cover %, production lbs/acre)</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">product</th>
+<th style="text-align: left;">band</th>
+<th style="text-align: right;">Exploratory</th>
+<th style="text-align: right;">Official &lt;4000 ft</th>
+<th style="text-align: right;">Official &lt;3000 ft</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">cover</td>
+<td style="text-align: left;">AFG</td>
+<td style="text-align: right;">6.59</td>
+<td style="text-align: right;">7.15</td>
+<td style="text-align: right;">7.13</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">cover</td>
+<td style="text-align: left;">BGR</td>
+<td style="text-align: right;">29.90</td>
+<td style="text-align: right;">27.60</td>
+<td style="text-align: right;">28.40</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cover</td>
+<td style="text-align: left;">LTR</td>
+<td style="text-align: right;">7.88</td>
+<td style="text-align: right;">8.89</td>
+<td style="text-align: right;">8.72</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">cover</td>
+<td style="text-align: left;">PFG</td>
+<td style="text-align: right;">3.73</td>
+<td style="text-align: right;">4.19</td>
+<td style="text-align: right;">3.90</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cover</td>
+<td style="text-align: left;">SHR</td>
+<td style="text-align: right;">10.60</td>
+<td style="text-align: right;">11.80</td>
+<td style="text-align: right;">11.40</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">cover</td>
+<td style="text-align: left;">TRE</td>
+<td style="text-align: right;">1.95</td>
+<td style="text-align: right;">2.38</td>
+<td style="text-align: right;">2.19</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">production</td>
+<td style="text-align: left;">AFG</td>
+<td style="text-align: right;">153.00</td>
+<td style="text-align: right;">171.00</td>
+<td style="text-align: right;">169.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">production</td>
+<td style="text-align: left;">HER</td>
+<td style="text-align: right;">236.00</td>
+<td style="text-align: right;">248.00</td>
+<td style="text-align: right;">241.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">production</td>
+<td style="text-align: left;">PFG</td>
+<td style="text-align: right;">83.10</td>
+<td style="text-align: right;">76.80</td>
+<td style="text-align: right;">71.60</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="day-production" class="level2">
 <h2 class="anchored" data-anchor-id="day-production">16-day production</h2>
@@ -1011,7 +1131,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><img src="rap_files/figure-html/sixteen-1.png" class="img-fluid" width="672"></p>
+<p><img src="rap_files/figure-html/sixteen-1.png" class="img-fluid" width="672"><img src="rap_files/figure-html/sixteen-2.png" class="img-fluid" width="672"></p>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fher <span class="ot">&lt;-</span> nc16<span class="sc">$</span>path[<span class="fu">grepl</span>(<span class="st">"_her_"</span>, nc16<span class="sc">$</span>path)]</span>
@@ -1046,7 +1166,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </details>
 <p><img src="rap_files/figure-html/sixteen-maps-1.png" class="img-fluid" width="672"><img src="rap_files/figure-html/sixteen-maps-2.png" class="img-fluid" width="672"></p>
 <hr>
-<p><em>Rendered 2026-12-31 09:53 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-31 12:14 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

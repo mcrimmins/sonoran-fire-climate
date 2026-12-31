@@ -626,6 +626,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>We compute station normals</td>
 <td><code>R/station_screen.R</code></td>
 </tr>
+<tr class="even">
+<td><strong>Station wind at 10 m:</strong> RAWS wind, measured at 20 ft, is multiplied by 1.10 before comparing with ERA5-Land or gridMET.</td>
+<td>Standard wind profile over open desert scrub (roughness 0.05 m); smoother or rougher ground gives 1.08 to 1.16.</td>
+<td>Proposed Dec 31, 2026</td>
+<td>A result depends on the size of the wind difference</td>
+<td><code>wind_check: height_factor</code></td>
+</tr>
 </tbody>
 </table>
 <p>Names such as <code>fire_climate: wet</code> are settings in <code>config.yml</code>.</p>
@@ -1217,18 +1224,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Wet and dry seasons:** an SPI of 0.5 or more is wet, and −0.5 or less is dry. <span class="pp">|</span> Splits the years into three usable groups. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> The count of big years after wet seasons is used as evidence <span class="pp">|</span> <span class="in">`fire_climate: wet`</span> <span class="pp">|</span></span>
 <span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Daily index thresholds:** a soil layer that holds 50 mm, growth between set wetness and night temperature limits, growth that fades over 365 days, and 10 mm for a soaking spell. <span class="pp">|</span> Starting guesses, the same for every place. <span class="pp">|</span> Confirmed Dec 29, 2026, as starting guesses <span class="pp">|</span> Before any conclusion rests on one of these indices, or a partner can advise on desert plants. <span class="co">[</span><span class="ot">Page 05</span><span class="co">](../analyses/05_climate_before_big_fire_years.qmd)</span> tries other values <span class="pp">|</span> <span class="in">`daily_indices`</span>, <span class="in">`fire_climate: daily_variants`</span> <span class="pp">|</span></span>
 <span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Stations used for normals:** wind, temperature and humidity in at least 75% of hours, in at least 10 of the years 2014–2025. Stations that also manage this in every calendar month are the core set; the others are used only in the months that do. RAWS and Synoptic stations follow the same rule, and RAWS hours that FEMS estimated count as missing. <span class="pp">|</span> The longest period most station networks share. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> We compute station normals <span class="pp">|</span> <span class="in">`R/station_screen.R`</span> <span class="pp">|</span></span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>: {tbl-colwidths="<span class="co">[</span><span class="ot">30,27,13,18,12</span><span class="co">]</span>"}</span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>Names such as <span class="in">`fire_climate: wet`</span> are settings in <span class="in">`config.yml`</span>.</span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="fu">## Changing a choice</span></span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Change the setting, then re-run the analyses that use it. For seasons, add a new version in <span class="in">`seasons.yml`</span> and keep the old one.</span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Update the row here with the new status and date.</span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Add a line to the <span class="co">[</span><span class="ot">decision log</span><span class="co">](decision_log.md)</span> saying what changed and why. The log keeps the history, and this page shows only what we use now.</span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>Limits that come with the data themselves, such as MTBS covering only fires of about 1,000 acres or more, are under <span class="co">[</span><span class="ot">Cautions</span><span class="co">](../catalog/cautions.qmd)</span>.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Station wind at 10 m:** RAWS wind, measured at 20 ft, is multiplied by 1.10 before comparing with ERA5-Land or gridMET. <span class="pp">|</span> Standard wind profile over open desert scrub (roughness 0.05 m); smoother or rougher ground gives 1.08 to 1.16. <span class="pp">|</span> Proposed Dec 31, 2026 <span class="pp">|</span> A result depends on the size of the wind difference <span class="pp">|</span> <span class="in">`wind_check: height_factor`</span> <span class="pp">|</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>: {tbl-colwidths="<span class="co">[</span><span class="ot">30,27,13,18,12</span><span class="co">]</span>"}</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>Names such as <span class="in">`fire_climate: wet`</span> are settings in <span class="in">`config.yml`</span>.</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="fu">## Changing a choice</span></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Change the setting, then re-run the analyses that use it. For seasons, add a new version in <span class="in">`seasons.yml`</span> and keep the old one.</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Update the row here with the new status and date.</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Add a line to the <span class="co">[</span><span class="ot">decision log</span><span class="co">](decision_log.md)</span> saying what changed and why. The log keeps the history, and this page shows only what we use now.</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>Limits that come with the data themselves, such as MTBS covering only fires of about 1,000 acres or more, are under <span class="co">[</span><span class="ot">Cautions</span><span class="co">](../catalog/cautions.qmd)</span>.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

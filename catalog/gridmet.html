@@ -517,34 +517,41 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">wind against stations</td>
+<td style="text-align: left;">gridMET wind averages 0.3 m/s above 45 RAWS stations (2005-2025, both at 10 m), but follows their changes less well than ERA5-Land does, least of all in the monsoon (month to month r 0.28, against 0.57).</td>
+<td style="text-align: left;">Don’t use it to tell windy monsoon months or days from calm ones; prefer stations or ERA5-Land.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/check_wind.R; catalog/era5.qmd (Wind against stations)</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">radiation</td>
 <td style="text-align: left;">Solar radiation runs high over much of North America and ignores slope.</td>
 <td style="text-align: left;">Expect the bias to carry into the drought indices we compute from its reference evapotranspiration.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">fuel model</td>
 <td style="text-align: left;">ERC and BI are for fuel model G (conifer forest), not desert grass.</td>
 <td style="text-align: left;">Read them as relative dryness; use the station indices for fuel model V (grass).</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">day</td>
 <td style="text-align: left;">A gridMET day runs midnight to midnight MST, unlike PRISM’s 5 am to 5 am.</td>
 <td style="text-align: left;">Allow for the offset when comparing or combining with PRISM.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">recent days</td>
 <td style="text-align: left;">The last 60 days are preliminary.</td>
 <td style="text-align: left;">Handled: the current year is downloaded again on each run.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://www.climatologylab.org/gridmet.html">link</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">grid</td>
 <td style="text-align: left;">The 1/24 degree grid does not line up with PRISM’s.</td>
 <td style="text-align: left;">Resample before combining cell by cell.</td>
@@ -1112,7 +1119,7 @@ Days where study-area mean fm100 &gt; fm1000: 6077 of 17,510</code></pre>
 </div>
 </div>
 <hr>
-<p><em>Rendered 2026-12-31 09:51 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-31 12:11 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
