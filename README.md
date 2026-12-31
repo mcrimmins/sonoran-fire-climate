@@ -53,6 +53,7 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    Rscript R/run_synoptic_download.R                # Synoptic, all kept stations, full record
    Rscript R/check_synoptic.R                       # Synoptic completeness by station and year (results stay internal)
    Rscript R/check_raws.R                           # the same for RAWS, then one combined list of stations for normals
+   Rscript R/check_wind.R                           # ERA5-Land and gridMET wind against RAWS, for the ERA5 page
    ```
    **FIRED (one manual download).** Save `fired_conus-ak_nov2001-march2021.zip` (240 MB, the first file) from
    <https://scholar.colorado.edu/concern/datasets/d504rm74m> into `<raw_dir>/fired/`, then run the line above.
