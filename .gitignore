@@ -31,9 +31,13 @@ outputs/*
 
 # Machine-specific settings
 config_local.yml
+config_local.yml.old
 
 # Console logs from headless runs (tee), e.g. gridmet_run.log, raws_run.log
 *.log
+
+# Own copies of walkthroughs
+walkthroughs/my_*
 
 **/*.quarto_ipynb
 

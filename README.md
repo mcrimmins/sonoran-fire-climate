@@ -92,6 +92,11 @@ Code and lab book for the ABOR Fire in the Sonoran wildfire–climate component 
    published site is rendered on nimbus: `tools/publish_site.sh` (see `docs/data_catalog.md`).
    Site: https://mcrimmins.github.io/sonoran-fire-climate/
 
+## Where things run, and exploring in RStudio
+
+[`docs/workflow.md`](docs/workflow.md) says which machine does what and how to set up the one for heavy analyses.
+[`docs/walkthroughs.md`](docs/walkthroughs.md) lists short, optional scripts for exploring an analysis step by step.
+
 ## Layout
 
 See `docs/conventions.md`. Data folders are not in git; raw data is shared on R-DAS.
