@@ -311,6 +311,49 @@ if (!is.null(cmp) && nrow(cmp)) {
 } else cat("PRISM or gridMET not on this machine; comparison skipped.\n")
 ```
 
+## Wind against stations
+
+```{r}
+#| label: wind-check
+#| results: asis
+wf <- function(n) data_path("wind_check", paste0(n, ".csv"))
+if (all(file.exists(wf(c("seasons", "monthly", "hours"))))) {
+  wk <- read.csv(wf("seasons")); wm <- read.csv(wf("monthly")); wh <- read.csv(wf("hours")); wc <- cfg$wind_check
+  cat(sprintf("The two gridded winds disagree in the monsoon, so both are compared here with %d RAWS stations, %s. Only hours the stations measured are used, because the hours FEMS fills in are estimated from ERA5-Land. RAWS measure at 20 ft and the gridded winds are for 10 m, so station winds are multiplied by %.2f, a value for open desert scrub. That affects the differences but not the correlations.\n\n",
+              max(wk$stations), paste(range(wm$year), collapse = "\u2013"), wc$height_factor))
+  n2 <- function(x) sprintf("%.2f", x)
+  one <- function(lab, v) data.frame(Season = season_name(factor(wk$season, levels(month_seasons()$season))), Source = lab, Stations = n2(wk$obs), Gridded = n2(wk[[v]]),
+    Difference = sprintf("%+.2f", wk[[paste0("dif_", v)]]), `Follows month to month` = sprintf("%s (%s to %s)", n2(wk[[paste0("net_r_", v)]]), n2(wk[[paste0(v, "_lo")]]), n2(wk[[paste0(v, "_hi")]])),
+    `Follows day to day` = n2(wk[[paste0("r_day_", v)]]), check.names = FALSE)
+  tab <- rbind(one("ERA5-Land", "era5"), one("gridMET", "gridmet"))
+  print(kable_df(tab[order(tab$Season), ], row.names = FALSE, caption = "Mean 10 m wind (m/s) at the stations. Month to month: correlation of the departures from normal averaged over all stations, with the 90% range from redrawing years. Day to day: the median station."))
+  cat("\n\n")
+} else cat("Not run yet on this machine: `Rscript R/check_wind.R`.\n")
+```
+
+```{r}
+#| label: fig-wind
+#| fig-cap: "Departure of each season's wind from normal, averaged over the stations."
+#| fig-height: 3
+#| eval: !expr all(file.exists(data_path("wind_check", c("monthly.csv", "hours.csv"))))
+wcol <- c(Stations = "black", `ERA5-Land` = "#2a78d6", gridMET = "#eda100"); slev <- levels(month_seasons()$season)
+long <- function(d, id, cols) do.call(rbind, lapply(names(cols), function(n) data.frame(d[id], source = factor(n, names(wcol)), v = d[[cols[[n]]]])))
+a <- long(wm, c("season", "year"), c(Stations = "o", `ERA5-Land` = "e", gridMET = "g")) |> group_by(season, year, source) |> summarise(v = mean(v), .groups = "drop") |>
+  transmute(season, x = year, source, v, row = "Departure from normal (m/s)")
+panel <- function(d) ggplot(mutate(d, season = season_name(factor(season, slev))), aes(x, v, colour = source)) + geom_line(linewidth = 0.7) + facet_wrap(~season) +
+  scale_colour_manual(values = wcol, name = NULL) + labs(x = NULL, y = d$row[1]) + theme(legend.position = "bottom", panel.grid.minor = element_blank())
+panel(a) + scale_x_continuous(breaks = c(2010, 2020))
+```
+
+```{r}
+#| label: fig-wind-day
+#| fig-cap: "The average day at the stations and in ERA5-Land, 10 m wind, Arizona time. gridMET has daily values only."
+#| fig-height: 3
+#| eval: !expr all(file.exists(data_path("wind_check", c("monthly.csv", "hours.csv"))))
+long(wh, c("season", "hour"), c(Stations = "obs", `ERA5-Land` = "era5")) |> transmute(season, x = hour, source, v, row = "Wind (m/s)") |> panel() +
+  scale_x_continuous(breaks = c(0, 6, 12, 18), labels = c("midnight", "6 am", "noon", "6 pm"))
+```
+
 ## Using these values
 
 Daily values for each boundary are in `zones/land_daily.csv`, `regional_daily.csv` and `synoptic_daily.csv` in the `era5_summary` folder. In R, `source(here::here("R/build_era5_summary.R")); read_era5_set("land")$daily`. `R/grib_read.R` reads any field straight from the files, including the K index and Total Totals that `terra` skips.
