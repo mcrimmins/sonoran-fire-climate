@@ -32,9 +32,23 @@ cannot_load <- function(p) {
   stats::setNames(sub("^[^ ]+ ", "", out), sub(" .*", "", out))
 }
 
+# A library kept from an older R breaks loading ("undefined symbol"), and install.packages() counts its packages as present
+check_library <- function() {
+  lib <- .libPaths()[1]
+  if (identical(lib, .Library)) return(invisible())
+  p <- utils::installed.packages(lib.loc = lib)
+  p <- p[dir.exists(file.path(lib, p[, "Package"], "libs")), , drop = FALSE]            # those with compiled code
+  series <- function(v) sub("^([0-9]+[.][0-9]+).*", "\\1", v)
+  now <- series(as.character(getRversion()))
+  old <- p[series(p[, "Built"]) != now, "Package"]
+  if (length(old)) stop("R is ", getRversion(), ", but its library ", lib, " holds ", length(old), " packages built for another version (", paste(utils::head(old, 5), collapse = ", "),
+    if (length(old) > 5) ", ...", ").\nNothing was installed. Use a library for this version: in ~/.Renviron set\n  R_LIBS_USER=~/R/%p-library/%v\nthen run  mkdir -p ~/R/", R.version$platform, "-library/", now, "  and this script again.", call. = FALSE)
+}
+
 install_missing <- function() {
   lib <- Sys.getenv("R_LIBS_USER")
   if (nzchar(lib)) { dir.create(lib, recursive = TRUE, showWarnings = FALSE); .libPaths(c(lib, .libPaths())); Sys.setenv(R_LIBS_USER = lib) }
+  check_library()
   absent <- names(cannot_load(packages))
   if (!length(absent)) { cat("Packages: all", length(packages), "are installed\n"); return(invisible()) }
   cat("Installing:", paste(absent, collapse = ", "), "\n")
