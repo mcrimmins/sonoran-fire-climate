@@ -21,10 +21,21 @@ marker <- "# Written by tools/setup_analysis_machine.R"
 packages <- c("here", "config", "yaml", "terra", "sf", "ncdf4", "data.table", "dplyr", "tidyr", "ggplot2", "scales", "maps",
               "jsonlite", "httr", "curl", "R.utils", "knitr", "rmarkdown")
 
+# Packages that don't load, each named with its error. Tried in a separate R process: a package that is loaded here while
+# install.packages() replaces it breaks this session ("internal error 1 in R_decompress1").
+cannot_load <- function(p) {
+  code <- 'for (p in commandArgs(TRUE)) { e <- tryCatch({ loadNamespace(p); NULL }, error = conditionMessage); if (!is.null(e)) cat("NOLOAD", p, gsub("[[:space:]]+", " ", e), "\\n") }'
+  f <- tempfile(fileext = ".R"); on.exit(unlink(f)); writeLines(code, f)
+  out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(shQuote(f), p), stdout = TRUE, stderr = FALSE))
+  if (!is.null(attr(out, "status"))) stop("Checking the packages crashed R. Send Claude the messages above.", call. = FALSE)
+  out <- sub("^NOLOAD ", "", grep("^NOLOAD ", out, value = TRUE))
+  stats::setNames(sub("^[^ ]+ ", "", out), sub(" .*", "", out))
+}
+
 install_missing <- function() {
   lib <- Sys.getenv("R_LIBS_USER")
-  if (nzchar(lib)) { dir.create(lib, recursive = TRUE, showWarnings = FALSE); .libPaths(c(lib, .libPaths())) }
-  absent <- packages[!vapply(packages, requireNamespace, TRUE, quietly = TRUE)]
+  if (nzchar(lib)) { dir.create(lib, recursive = TRUE, showWarnings = FALSE); .libPaths(c(lib, .libPaths())); Sys.setenv(R_LIBS_USER = lib) }
+  absent <- names(cannot_load(packages))
   if (!length(absent)) { cat("Packages: all", length(packages), "are installed\n"); return(invisible()) }
   cat("Installing:", paste(absent, collapse = ", "), "\n")
   os <- if (file.exists("/etc/os-release")) readLines("/etc/os-release") else ""
@@ -35,8 +46,8 @@ install_missing <- function() {
             HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(), paste(getRversion(), R.version$platform, R.version$arch, R.version$os)))
   } else options(repos = c(CRAN = "https://cloud.r-project.org"))
   utils::install.packages(absent, Ncpus = 4)
-  still <- absent[!vapply(absent, requireNamespace, TRUE, quietly = TRUE)]
-  if (length(still)) stop("Could not install or load: ", paste(still, collapse = ", "), ". Send Claude the messages above.", call. = FALSE)
+  still <- cannot_load(packages)
+  if (length(still)) stop("Could not install or load: ", paste0("\n  ", names(still), ": ", still, collapse = ""), "\nSend Claude the messages above.", call. = FALSE)
 }
 
 has_files <- function(d) dir.exists(d) && length(setdiff(list.files(d), c("README.md", ".gitkeep"))) > 0
