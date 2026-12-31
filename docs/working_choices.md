@@ -9,7 +9,7 @@ The definitions and assumptions our results rest on, kept in one place so we can
 
 - **Confirmed:** Mike agreed to it. It stays until we have a reason to change it.
 - **Fine for now:** good enough to work with, and expected to be looked at again.
-- **Not confirmed:** a starting value that the team hasn't agreed to yet. Nothing has this status now, but new choices start here.
+- **Not confirmed:** a starting value that the team hasn't agreed to yet.
 
 ## Study area and seasons
 
@@ -31,6 +31,18 @@ The definitions and assumptions our results rest on, kept in one place so we can
 | **Near the uplands:** desert within 3 miles of land at 3,000 ft or higher outside the study area. | A simple way to pick out the desert's edge with higher country. It is 11% of the desert. | Confirmed Dec 28, 2026 | We compare fire with fuel or rain directly, which may replace distance | `fire_landscape: upland_ft`, `distance_mi` |
 | **Open desert:** 25 miles or more from that land. The desert in between is left out of the climate comparison. | Keeps the two areas clearly apart. It is 44% of the desert. | Confirmed Dec 28, 2026 | The land in between turns out to matter | `fire_landscape: distance_mi` |
 | **Big and quiet fire years:** the top quarter and the bottom third of years, ranked in each area by acres of large fires that started April to September. | Gives 10 big years. Every quiet year so far had no large fire at all, so ties count as quiet. | Fine for now, Dec 28, 2026 | We predict acres or odds directly, or add fires under 1,000 acres | `fire_climate: big_share`, `quiet_share` |
+
+: {tbl-colwidths="[30,27,13,18,12]"}
+
+## Spring curing dates
+
+| Choice | Why | Status | Revisit when | Set in |
+|---|---|---|---|---|
+| **Half dried:** half of the spring rise in greenness (NDVI) is gone. **Dried out:** 15% is left. | The levels NASA uses in its yearly phenology product. | Not confirmed, proposed Dec 31, 2026 | We have field curing or fuel moisture records to compare with | `curing: cured_left` in `config.yml`, `R/build_curing.R` |
+| **Dry means the pixel's usual foresummer low,** the median over 2003–2022, or that year's own low if lower. | With only each year's own low, every year would look dry by July 1. | Not confirmed, proposed Dec 31, 2026 | A place changed for good, such as after a large fire | `curing: dry_years` |
+| **When a date is trusted:** greenness rises and falls by at least 0.03 and 4 times the pixel's noise, with no more than 40 days between clear views. | On made-up curves near this limit, dates miss by about a week. Other limits change how much land has a date, not the dates. | Not confirmed, proposed Dec 31, 2026 | A result depends on places with little spring growth | `curing: min_amount`, `min_noise`, `max_gap_days` |
+| **Smoothing strength** of 10. | On made-up curves, dates come out less than a day late on average. In two test years, 3 or 30 moved dates 2 to 4 days. | Not confirmed, proposed Dec 31, 2026 | Differences of a few days matter | `curing: lambda` |
+| **A 4 km cell is used** when at least 25% of its pixels have a date. | Keeps cells where only part of the land grew. | Not confirmed, proposed Dec 31, 2026 | Maps look patchy or are read for single cells | `curing: min_share` |
 
 : {tbl-colwidths="[30,27,13,18,12]"}
 

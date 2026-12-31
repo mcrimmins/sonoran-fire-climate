@@ -1,0 +1,206 @@
+---
+title: "06. When spring growth dries out"
+date-modified: 2026-12-31   # last real revisit; change it by hand (docs/conventions.md)
+date: today
+execute:
+  freeze: false   # re-run on every render, so new data show up
+---
+
+## Question
+
+When does the desert's spring growth dry out ("cure") each year, and where? Did some years have plenty of growth that hadn't dried out before the monsoon arrived?
+
+**Decision it informs:** when new growth can carry fire, and so when to expect the fire season to open. *Horizon: plan and mitigate.*
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_curing.R"))
+knitr::opts_chunk$set(fig.width = 9, dpi = 110)
+s <- cfg$curing
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
+pct <- function(x) sprintf("%.0f%%", 100 * x)
+jan0 <- as.Date("2000-12-31")
+day <- function(d, fmt = "%b %-d") format(jan0 + round(d), fmt)      # days from January 1, shown in a common year
+md_day <- function(md) as.integer(as.Date(paste0("2001-", md)) - jan0)
+ticks <- md_day(sprintf("%02d-01", 1:7))
+c4 <- read_curing_4km(cfg = cfg)
+```
+
+```{r}
+#| label: not-ready
+#| results: asis
+#| echo: false
+if (is.null(c4)) {
+  note("::: {.callout-warning}\n## Not run yet on this machine\n\nThe curing dates are made on the ThinkStation with `R/run_curing.R`, then copied here with `tools/send_results.sh curing`.\n:::")
+  knitr::knit_exit()
+}
+```
+
+```{r}
+#| label: data
+#| include: false
+grid <- geo_prism_grid(cfg)
+# Cells inside the study area with at least a tenth of their pixels in natural land; each counts as much as it has such pixels
+zone <- terra::cells(grid, terra::vect(sf::st_transform(sf::st_sf(geometry = catalog_boundaries()[[1]]), 4269)))[, "cell"]
+c4 <- c4 |> mutate(land = pixels * (1 - excluded)) |> filter(land >= 0.1 * max(pixels), cell %in% zone)
+yrs <- sort(unique(c4$fire_year))
+wq <- function(x, w, p = 0.5) { k <- !is.na(x) & w > 0; x <- x[k]; w <- w[k]; o <- order(x); x[o][which(cumsum(w[o]) >= p * sum(w))[1]] }
+by_cols <- grep("^by_", names(c4), value = TRUE); may <- "by_0501"
+Y <- c4 |> group_by(fire_year) |> group_modify(function(d, k) {
+  share <- function(x) sum(d$pixels * x) / sum(d$land); n <- d$pixels * d$dated
+  data.frame(dated = share(d$dated), little = share(d$little), not_cured = share(d$not_cured), unclear = share(d$unclear),
+             amount = weighted.mean(d$amount, d$land, na.rm = TRUE), early = wq(d$half_day, n, 0.25), half = wq(d$half_day, n), late = wq(d$half_day, n, 0.75), cured = wq(d$cured_day, n),
+             lapply(d[by_cols], function(x) sum(x * d$growth) / sum(d$growth)))
+}) |> ungroup()
+# Per cell: the typical date, and in how many years there is one
+ok <- function(x) x >= s$min_share
+few <- min(5, length(yrs))
+cells <- c4 |> group_by(cell) |> summarise(years = sum(ok(dated)), half = median(half_day[ok(dated)]), .groups = "drop")
+# Like for like: different land has a date each year (dry years, mostly the uplands), so years are compared by how many days
+# later than usual each cell was, over cells with a date in at least 5 years. A year needs a tenth of the land for this.
+like <- c4 |> inner_join(cells |> filter(years >= few) |> rename(usual = half), by = "cell") |> filter(ok(dated)) |> mutate(shift = half_day - usual)
+Y <- Y |> left_join(like |> group_by(fire_year) |> summarise(shift = wq(shift, land), compared = sum(land), .groups = "drop"), by = "fire_year")
+Y$compared <- Y$compared / sum(c4$land[c4$fire_year == yrs[1]]); Y$shift[is.na(Y$compared) | Y$compared < 0.1] <- NA
+add_xy <- function(d) cbind(d, setNames(as.data.frame(terra::xyFromCell(grid, d$cell)), c("x", "y")))
+box <- list(xlim = c(-117.2, -109.2), ylim = c(31.2, 35.7), expand = FALSE)
+map_look <- function() list(boundary_layers(), do.call(coord_sf, box), labs(x = NULL, y = NULL), theme(panel.grid = element_blank(), legend.box = "vertical"))
+date_fill <- function(x) scale_fill_viridis_c(option = "plasma", breaks = ticks, labels = day(ticks), limits = unname(quantile(x, c(0.01, 0.99), na.rm = TRUE)), oob = scales::squish, na.value = "grey85", name = NULL,
+                                              guide = guide_colourbar(barwidth = 18, barheight = 0.6))
+# USGS comparison, if it has been run
+f <- curing_file("check_usgs.csv", cfg = cfg)
+U <- if (file.exists(f)) read.csv(f) |> filter(mapped >= 0.5, cell %in% zone) else NULL
+K <- if (!is.null(U)) U |> filter(when == "dated", ok(dated)) |> mutate(diff = half_day - usgs_day) else NULL
+```
+
+## Summary
+
+```{r}
+#| label: summary
+#| results: asis
+#| echo: false
+n <- nrow(Y); Z <- Y[!is.na(Y$shift), ]; Z <- Z[order(Z$shift), ]; nz <- nrow(Z); green <- Z[order(-Z$amount), ][seq_len(ceiling(n / 4)), ]; slow <- head(green[order(-green$shift), ], 3); slow <- slow[slow$shift > 0, ]
+rk <- cor(Z$amount, Z$shift, method = "spearman"); later <- function(x) ifelse(round(x) == 0, "on the usual date", sprintf("%.0f days %s", abs(x), ifelse(x > 0, "late", "early")))
+cat(sprintf("- **Spring growth is typically half dried out by %s.** That is the middle of %d years, %d\u2013%d.\n", day(median(Y$half)), n, min(yrs), max(yrs)))
+cat(sprintf("- **How much land has a date depends on the year.** It is %s of the natural land in a typical year, from %s (%d) to %s (%d). A blank mostly means too little spring growth to see, not missing data.\n", pct(median(Y$dated)), pct(min(Y$dated)), Y$fire_year[which.min(Y$dated)], pct(max(Y$dated)), Y$fire_year[which.max(Y$dated)]))
+cat(sprintf("- **At the same places, the date moves between years:** from %s (%d) to %s (%d).\n", later(Z$shift[1]), Z$fire_year[1], later(Z$shift[nz]), Z$fire_year[nz]))
+cat(sprintf("- **Years with more growth %s.** The rank correlation between growth and date is %+.2f over %d years.\n", if (rk > 0.4) "tend to dry out later" else if (rk < -0.4) "tend to dry out earlier" else "don't clearly dry out earlier or later", rk, nz))
+if (nrow(slow)) cat(sprintf("- **Plenty of growth, slow to dry:** %s. These are the latest of the %d greenest springs.\n", paste0(slow$fire_year, " (", later(slow$shift), ")", collapse = ", "), nrow(green)))
+cat(sprintf("- **Little spring growth is still green when the monsoon starts:** at most %s of the natural land (%d).\n", pct(max(Y$not_cured)), Y$fire_year[which.max(Y$not_cured)]))
+if (!is.null(K) && nrow(K) > 50) cat(sprintf("- **Check:** our dates are typically %.0f days %s than the USGS weekly grass maps (%s).\n", abs(median(K$diff)), if (median(K$diff) > 0) "later" else "earlier", paste(unique(range(K$fire_year)), collapse = "\u2013")))
+```
+
+::: {.callout-note}
+## What the date means
+
+Satellite greenness (NDVI) covers **all** plants in a 250 m pixel. In much of the desert that is shrubs and cactus as well as grass. "Half dried" is the day half of the spring rise in greenness is gone. It isn't a measured fuel moisture.
+:::
+
+## How one pixel is read
+
+```{r}
+#| label: examples
+#| fig-height: 7
+#| warning: false
+#| fig-cap: "Satellite values (points), the smoothed curve (line) and the half-dried date (dashed) at four pixels, in the greenest and the least green spring. No dashed line means no date that year. Vertical scales differ."
+ex <- read.csv(curing_file("examples.csv", cfg = cfg)); w <- curing_window(2001, s)
+show <- Y$fire_year[c(which.max(Y$amount), which.min(Y$amount))]
+ex <- ex |> filter(fire_year %in% show, is.na(day) | (day >= w$start & day <= w$end)) |> mutate(pixel = factor(pixel, unique(pixel)), year = factor(paste("Fire year", fire_year), paste("Fire year", show)))
+qt <- c(md_day("10-01"), md_day("12-01")) - 365
+ggplot(ex, aes(day, ndvi)) + geom_point(data = ex[ex$kind == "seen", ], colour = "grey55", size = 1) + geom_line(data = ex[ex$kind == "curve", ], colour = "#008300", linewidth = 0.8) +
+  geom_vline(data = ex[ex$kind == "half" & !is.na(ex$day), ], aes(xintercept = day), linetype = "dashed", colour = "#eb6834", linewidth = 0.8) +
+  facet_grid(pixel ~ year, scales = "free_y", labeller = label_wrap_gen(18)) + scale_x_continuous(breaks = c(qt, ticks[c(2, 4, 6)]), labels = c("Oct", "Dec", "Feb", "Apr", "Jun")) + labs(x = NULL, y = "Greenness (NDVI)")
+```
+
+## Year by year
+
+```{r}
+#| label: years
+#| fig-height: 4.6
+#| fig-cap: "How many days later (up) or earlier (down) than usual spring growth was half dried, at the same places. Darker means more spring growth. Years without a dot had too little dated land to compare."
+growth_name <- "Spring growth (NDVI above the dry level)"
+ggplot(Y, aes(fire_year, shift, colour = amount)) + geom_hline(yintercept = 0, colour = "grey60") + geom_linerange(aes(ymin = 0, ymax = shift), linewidth = 1.2, na.rm = TRUE) + geom_point(size = 3, na.rm = TRUE) +
+  scale_colour_gradient(low = "#b7d3ee", high = "#0b3d73", name = growth_name, guide = guide_colourbar(barwidth = 12, barheight = 0.6)) +
+  scale_x_continuous(breaks = year_breaks, limits = range(yrs)) + labs(x = "Fire year", y = "Days later than usual")
+```
+
+```{r}
+#| label: growth-timing
+#| fig-height: 5
+#| fig-cap: "Spring growth against timing. Upper right: plenty of growth that dried late. The vertical line is the median growth."
+ggplot(Y[!is.na(Y$shift), ], aes(amount, shift)) + geom_vline(xintercept = median(Y$amount), colour = "grey80") + geom_hline(yintercept = 0, colour = "grey80") +
+  geom_point(colour = "#2a78d6", size = 2) + geom_text(aes(label = fire_year), size = 3, vjust = -0.8, check_overlap = TRUE) +
+  labs(x = growth_name, y = "Days later than usual") + scale_x_continuous(expand = expansion(0.08)) + scale_y_continuous(expand = expansion(0.08))
+```
+
+This is the first half of our question about years with fuel but little fire. The next step is to set these years beside the fire record.
+
+```{r}
+#| label: year-table
+Y |> transmute(`Fire year` = fire_year, `Spring growth (NDVI)` = sprintf("%.3f", amount), `Days later than usual` = ifelse(is.na(shift), "\u2013", sprintf("%+.0f", shift)), `Half dried` = day(half), `Dried out` = day(cured), `Half dried by Apr 1` = pct(by_0401), `By May 1` = pct(by_0501), `By Jun 1` = pct(by_0601),
+               `Has a date` = pct(dated), `Too little growth` = pct(little), `Still green Jul 1` = pct(not_cured), `Too few clear views` = pct(unclear)) |>
+  knitr::kable(align = "r", caption = "'Days later than usual' compares the same places, so use it to compare years. The dates are for whatever land had one that year. 'By' columns are shares of the land that had spring growth. The last four are shares of all natural land (farmland, towns and water left out).")
+```
+
+## Where
+
+```{r}
+#| label: map-typical
+#| fig-height: 6
+#| fig-cap: "Typical half-dried date (median of the years with a date). Gray: a date in fewer than 5 years."
+m <- add_xy(cells); m$half[m$years < few] <- NA
+ggplot(m) + geom_raster(aes(x, y, fill = half)) + date_fill(m$half) + map_look()
+```
+
+```{r}
+#| label: map-trust
+#| fig-height: 6
+#| fig-cap: "How often there is a date: the share of years in which enough of the cell could be dated. Pale areas rarely have enough spring growth to see."
+ggplot(m) + geom_raster(aes(x, y, fill = 100 * years / length(yrs))) + scale_fill_distiller(palette = "Greens", direction = 1, limits = c(0, 100), name = "% of years", guide = guide_colourbar(barwidth = 14, barheight = 0.6)) + map_look()
+```
+
+```{r}
+#| label: map-years
+#| fig-height: 7
+#| fig-cap: "Half-dried date in each fire year. Gray cells have no trusted date that year."
+a <- add_xy(c4); a$half_day[!ok(a$dated)] <- NA
+ggplot(a) + geom_raster(aes(x, y, fill = half_day)) + facet_wrap(~fire_year, ncol = 5) + date_fill(a$half_day) + do.call(coord_sf, c(box, crs = 4326, default_crs = 4326)) + theme_void(base_size = 10) + theme(legend.position = "bottom")
+```
+
+## Check against the USGS weekly maps
+
+```{r}
+#| label: check
+#| results: asis
+#| echo: false
+#| warning: false
+if (is.null(K) || nrow(K) < 50) { note("Not run yet: `Rscript R/run_curing.R check` on the ThinkCentre, where the [USGS weekly maps](../catalog/rcmap_eag.qmd) are.") } else {
+  note("The [USGS maps](../catalog/rcmap_eag.qmd) separate green from dried grass and forbs, week by week since 2016. We compare the day half of that cover had dried, in every 4 km cell and year that both can date. Their weeks start in early March, so curing before then can't be compared.")
+  K <- K |> group_by(cell) |> mutate(n = n(), a = half_day - mean(half_day), b = usgs_day - mean(usgs_day)) |> ungroup()
+  row <- function(d) data.frame(`Cell-years` = format(nrow(d), big.mark = ","), `Ours minus USGS (median days)` = sprintf("%+.0f", median(d$diff)), `Typical difference (days)` = sprintf("%.0f", median(abs(d$diff))), `Within 21 days` = pct(mean(abs(d$diff) <= 21)),
+    `Early and late places agree (rank r)` = sprintf("%.2f", cor(d$half_day, d$usgs_day, method = "spearman")), `Early and late years agree (r)` = { e <- d[d$n >= 3, ]; if (nrow(e) > 30) sprintf("%.2f", cor(e$a, e$b)) else "too few years" }, check.names = FALSE)
+  lab <- c("under 5%", "5\u201310%", "10\u201320%", "over 20%"); K$cover <- cut(K$herb_cover, c(-Inf, 5, 10, 20, Inf), lab)
+  tab <- bind_rows(lapply(lab, function(l) if (sum(K$cover == l) > 20) cbind(`Grass and forb cover` = l, row(K[K$cover == l, ]))), cbind(`Grass and forb cover` = "All", row(K)))
+  print(knitr::kable(tab, align = "r", caption = "Cover is the highest weekly value of the spring in the USGS maps."))
+}
+```
+
+## What this can't tell us
+
+- **It isn't grass alone.** Shrubs, cactus and grass fade together in one value. Where there is little grass, read the date as the timing of all plants.
+- **It doesn't show old grass.** Dead grass left from earlier years can burn whatever this year's date is.
+- **Only spring growth is dated.** Grass that grew in the monsoon and dried in fall isn't here yet.
+- **Trees can hide the grass.** Where mesquite leafs out in April and May, a pixel can stay green while the grass has dried.
+- **2001 and 2002 are coarser.** Only one satellite was up until mid-2002, so views are 16 days apart instead of 8.
+- **Both satellites drifted** from their fixed overpass times after 2020, which may shift late years slightly. We haven't measured this.
+
+## How it is calculated
+
+- **Smoothing:** each pixel's usable NDVI values, on the day they were seen, get a weighted Whittaker curve ([Eilers 2003](https://doi.org/10.1021/ac034173t)). Sudden dips are treated as missed cloud.
+- **Dates:** the last day the curve is above 50% (half dried) and `r pct(s$cured_left)` (dried out) of the peak-to-dry difference. NASA uses the same levels in its [yearly phenology product](https://lpdaac.usgs.gov/documents/1417/MCD12Q2_User_Guide_V61.pdf).
+- **Dry level:** each pixel's median foresummer low over `r paste(unlist(s$dry_years), collapse = "\u2013")`, or that year's own low if lower. With only each year's own low, every year would look dry by July.
+- **Spring window:** growth counts from October 1, the peak falls between `r day(md_day(s$peak_from))` and `r day(md_day(s$peak_to))`, and drying must come before July 1. The first and last dates are from the [season definitions](01_season_definitions.qmd).
+- **When a date is trusted:** the rise and the fall are both at least `r s$min_amount` NDVI and `r s$min_noise` times the pixel's own noise, with no more than `r s$max_gap_days` days between clear views. On made-up curves near that limit, dates miss by about a week. A 4 km cell is shown when at least `r pct(s$min_share)` of its pixels have a date.
+- Settings are in `config.yml` (`curing`) and the code is in `R/build_curing.R`. These are [working choices](../docs/working_choices.md) that the team hasn't confirmed yet.

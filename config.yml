@@ -58,6 +58,7 @@ default:
     geo_4km:    { dir: "geo_4km", in: processed }   # all of the above per PRISM cell, and at each FPA FOD fire
     drought:    { dir: "drought", in: processed }   # daily SPI, SPEI, EDDI on the PRISM grid
     daily_indices: { dir: "daily_indices", in: processed }   # growth days, growth memory, drying clock, rain rhythm (PRISM grid)
+    curing:     { dir: "curing", in: processed }     # spring curing dates, 250 m and 4 km (~1 GB)
     ghcn_stations: { dir: "ghcn_stations" }   # daily records of the long-running stations below (~20 MB)
 
   # Study area polygons (study_area_sf() in R/setup.R).
@@ -151,6 +152,27 @@ default:
     # Match to MTBS: FIRED burn dates from this many days before the MTBS ignition date to this many after
     days_before: 5
     days_after: 60
+
+  # Spring curing dates from MODIS NDVI (R/build_curing.R, analyses/06). Working choices (docs/working_choices.md). The seasons
+  # come from seasons.yml: growth counts from the start of the cool season, and curing must come before the monsoon.
+  curing:
+    fire_years: [2001, null]       # null = the last complete one
+    peak_from: "12-01"             # the spring peak lies between these dates
+    peak_to: "05-15"
+    cured_left: 0.15               # cured = this share of the peak-to-dry difference is left (half cured = 0.5)
+    dry_years: [2003, 2022]        # years behind each pixel's usual dry level; same as modis: reference_years
+    min_dry_years: 5
+    min_amount: 0.03               # least NDVI rise and fall that is dated ...
+    min_noise: 4                   # ... and at least this many times the pixel's noise that year
+    max_gap_days: 40               # longest time without a clear view between the peak and the half-cured day
+    margin_days: 30                # curves are fitted this far beyond the season at both ends
+    node_days: 5
+    lambda: 10                     # smoothing strength
+    report_dates: ["03-01", "04-01", "05-01", "06-01", "07-01"]   # share half cured before these days, 4 km table
+    min_share: 0.25                # maps and the USGS check use a 4 km cell when this share of its pixels is dated
+    block_rows: 64                 # pixel rows worked on at once (about 1.5 GB per worker)
+    gdal_cache_mb: 256
+    workers: 12                    # fire years at once, but never more than the machine has cores, less one (about 1.5 GB each)
 
   # Fires that cross the edge of the exploratory polygon (R/build_crossing_fires.R, analyses/02)
   crossing_fires:
