@@ -198,6 +198,7 @@ run_curing_year <- function(year, step = c("low", "dates"), rows = NULL, out_dir
     fit <- fit_curves(b$day, b$z, b$wt, w$nodes, s)
     if (step == "low") {
       v <- row_min(fit$S[, w$nodes >= w$fore & w$nodes <= w$end, drop = FALSE]); v[fit$views < 10] <- NA
+      v[v < -0.2 | v > 1] <- NA                                    # not a possible NDVI: almost no clear views that foresummer, so the curve ran off
       out[b$cells, ] <- cbind(v * 1e4, 1)
     } else {
       here <- b$cells - (a - 1) * terra::ncol(g)
