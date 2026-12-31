@@ -38,7 +38,7 @@ check_library <- function() {
   if (identical(lib, .Library)) return(invisible())
   p <- utils::installed.packages(lib.loc = lib)
   p <- p[dir.exists(file.path(lib, p[, "Package"], "libs")), , drop = FALSE]            # those with compiled code
-  series <- function(v) sub("^([0-9]+[.][0-9]+).*", "\\1", v)
+  series <- function(v) sub("^(R )?([0-9]+[.][0-9]+).*", "\\2", v)       # Built is "4.6.1" or "R 4.6.1; ..."
   now <- series(as.character(getRversion()))
   old <- p[series(p[, "Built"]) != now, "Package"]
   if (length(old)) stop("R is ", getRversion(), ", but its library ", lib, " holds ", length(old), " packages built for another version (", paste(utils::head(old, 5), collapse = ", "),
