@@ -60,6 +60,8 @@ website:
       - section: "Project docs"
         contents:
           - docs/analysis_framework.md
+          - docs/workflow.md
+          - docs/walkthroughs.md
           - docs/data_catalog.md
           - docs/decision_log.md
           - docs/conventions.md
