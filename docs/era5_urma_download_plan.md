@@ -10,7 +10,7 @@ touching code.
 
 | Dataset | Job in this project | Not for |
 |---|---|---|
-| ERA5-Land hourly (0.1°, ~9 km) | Hourly surface weather for fire dates before RAWS/URMA coverage (back to 1979); diurnal VPD and wind; layered soil moisture | Local precipitation amounts (weak in the desert); terrain detail |
+| ERA5-Land hourly (0.1°, ~9 km) | Hourly surface weather for fire dates before RAWS/URMA coverage (back to 1979); diurnal VPD and wind; layered soil moisture | Precipitation amounts at a place or on a day (area-wide monthly totals are close to PRISM, checked 2026-12-31); terrain detail |
 | ERA5 pressure + single levels (0.25°, ~31 km) | Synoptic patterns: 500 hPa ridge/trough position, monsoon high, moisture flux and PW, stability (CAPE, K, Total Totals, Haines from T/q at 850/700/500), PBL height, gusts; weather typing (SOM, k-means) and composites through the lead-up to and during fire events; dry-thunderstorm days | Local amounts |
 | URMA (RTMA fallback) hourly (2.5 km) | The spatial picture between RAWS stations on fire days, 2013 on | Climatology or trends (short record, analysis versions change); RAWS stays the ground truth |
 
