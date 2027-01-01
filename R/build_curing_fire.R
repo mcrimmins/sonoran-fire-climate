@@ -9,7 +9,7 @@
 #
 # A fire can itself turn a cell brown and so bring its "drying date" forward. Dates therefore never come from burned land: in
 # year totals, cells that burned before the monsoon are left out, and each cell takes the middle date of the unburned cells
-# around it (near_shift()).
+# around it (curing_fire_cells()). Growth relative to usual is taken from unburned cells in the same way.
 #
 # Files, in <processed_dir>/curing_fire. Every table uses `cell` as in geo_4km.csv:
 #   land.csv    desert acres by cell and zone (zones of R/build_fire_climate.R)
@@ -87,6 +87,8 @@ build_curing_fire <- function(cfg = load_config()) {
 #   usable    the cell's own date can be used: enough dated pixels, and not burned before the monsoon
 #   near      days later than usual around the cell: the median of usable cells within window_cells of it, itself included.
 #             Missing where fewer than 3 cells have one, which mostly means too little spring growth
+#   grew      spring growth around the cell, as a multiple of each cell's own median: the median of cells within window_cells
+#             that had not burned before the monsoon
 curing_fire_cells <- function(cfg = load_config()) {
   s <- cfg$curing_fire; c4 <- as.data.table(read_curing_4km(cfg = cfg)); land <- fread(curing_fire_file("land.csv", cfg = cfg))
   fires <- fread(curing_fire_file("fires.csv", cfg = cfg)); fuel <- fread(curing_fire_file("fuel.csv", cfg = cfg))
@@ -98,13 +100,50 @@ curing_fire_cells <- function(cfg = load_config()) {
   d[, `:=`(has = dated >= cfg$curing$min_share, burned = before > s$burned_max * desert)]
   d[, `:=`(years = sum(has), usual = stats::median(half_day[has])), by = cell]
   d[, shift := fifelse(has & years >= 5, half_day - usual, NA_real_)][, usable := !is.na(shift) & !burned]
+  d[, rel := { m <- stats::median(amount[!burned], na.rm = TRUE); if (is.finite(m) && m > 0) amount / m else rep(NA_real_, .N) }, by = cell]
   g <- geo_prism_grid(cfg); w <- 2 * s$window_cells + 1
-  d[, near := { v <- rep(NA_real_, terra::ncell(g)); v[cell[usable]] <- shift[usable]; r <- terra::setValues(g, v)
+  around <- function(cell, x, use) { use <- use & !is.na(x); v <- rep(NA_real_, terra::ncell(g)); v[cell[use]] <- x[use]; r <- terra::setValues(g, v)
     m <- terra::values(terra::focal(r, w, stats::median, na.rm = TRUE), mat = FALSE); n <- terra::values(terra::focal(!is.na(r), w, "sum", na.rm = TRUE), mat = FALSE)
-    fifelse(n[cell] >= 3, m[cell], NA_real_) }, by = fire_year]
+    fifelse(n[cell] >= 3, m[cell], NA_real_) }
+  d[, `:=`(near = around(cell, shift, usable), grew = around(cell, rel, !burned)), by = fire_year]
   d <- merge(d, fuel, by = c("cell", "fire_year"), all.x = TRUE)
   d[, typical := stats::median(leftover[fire_year %in% s$years[[1]]:s$years[[2]]], na.rm = TRUE), by = cell]
   d[]
+}
+
+# Classes of a place in a year
+drying_classes <- c("Dried early", "Usual date", "Dried late", "Too little growth to date")
+amount_classes <- c("Less than usual", "Usual", "More than usual")
+
+# Every cell, zone and year of the comparison, with its fires (fire_climate's seasons), the kind of place it is (zone, and how
+# much grass and forb it usually grows), and its classes: drying, left (leftover fuel) and grown (spring growth)
+curing_fire_places <- function(d, land, fires, cfg = load_config()) {
+  s <- cfg$curing_fire; lim <- c(-Inf, unlist(s$leftover_ratio), Inf); fod <- !anyNA(fires$starts)
+  typ <- unique(d[!is.na(typical), .(cell, typical)]); typ[, fuel_kind := cut(rank(typical) / .N, c(0, 1/3, 2/3, 1), c("low", "middle", "high"))]
+  f <- fires[season %in% unlist(cfg$fire_climate$fire_seasons), .(acres = sum(acres), starts = sum(starts_large)), by = .(cell, zone, fire_year)]
+  P <- merge(d[fire_year %in% s$years[[1]]:s$years[[2]], .(cell, fire_year, near, grew, leftover, typical)], land[, .(cell, zone, land = acres)], by = "cell", allow.cartesian = TRUE)
+  P <- merge(merge(P, typ[, .(cell, fuel_kind)], by = "cell"), f, by = c("cell", "zone", "fire_year"), all.x = TRUE)
+  P[is.na(acres), acres := 0]; if (fod) P[is.na(starts), starts := 0]
+  P[, kind := paste(zone, fuel_kind)]
+  dl <- drying_classes; P[, drying := factor(fifelse(is.na(near), dl[4], fifelse(near <= -s$late_days, dl[1], fifelse(near >= s$late_days, dl[3], dl[2]))), dl)]
+  P[, `:=`(left = cut(leftover / pmax(typical, 1), lim, amount_classes), grown = cut(grew, lim, amount_classes))]
+  P[]
+}
+
+# The leftover fuel that enough_share of the burned acres had at least
+enough_fuel <- function(P, cfg = load_config()) {
+  b <- P[acres > 0 & !is.na(leftover)][order(leftover)]; b$leftover[which(cumsum(b$acres) >= (1 - cfg$curing_fire$enough_share) * sum(b$acres))[1]]
+}
+
+# Fuel-rich years over the whole desert: in the top third for spring growth (green) or for the share of land with enough
+# leftover fuel (widespread). class: big, middle or quiet fire year, as on page 05.
+fuel_years <- function(d, land, fires, P = curing_fire_places(d, land, fires, cfg), cfg = load_config()) {
+  yy <- cfg$curing_fire$years[[1]]:cfg$curing_fire$years[[2]]; top <- function(x) rank(-x, ties.method = "min") <= ceiling(length(yy) / 3)
+  a <- curing_fire_years(d, land)[zone == "all" & fire_year %in% yy]; e <- enough_fuel(P, cfg)
+  w <- P[!is.na(leftover), .(wide = sum(land * (leftover >= e)) / sum(land)), keyby = fire_year]
+  k <- classify_years(as.data.frame(fires[acres > 0]), cfg$fire_climate); k <- k[k$zone == "all", ]
+  a[, `:=`(wide = w$wide[match(fire_year, w$fire_year)], class = k$class[match(fire_year, k$fire_year)])][, `:=`(green = top(growth), widespread = top(wide))]
+  a[]
 }
 
 # One row per zone and fire year: growth, days later than usual (same places), share of natural land with growth still not

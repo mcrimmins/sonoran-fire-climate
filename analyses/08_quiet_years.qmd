@@ -1,0 +1,157 @@
+---
+title: "08. Why fuel-rich years stayed quiet"
+date-modified: 2027-01-01   # last real revisit; change it by hand (docs/conventions.md)
+date: today
+execute:
+  freeze: false   # re-run on every render, so new data show up
+---
+
+## Question
+
+Some years had plenty of fuel and little fire ([page 07](07_curing_and_fire.qmd)). Were there too few ignitions, or did the weather keep fires small?
+
+**Decision it informs:** in a year with plenty of fuel, whether to watch ignitions or weather. *Horizon: plan and mitigate.*
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_quiet_years.R"))
+cfg <- load_config(); s <- cfg$curing_fire; q <- cfg$quiet_years; yrs <- s$years[[1]]:s$years[[2]]; big_ac <- cfg$fire_climate$small_fire_ac
+knitr::opts_chunk$set(fig.width = 9, dpi = 110)
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
+pct <- function(x, d = 0) sprintf(paste0("%.", d, "f%%"), 100 * x)
+num <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+sgn <- function(x, d = 0) ifelse(is.na(x), "\u2013", ifelse(round(x, d) == 0, num(0, d), paste0(ifelse(x < 0, "\u2212", "+"), num(abs(x), d))))
+pv <- function(p) ifelse(is.na(p), "\u2013", ifelse(p < 0.01, "under 1%", pct(p)))
+listed <- function(x) if (length(x) < 2) paste(x) else paste(paste(head(x, -1), collapse = ", "), "and", tail(x, 1))
+low1 <- function(x) ifelse(grepl("^Energy", x), x, paste0(tolower(substr(x, 1, 1)), substring(x, 2)))
+class_name <- c(big = "Big", middle = "Middle", quiet = "Quiet")
+miss <- quiet_years_missing(cfg)
+```
+
+```{r}
+#| label: not-ready
+#| results: asis
+#| echo: false
+if (length(miss)) {
+  note("::: {.callout-warning}\n## Not run yet on this machine\n\nMissing: ", paste(miss, collapse = ", "), ". See the header of `R/build_quiet_years.R`.\n:::")
+  knitr::knit_exit()
+}
+```
+
+```{r}
+#| label: data
+#| include: false
+build_quiet_years(cfg); set.seed(1)
+land <- fread(curing_fire_file("land.csv")); fires <- fread(curing_fire_file("fires.csv")); D <- curing_fire_cells(cfg); FY <- fuel_years(D, land, fires, cfg = cfg)
+daily <- fread(quiet_years_file("weather_daily.csv")); X <- quiet_years_table(read.csv(fire_climate_file("starts.csv")), daily, cfg)
+zones <- c("all", "near", "open"); zname <- c(all = "Whole desert", near = "Near the uplands", open = "Open desert"); m <- quiet_measures
+A <- merge(X[zone == "all"], FY[, .(fire_year, class, green, widespread)], by = "fire_year")
+R <- A[green | widespread]; quiet <- R[class == "quiet"]; other <- R[class != "quiet"]
+why <- function(d) ifelse(d$green & d$widespread, "both", ifelse(d$green, "growth", "leftover"))
+# fires of 100+ acres = starts x share of starts that got there. Each is set against the middle of the other fuel-rich years
+ref <- c(starts = median(other$starts), grow = median(other$grow))
+R[, `:=`(r_starts = starts / ref[["starts"]], r_grow = grow / ref[["grow"]])]
+Pl <- quiet_years_place(A)
+wx <- m$item[m$group == "Weather"]
+CT <- rbindlist(lapply(zones, function(z) { b <- X[zone == z][order(fire_year)]; b[, grow0 := fifelse(is.na(grow), 0, grow)]; early <- b$fire_year <= 2019
+  xx <- as.matrix(b[, c("starts", wx), with = FALSE]); yy <- cbind(large = b$large, grow = b$grow0)
+  a <- as.data.table(rank_cor_table(xx, yy, b$fire_year, s$shuffles)); a[, before20 := rank_cor_table(xx[early, ], yy[early, ], b$fire_year[early], 10)$r]
+  a[!(x == "starts" & y == "grow")][, zone := z] }))
+outs <- c(large = paste0("Fires of ", big_ac, "+ acres"), grow = paste0("Share of starts reaching ", big_ac, " acres"))
+ord <- c(quiet$fire_year, other$fire_year)
+cap_season <- sprintf("Drying wind (vapor pressure deficit times wind speed) through the fire season of each quiet, fuel-rich year, as a %d-day average (blue), against the middle (gray line) and the middle 80%% (band) of all years.", q$smooth_days)
+```
+
+## Summary
+
+```{r}
+#| label: summary
+#| results: asis
+#| echo: false
+cat(sprintf("- **The years compared.** %d of the %d fire years %d\u2013%d were rich in fuel over the whole desert. %d were quiet: %s. The other %d are the comparison.\n", nrow(R), length(yrs), min(yrs), max(yrs), nrow(quiet), listed(quiet$fire_year), nrow(other)))
+for (y in quiet$fire_year) {
+  a <- R[fire_year == y]; p <- Pl[fire_year == y & item %in% wx]; words <- function(k, side) m[[side]][match(k, m$item)]
+  against <- p$item[p$place <= 1/3]; favor <- p$item[p$place >= 2/3]
+  few <- a$r_starts < 0.75; small <- a$r_grow < 0.75
+  head <- if (few && small) "fewer starts, and fewer of them grew" else if (few) "fewer starts" else if (small) "enough starts, but few grew" else "neither stands out"
+  cat(sprintf("- **%d: %s.** %s starts (%s times the other fuel-rich years), of which %d reached %d acres. At the usual share, about %s would have. %s%s\n", y, head, num(a$starts), num(a$r_starts, 1), as.integer(a$large), big_ac, num(a$starts * ref[["grow"]] / 100),
+    if (length(against)) paste0("Working against fire: ", listed(words(against, "against")), ". ") else "No weather measure worked against fire. ",
+    if (length(favor)) paste0("Favoring fire: ", listed(words(favor, "favor")), ".") else ""))
+}
+i <- CT[zone == "all" & !is.na(r)][which.min(p_all)]
+cat(sprintf("- **Over all %d years, %s.** The strongest link over the whole desert is %s with %s: rank correlation %s, matched %s of the time by chance over all comparisons there.\n", length(yrs), if (i$p_all < 0.1) "one signal stands out" else "no weather or ignition measure stands out from chance",
+  low1(m$label[match(i$x, m$item)]), low1(outs[[i$y]]), sgn(i$r, 2), pv(i$p_all)))
+```
+
+"Working against fire" means the year was in the third of all years least in favor of it, and "favoring fire" the third most in favor. These are `r nrow(quiet)` years, each with its own story. Read them as explanations that fit, not as tests.
+
+## Fewer starts, or smaller fires?
+
+The number of fires that reach `r big_ac` acres is the number of starts times the share that grow that large. A low number of starts points to ignitions. A low share points to weather, fuel or firefighting.
+
+```{r}
+#| label: split-table
+R[order(match(fire_year, ord))] |> as.data.frame() |> transmute(`Fire year` = fire_year, `Fire season` = unname(class_name[as.character(class)]), `Rich in` = why(R[order(match(fire_year, ord))]), Starts = num(starts), Human = num(human), Lightning = num(lightning), `Cause unknown` = num(unknown),
+  `Reached 100 acres` = num(large), `Share that did` = pct(grow / 100, 1), `Starts, times usual` = num(r_starts, 1), `Share, times usual` = num(r_grow, 1)) |>
+  knitr::kable(align = "rllrrrrrrrr", caption = "Fuel-rich years over the whole desert, quiet ones first. Fires starting April to September. 'Usual' is the middle of the fuel-rich years that were not quiet. 'Rich in' says whether spring growth, leftover fuel or both were in the top third.")
+```
+
+## Weather and ignitions side by side
+
+```{r}
+#| label: strip
+#| fig-height: 5.6
+#| fig-cap: "Fuel-rich years, whole desert. Color is the rank among all years compared: orange favors fire, blue works against it. Rain is turned around, so little rain is orange. Numbers are the values themselves."
+v <- merge(Pl[fire_year %in% ord], m, by = "item")[, `:=`(label = factor(label, rev(m$label)), group = factor(group, unique(m$group)), side = factor(ifelse(fire_year %in% quiet$fire_year, "Quiet", "Not quiet"), c("Quiet", "Not quiet")), txt = mapply(num, value, digits))]
+ggplot(v, aes(factor(fire_year), label, fill = place)) + geom_tile(colour = "white", linewidth = 1) + geom_text(aes(label = txt), size = 3) +
+  scale_fill_gradient2(low = "#2a78d6", mid = "grey95", high = "#eb6834", midpoint = 0.5, limits = c(0, 1), breaks = c(0.05, 0.95), labels = c("Against fire", "Favors fire"), name = NULL) +
+  facet_grid(group ~ side, scales = "free", space = "free") + labs(x = NULL, y = NULL) + theme(panel.grid = element_blank(), strip.text.y = element_blank())
+```
+
+```{r}
+#| label: season-curve
+#| fig-height: !expr 1.2 + 1.9 * max(1, nrow(quiet))
+#| fig-cap: !expr cap_season
+w <- as.data.table(daily)[zone == "all"][, `:=`(date = as.Date(date))][order(date)][, fire_year := fire_year(date)]
+w[, sm := data.table::frollmean(drying_wind, q$smooth_days, align = "center"), by = fire_year][, day := as.Date(paste0("2001-", format(date, "%m-%d")))]
+b <- w[!is.na(sm), .(lo = quantile(sm, 0.1), mid = median(sm), hi = quantile(sm, 0.9)), by = day]
+k <- w[fire_year %in% quiet$fire_year & !is.na(sm)]
+ggplot(k, aes(day)) + geom_ribbon(data = b, aes(ymin = lo, ymax = hi), fill = "grey85") + geom_line(data = b, aes(y = mid), colour = "grey55") + geom_line(aes(y = sm), colour = "#2a78d6", linewidth = 1) +
+  facet_wrap(~fire_year, ncol = 1) + scale_x_date(date_labels = "%b %e") + labs(x = NULL, y = "Drying wind (kPa x m/s)")
+```
+
+## Does it hold over all years?
+
+If ignitions or weather decide quiet years, they should also go with the number of large fires over all `r length(yrs)` years.
+
+```{r}
+#| label: correlations
+CT[!is.na(r)][order(match(zone, zones), y, p_all)] |> as.data.frame() |> transmute(Zone = zname[zone], Fires = outs[y], Measure = m$label[match(x, m$item)], v = paste0(sgn(r, 2), ifelse(p < 0.05, "*", ""), ifelse(p_all < 0.1, "*", ""))) |>
+  tidyr::pivot_wider(names_from = c(Zone, Fires), values_from = v, names_sep = ": ") |> knitr::kable(align = c("l", rep("r", 6)), caption = "Rank correlations over the years, trends taken out. * = under 5% by chance for that one test. ** = also under 10% over all comparisons in that zone. All starts are not compared with the share of starts that grew, because one is part of the other.")
+```
+
+```{r}
+#| label: correlations-best
+CT[!is.na(r)][order(match(zone, zones), p_all)][, head(.SD, 3), by = zone] |> as.data.frame() |> transmute(Zone = zname[zone], Measure = m$label[match(x, m$item)], Fires = outs[y], `Rank correlation` = sgn(r, 2), `Through 2019 only` = sgn(before20, 2), `By chance, one test` = pv(p), `By chance, all tests` = pv(p_all)) |>
+  knitr::kable(align = "lllrrrr", caption = "The three strongest links in each zone. Fire reporting changed in 2020, so the same link through 2019 is shown beside it.")
+```
+
+## What this can't tell us
+
+- **Counts of starts aren't even through time.** State and local records are missing for some places and years, and reporting systems changed in 2020. Small fires are missed most, which also changes the share that grew. Years close together compare best.
+- **Firefighting isn't here.** A low share of starts that grew could be a quick response as well as mild weather.
+- **Season averages hide single days.** One dry, windy day with an ignition can make a big fire in a mild season.
+- **Energy Release Component is for conifer forest** (fuel model G), not desert grass. Here it only says how dry a season was compared with others.
+- **Fuel-rich years are ranked over the whole desert.** A quiet year may still have had too little fuel where the ignitions were.
+
+## How it is calculated
+
+- **Fuel-rich years** are in the top third of `r min(yrs)`–`r max(yrs)` for spring growth, or for the share of the desert with enough leftover fuel. Quiet years are those of [page 05](05_climate_before_big_fire_years.qmd), ranked by acres burned. Both are as on [page 07](07_curing_and_fire.qmd).
+- **Starts** are all fires in [FPA FOD](../catalog/fpa_fod.qmd) that began inside the desert from April to September, of any size.
+- **Weather** is averaged over the desert each day from [gridMET](../catalog/gridmet.qmd) (vapor pressure deficit for the dryness of the air, wind speed, Energy Release Component) and [PRISM](../catalog/prism.qmd) (rain).
+- **Drying wind** is vapor pressure deficit times wind speed, daily averages multiplied cell by cell. A drying-wind day is above the `r pct(q$bad_day)` point of all April to September days, `r min(yrs)`–`r max(yrs)`.
+- **Third least or most in favor of fire** is the year's rank among all `r length(yrs)` years.
+- Settings are in `config.yml` (`quiet_years`) and the code is in `R/build_quiet_years.R`. The new cutoffs are [working choices](../docs/working_choices.md) that the team hasn't confirmed yet.

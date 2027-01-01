@@ -25,6 +25,7 @@ To keep your own changes, save the script under a new name that starts with `my_
 | [05. Climate before big fire years](../analyses/05_climate_before_big_fire_years.qmd) | Not written yet | |
 | [06. Spring curing dates](../analyses/06_spring_curing.qmd) | Not written yet | |
 | [07. Fuel, drying dates and fire years](../analyses/07_curing_and_fire.qmd) | Not written yet | |
+| [08. Why fuel-rich years stayed quiet](../analyses/08_quiet_years.qmd) | Not written yet | |
 
 Ask Claude for any that aren't written yet.
 
