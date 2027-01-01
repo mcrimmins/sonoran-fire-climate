@@ -235,6 +235,12 @@ default:
     shuffles: 2000
     bootstrap: 500
 
+  # Ignitions and weather in fuel-rich years that stayed quiet (R/build_quiet_years.R, analyses/08). Years, fuel and fire
+  # settings come from curing_fire and fire_climate. Working choices (docs/working_choices.md).
+  quiet_years:
+    bad_day: 0.9           # a drying-wind day = vapor pressure deficit x wind speed above this quantile of April-September days
+    smooth_days: 15        # running mean in the season figure
+
   # ICS-209-PLUS incident status reports, 1999-2020 (R/download_ics209.R), from figshare, no login.
   ics209:
     figshare_id: 19858927

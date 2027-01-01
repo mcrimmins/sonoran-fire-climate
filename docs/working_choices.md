@@ -55,6 +55,9 @@ The definitions and assumptions our results rest on, kept in one place so we can
 | **Dried early or late:** at least 10 days from a place's usual date. | Dates can miss by about a week. | Not confirmed, proposed Jan 1, 2027 | A result changes at 7 or 14 days | `curing_fire: late_days` |
 | **More or less leftover fuel than usual:** above 1.25 or below 0.75 times the place's median. | A plain split that compares a place with itself. | Not confirmed, proposed Jan 1, 2027 | A result changes with other limits | `curing_fire: leftover_ratio` |
 | **Enough fuel to burn:** the leftover fuel that 75% of the burned acres had at least. | Describes where fires did burn. It is not a physical limit, and a few large fires decide it. | Not confirmed, proposed Jan 1, 2027 | A fuels partner can suggest a limit | `curing_fire: enough_share` |
+| **More or less spring growth than usual:** the same limits, 1.25 and 0.75 times the place's median, taken from the unburned cells around it. | One rule for both kinds of fuel, so each can be compared with the other held equal. | Not confirmed, proposed Jan 1, 2027 | A result changes with other limits, or with more than three classes | `curing_fire: leftover_ratio` |
+| **Fuel-rich years:** the top third for spring growth, or for the share of the desert with enough leftover fuel. | Keeps both kinds of fuel in view. With 24 years, a third leaves enough to compare. | Not confirmed, proposed Jan 1, 2027 | A year just inside or outside the third decides a result | `R/build_curing_fire.R` |
+| **Drying wind:** vapor pressure deficit times wind speed, as daily averages. A drying-wind day is in the top 10% of April to September days. | A simple measure of days that dry fuel and push fire. Hourly peaks would be better. | Not confirmed, proposed Jan 1, 2027 | We work with hourly weather on fire days | `quiet_years: bad_day` |
 
 : {tbl-colwidths="[30,27,13,18,12]"}
 
