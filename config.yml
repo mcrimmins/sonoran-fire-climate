@@ -61,6 +61,7 @@ default:
     fire_weather: { dir: "fire_weather", in: processed }   # hours per day that are hot, dry and windy, and how long spells last (ERA5-Land grid)
     fire_weather_hours: { dir: "fire_weather_hours", in: processed }   # working copy of the hourly values behind it (~12 GB); can be deleted, not sent anywhere
     curing:     { dir: "curing", in: processed }     # spring curing dates, 250 m and 4 km (~1 GB)
+    walkthroughs: { dir: "walkthroughs", in: processed }   # small public slices read by walkthroughs/data_*.R
     ghcn_stations: { dir: "ghcn_stations" }   # daily records of the long-running stations below (~20 MB)
 
   # Study area polygons (study_area_sf() in R/setup.R).
