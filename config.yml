@@ -222,6 +222,19 @@ default:
       soak_mm: [5, 20]
     workers: 2
 
+  # Spring drying and leftover fuel beside the fire record (R/build_curing_fire.R, analyses/07). Zones, fire seasons, big and
+  # quiet years and the 100-acre size come from fire_climate. Working choices (docs/working_choices.md).
+  curing_fire:
+    years: [2001, 2024]    # first year of curing dates to the last year of the fire records
+    burned_max: 0.01       # a cell's own date is not used when more than this share of it burned before the monsoon
+    window_cells: 2        # dates around a cell: this many cells on every side (2 = about 12 miles across)
+    late_days: 10          # dried early or late = at least this many days from the usual date
+    leftover_ratio: [0.75, 1.25]   # less or more leftover fuel than usual = below or above this share of the cell's median
+    enough_share: 0.75     # "enough fuel to burn" = the leftover fuel that this share of the burned acres had at least
+    place_burned: 0.05     # map: a place has burned when at least this share of the cell did, in all large fires since 1984
+    shuffles: 2000
+    bootstrap: 500
+
   # ICS-209-PLUS incident status reports, 1999-2020 (R/download_ics209.R), from figshare, no login.
   ics209:
     figshare_id: 19858927
