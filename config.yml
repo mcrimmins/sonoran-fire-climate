@@ -58,6 +58,8 @@ default:
     geo_4km:    { dir: "geo_4km", in: processed }   # all of the above per PRISM cell, and at each FPA FOD fire
     drought:    { dir: "drought", in: processed }   # daily SPI, SPEI, EDDI on the PRISM grid
     daily_indices: { dir: "daily_indices", in: processed }   # growth days, growth memory, drying clock, rain rhythm (PRISM grid)
+    fire_weather: { dir: "fire_weather", in: processed }   # hours per day that are hot, dry and windy, and how long spells last (ERA5-Land grid)
+    fire_weather_hours: { dir: "fire_weather_hours", in: processed }   # working copy of the hourly values behind it (~12 GB); can be deleted, not sent anywhere
     curing:     { dir: "curing", in: processed }     # spring curing dates, 250 m and 4 km (~1 GB)
     ghcn_stations: { dir: "ghcn_stations" }   # daily records of the long-running stations below (~20 MB)
 
@@ -446,6 +448,20 @@ default:
     workers: 4           # months read at once, up to about 1 GB of memory each; the ERA5 disk is the limit, so more won't help much
     utc_offset: -7       # local time for days and hours of the day: Arizona, all year
     map_step: 2          # large-scale maps keep every 2nd grid point (0.5 degree)
+
+  # Hourly fire weather from ERA5-Land (R/build_fire_weather.R). Working choices, not confirmed (docs/working_choices.md).
+  # Cutoffs are set for each grid cell from all its hours, day and night, in these seasons of the normal years.
+  fire_weather:
+    cutoff_seasons: ["foresummer", "monsoon"]   # April to September (seasons.yml)
+    normal_years: [1991, 2020]
+    hot: 0.75              # hot = temperature in the cell's warmest quarter of those hours
+    dry: 0.25              # dry = relative humidity in its driest quarter
+    windy: 0.75            # windy = wind in its windiest quarter ...
+    strong: 0.90           # ... and strong wind = its windiest tenth
+    long_hours: 3          # tables and maps count days with at least this many hours (as in Red Flag criteria)
+    pool_days: 7           # "for the time of year" compares with days this close on the calendar, in the normal years
+    spell_days: 7          # a spell is followed at most this many days past the day it starts
+    workers: 16            # at once; fewer when the machine has fewer cores or less than 4 GB of free memory for each
 
   # ERA5-Land and gridMET wind against RAWS (R/check_wind.R)
   wind_check:

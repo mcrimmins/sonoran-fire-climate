@@ -61,6 +61,18 @@ The definitions and assumptions our results rest on, kept in one place so we can
 
 : {tbl-colwidths="[30,27,13,18,12]"}
 
+## Hourly fire weather
+
+| Choice | Why | Status | Revisit when | Set in |
+|---|---|---|---|---|
+| **Hot, dry and windy hours** are in a place's own warmest, driest and windiest quarter of all April–September hours, 1991–2020. | ERA5-Land wind is too low for fixed limits but follows changes well. The dry cutoff comes out near the 15% humidity of Red Flag criteria. In a ten-year trial, the top tenth of all three left only about 20 hours a year. | Not confirmed, proposed Jan 1, 2027 | We compare fire days with ordinary days, or managers name limits they use | `fire_weather: hot`, `dry`, `windy` in `config.yml` |
+| **Strong wind** is a place's windiest tenth of those hours. | A stricter level kept beside the first, so results don't hang on one wind cutoff. | Not confirmed, proposed Jan 1, 2027 | Station normals give us real wind speeds to match | `fire_weather: strong` |
+| **The same cutoffs all year.** How unusual a day is for the season is given separately, as the rank of its drying wind. | Fuel dries by the actual heat and humidity, not by how unusual they are. | Not confirmed, proposed Jan 1, 2027 | We study cool-season fires | `fire_weather: cutoff_seasons` |
+| **A spell** is hours in a row, and one hour below a cutoff ends it. It counts for the day it starts. | The simplest rule. | Not confirmed, proposed Jan 1, 2027 | Long wind events turn out to be split into pieces | `R/build_fire_weather.R` |
+| **A day counts** when it has at least 3 such hours. | The duration in Red Flag criteria. | Not confirmed, proposed Jan 1, 2027 | A result changes at 2 or 6 hours | `fire_weather: long_hours` |
+
+: {tbl-colwidths="[30,27,13,18,12]"}
+
 ## Climate
 
 | Choice | Why | Status | Revisit when | Set in |

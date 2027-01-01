@@ -1,0 +1,181 @@
+---
+title: "Hourly fire weather: hot, dry and windy at once"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_fire_weather.R"))
+ds <- catalog_dataset("fire_weather", pattern = "\\.nc$")
+seas <- load_seasons()$table; season_name <- function(k) factor(seas$name[match(k, seas$key)], seas$name); seas_col <- setNames(seas$colour, seas$name)
+cond <- c(hdw = "Hot, dry and windy", dw = "Dry and windy, any temperature", hdw_strong = "Hot and dry, strong wind", dw_strong = "Dry, strong wind, any temperature")
+cond_col <- setNames(c("#eb6834", "#2a78d6", "#8a2f0b", "#0b3d73"), cond)
+pct <- function(x, d = 0) sprintf(paste0("%.", d, "f%%"), 100 * x)
+n1 <- function(x) sprintf("%.1f", x); ampm <- function(h) c("midnight", paste(1:11, "am"), "noon", paste(1:11, "pm"))[h %% 24 + 1]
+knitr::opts_chunk$set(fig.width = 8, dpi = 110)
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+if (!file.exists(data_path("fire_weather", "summary.rds"))) { cat("The run isn't finished on this machine yet.\n"); knitr::knit_exit() }
+I <- readRDS(data_path("fire_weather", "summary.rds")); s <- I$settings; hr <- s$long_hours
+zone <- function(f) { x <- read.csv(data_path("fire_weather", "zones", f)); x[x$region == "Study area", ] }
+D <- zone("daily.csv"); D$date <- as.Date(D$date); D$year <- as.integer(format(D$date, "%Y")); D$mon <- as.integer(format(D$date, "%m"))
+full <- as.integer(names(which(table(D$year) >= 365))); N <- D[D$year %in% I$normal, ]
+K <- zone("clock.csv"); K <- K[K$year %in% I$normal, ]; Sp <- zone("spells.csv"); Sp <- Sp[Sp$year %in% I$normal, ]; nn <- length(I$normal)
+span <- paste0(min(I$normal), "\u2013", max(I$normal))
+if (nn < diff(unlist(s$normal_years)) + 1) cat(sprintf("::: {.callout-warning}\nOnly %d of the %d normal years (%d\u2013%d) are on this machine, so the cutoffs and averages here come from %s.\n:::\n\n", nn, diff(unlist(s$normal_years)) + 1, s$normal_years[[1]], s$normal_years[[2]], span))
+```
+
+ERA5-Land gives the weather of every hour since 1979. This dataset boils it down to daily values per 0.1° cell (about 6 miles): how many hours were hot, dry and windy at the same time, and how long that lasted. It describes weather only. It says nothing about whether there was fuel to burn.
+
+| Term | Meaning here |
+|---|---|
+| **Hot, dry, windy** | An hour in the cell's own warmest, driest or windiest quarter of all April–September hours, day and night |
+| **Strong wind** | The cell's windiest tenth of those hours |
+| **Spell** | Hours in a row that meet a condition. It counts for the day it starts, at its full length, past midnight if need be |
+| **Drying wind** | Vapor pressure deficit × wind speed, highest hour of the day, and how it ranks for the time of year |
+
+Each cell has its own cutoffs because ERA5-Land wind runs [about 0.8 m/s too low](era5.qmd) but follows windier and calmer spells well. The same cutoffs apply all year, so a mild January day is never called hot. They are starting values we haven't agreed on yet ([working choices](../docs/working_choices.md)).
+
+## Summary
+
+```{r}
+#| label: summary
+#| results: asis
+#| echo: false
+yr_h <- function(v, x = N) sum(x[[v]]) / nn
+by_mon <- rowsum(N$hdw_hours, N$mon)[, 1] / nn; top <- order(-by_mon)[1]
+ck <- K |> group_by(hour) |> summarise(v = mean(hdw), .groups = "drop") ; ck$v <- ck$v / sum(ck$v); o <- order(-ck$v); run <- range(ck$hour[ck$v >= 0.5 * max(ck$v)])
+wq <- function(x, w, p) { o <- order(x); x[o][which(cumsum(w[o]) >= p * sum(w))[1]] }
+h <- Sp[Sp$condition == "hdw", ]; Y <- rowsum(D[D$year %in% full, c("hdw_hours", "dw_hours", "hdw_strong_hours", "dw_strong_hours")], D$year[D$year %in% full])
+cat(sprintf("- **It is hot, dry and windy at once for about %.0f hours a year** at a typical place, and for at least %d hours on %.0f days a year (%s).\n", yr_h("hdw_hours"), hr, yr_h("share_hdw"), span))
+cat(sprintf("- **%s leads**, with %s of those hours. The dry foresummer (April\u2013June) has %s and the monsoon (July\u2013September) %s.\n", month.name[top], pct(by_mon[top] / sum(by_mon)), pct(sum(by_mon[4:6]) / sum(by_mon)), pct(sum(by_mon[7:9]) / sum(by_mon))))
+cat(sprintf("- **Most of it falls between %s and %s.**\n", ampm(run[1]), ampm(run[2] + 1)))
+cat(sprintf("- **Half the spells are over within %d hours.** One in ten lasts %d hours or more.\n", wq(h$hours, h$spells, 0.5), wq(h$hours, h$spells, 0.9)))
+cat(sprintf("- **Without asking for heat, dry and windy hours are %.1f times as common** (%.0f a year), and they also come in the cool season.\n", yr_h("dw_hours") / yr_h("hdw_hours"), yr_h("dw_hours")))
+if (nrow(Y) >= 5) cat(sprintf("- **Most and fewest hours:** %s had %.0f and %s had %.0f.\n", rownames(Y)[which.max(Y$hdw_hours)], max(Y$hdw_hours), rownames(Y)[which.min(Y$hdw_hours)], min(Y$hdw_hours)))
+```
+
+## Coverage
+
+```{r}
+#| label: coverage
+data.frame(Item = c("Years", "Last day", "Hours read", "Hours missing", "Implausible values", "Cells in the study area", "Cutoffs from"),
+           Value = c(paste(min(I$years), max(I$years), sep = "\u2013"), format(as.Date(I$last_day)), format(I$hours, big.mark = ","), format(I$lost, big.mark = ","), format(I$odd, big.mark = ","), I$cells[[1]], paste("April to September,", span))) |> kable_df()
+```
+
+## The cutoffs
+
+```{r}
+#| label: cutoffs
+q <- apply(I$cutoffs, 2, quantile, c(0.05, 0.5, 0.95), na.rm = TRUE); us <- list(hot = function(x) x * 9 / 5 + 32, dry = identity, windy = function(x) x / 0.44704, strong = function(x) x / 0.44704)
+u <- c(hot = "\u00b0C", dry = "% relative humidity", windy = "m/s", strong = "m/s"); u2 <- c(hot = "\u00b0F", dry = "%", windy = "mph", strong = "mph")
+data.frame(Cutoff = c("Hot: at least", "Dry: at most", "Windy: at least", "Strong wind: at least"), Unit = unname(u), `Typical cell` = n1(q[2, ]), `Lowest 5% of cells` = n1(q[1, ]), `Highest 5%` = n1(q[3, ]),
+           `Typical, US units` = vapply(names(u), function(k) sprintf("%.0f %s", us[[k]](q[2, k]), u2[[k]]), ""), check.names = FALSE, row.names = NULL) |> kable_df(caption = "Cutoffs of the cells in the study area. Wind is ERA5-Land's hourly value at 10 m, not what a station would read.")
+```
+
+For comparison, a [Red Flag Warning in the Arizona desert](https://www.weather.gov/media/psr/PSR_WWA_Product_Criteria.pdf) generally needs humidity of 15% or less with wind of 20 mph at 20 feet, or gusts of 35 mph, for three hours, along with high fire danger. Our dry cutoff is close to that humidity. Our wind cutoffs are much lower, so these hours are far more common than Red Flag conditions.
+
+```{r}
+#| label: fig-cutoffs
+#| fig-height: 3.4
+#| fig-cap: "The hot and windy cutoffs of each cell."
+#| layout-ncol: 2
+ct <- terra::rast(data_path("fire_weather", "cutoffs.tif"))
+print(map_raster(ct$hot, "Hot from", "\u00b0C", "inferno")); print(map_raster(ct$windy, "Windy from", "m/s", "viridis"))
+```
+
+## When in the year
+
+```{r}
+#| label: fig-year
+#| fig-height: 3.8
+#| fig-cap: "Average hours per day that meet each condition, by month, study-area mean."
+m <- N |> group_by(mon) |> summarise(across(all_of(paste0(names(cond), "_hours")), mean), .groups = "drop") |> tidyr::pivot_longer(-mon) |> mutate(condition = factor(cond[sub("_hours", "", name)], cond))
+cond_lines <- list(scale_colour_manual(values = cond_col, name = NULL, guide = guide_legend(nrow = 2)), theme(legend.position = "bottom", panel.grid.minor = element_blank()))
+ggplot(m, aes(mon, value, colour = condition)) + geom_line(linewidth = 0.9) + geom_point(size = 1.8) + scale_x_continuous(breaks = 1:12, labels = month.abb) + scale_y_continuous(limits = c(0, NA)) + labs(x = NULL, y = "Hours per day") + cond_lines
+```
+
+## When in the day
+
+```{r}
+#| label: fig-clock
+#| fig-height: 3.4
+#| fig-cap: "Share of days on which each hour meets the condition, study-area mean. Hours are Arizona time. Vertical scales differ."
+k <- K |> group_by(season, hour) |> summarise(across(all_of(c("hdw", "dw")), mean), .groups = "drop") |> tidyr::pivot_longer(c(hdw, dw)) |> mutate(condition = factor(cond[name], cond[1:2]), season = season_name(season))
+ggplot(k, aes(hour, 100 * value, colour = season)) + geom_line(linewidth = 0.9) + facet_wrap(~condition, scales = "free_y") + scale_colour_manual(values = seas_col, name = NULL) + scale_y_continuous(limits = c(0, NA)) +
+  scale_x_continuous(breaks = c(0, 6, 12, 18), labels = c("midnight", "6 am", "noon", "6 pm")) + labs(x = NULL, y = "% of days") + theme(legend.position = "bottom", panel.grid.minor = element_blank(), strip.text = element_text(hjust = 0))
+```
+
+## How long spells last
+
+```{r}
+#| label: spells
+Sp |> group_by(condition, season) |> summarise(`Spells a year` = n1(sum(spells) / nn), `Typical length (hours)` = wq(hours, spells, 0.5), `One in ten lasts at least` = wq(hours, spells, 0.9),
+  share = pct(sum(spells[hours >= hr]) / sum(spells)), `Longest, any cell` = max(hours), .groups = "drop") |> mutate(condition = factor(cond[condition], cond), season = season_name(season)) |> arrange(condition, season) |>
+  rename(Condition = condition, Season = season) |> setNames(c("Condition", "Season", "Spells a year", "Typical length (hours)", "One in ten lasts at least", paste("Lasting", hr, "hours or more"), "Longest, any cell")) |>
+  kable_df(caption = sprintf("Spells at a typical place, %s. One hour below a cutoff ends a spell, so a long event can count as several.", span))
+```
+
+## Through time
+
+```{r}
+#| label: fig-years
+#| fig-height: 4.6
+#| fig-cap: "Hours per calendar year, study-area mean. Only whole years are shown."
+Y |> mutate(year = as.integer(rownames(Y))) |> tidyr::pivot_longer(-year) |> mutate(condition = factor(cond[sub("_hours", "", name)], cond)) |>
+  ggplot(aes(year, value)) + geom_col(aes(fill = condition), width = 0.75, show.legend = FALSE) + facet_wrap(~condition, scales = "free_y") + scale_fill_manual(values = cond_col) + scale_x_continuous(breaks = year_breaks) +
+  labs(x = NULL, y = "Hours a year") + theme(panel.grid.minor = element_blank(), strip.text = element_text(hjust = 0))
+```
+
+Warming alone pushes more hours past a fixed hot cutoff, so a rise here isn't a rise in wind. ERA5-Land's trends haven't been checked against stations.
+
+```{r}
+#| label: top-days
+D |> arrange(desc(dw_strong_hours)) |> head(10) |> transmute(Day = format(date, "%b %-d, %Y"), hours = n1(dw_strong_hours), share = pct(share_dw_strong), hot = n1(hdw_strong_hours), `Drying wind (kPa m/s)` = n1(drying_wind), `Rank for the time of year` = pct(drying_wind_rank / 100)) |>
+  setNames(c("Day", "Hours dry with strong wind", paste("Land with at least", hr, "such hours"), "Hours also hot", "Drying wind (kPa m/s)", "Rank for the time of year")) |> kable_df(caption = "The ten days with the most hours of dry air and strong wind, study-area mean. A rank of 100% is higher than every normal-year day at that time of year.")
+```
+
+## Where
+
+```{r}
+#| label: fig-where
+#| fig-height: 3.2
+#| fig-cap: !expr sprintf("Days per season with at least %d hours of each condition, average of %s. Each cell is measured against its own cutoffs, so these maps show how often the conditions coincide, not which place is hottest or windiest.", hr, span)
+g <- terra::rast(data_path("fire_weather", "season_normals.tif"))
+where <- function(v, title) { r <- g[[paste(seas$key, v, sep = ".")]]; x <- as.data.frame(r, xy = TRUE, na.rm = FALSE) |> tidyr::pivot_longer(-c(x, y)) |> mutate(season = season_name(sub("\\..*", "", name))) |> filter(!is.na(value))
+  ggplot(x) + geom_raster(aes(x, y, fill = value)) + facet_wrap(~season) + scale_fill_viridis_c(option = "rocket", direction = -1, name = "Days", limits = c(0, NA)) + base_layers() + scale_x_continuous(breaks = c(-116, -113, -110)) + labs(title = title) + theme(plot.title = element_text(size = 11)) }
+print(where("hdw_days", cond[["hdw"]])); print(where("dw_strong_days", cond[["dw_strong"]]))
+```
+
+## Using it
+
+- **For fires or other points** in R: `fire_weather_at(lon, lat, date)` in `R/build_fire_weather.R` gives one column per daily value.
+- **For other languages:** `zones/daily.csv` has one row per day and boundary. The daily maps are `<name>/<name>_<year>.nc`:
+
+```{r}
+#| label: variables
+data.frame(Name = names(fire_weather_grids), Meaning = vapply(fire_weather_grids, `[[`, "", "label"), Unit = vapply(fire_weather_grids, `[[`, "", "units"), row.names = NULL) |> kable_df()
+```
+
+## How it is calculated
+
+- **Hourly values:** ERA5-Land temperature, dew point and 10 m wind. Humidity and vapor pressure deficit come from temperature and dew point. Days are Arizona days, midnight to midnight.
+- **Cutoffs:** from every hour of `r span`, April to September, counted in steps of 0.1 °C, 0.1% humidity and 0.02 m/s.
+- **Drying wind** multiplies the same two things as the [Hot-Dry-Windy Index](https://doi.org/10.3390/atmos9070279), but at the surface and in the same hour. That index takes the highest values in the lowest 500 m of air, so the numbers can't be swapped.
+- **Rank for the time of year:** against days within `r s$pool_days` days on the calendar in the normal years, as in the index's [climatology](https://doi.org/10.3390/atmos9070285).
+
+Settings are in `config.yml` (`fire_weather`). After a change, run `Rscript R/run_fire_weather.R` again on the ThinkStation. It keeps a working copy of the hourly values, so trying other cutoffs is much faster than the first run.
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
