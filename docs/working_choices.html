@@ -394,6 +394,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">07. Fuel, drying dates and fire years<br><small class="text-muted">Updated Jan 1, 2027</small></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/08_quiet_years.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">08. Why fuel-rich years stayed quiet<br><small class="text-muted">Updated Jan 1, 2027</small></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -709,6 +715,27 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Not confirmed, proposed Jan 1, 2027</td>
 <td>A fuels partner can suggest a limit</td>
 <td><code>curing_fire: enough_share</code></td>
+</tr>
+<tr class="even">
+<td><strong>More or less spring growth than usual:</strong> the same limits, 1.25 and 0.75 times the place’s median, taken from the unburned cells around it.</td>
+<td>One rule for both kinds of fuel, so each can be compared with the other held equal.</td>
+<td>Not confirmed, proposed Jan 1, 2027</td>
+<td>A result changes with other limits, or with more than three classes</td>
+<td><code>curing_fire: leftover_ratio</code></td>
+</tr>
+<tr class="odd">
+<td><strong>Fuel-rich years:</strong> the top third for spring growth, or for the share of the desert with enough leftover fuel.</td>
+<td>Keeps both kinds of fuel in view. With 24 years, a third leaves enough to compare.</td>
+<td>Not confirmed, proposed Jan 1, 2027</td>
+<td>A year just inside or outside the third decides a result</td>
+<td><code>R/build_curing_fire.R</code></td>
+</tr>
+<tr class="even">
+<td><strong>Drying wind:</strong> vapor pressure deficit times wind speed, as daily averages. A drying-wind day is in the top 10% of April to September days.</td>
+<td>A simple measure of days that dry fuel and push fire. Hourly peaks would be better.</td>
+<td>Not confirmed, proposed Jan 1, 2027</td>
+<td>We work with hourly weather on fire days</td>
+<td><code>quiet_years: bad_day</code></td>
 </tr>
 </tbody>
 </table>
@@ -1378,31 +1405,34 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Dried early or late:** at least 10 days from a place's usual date. <span class="pp">|</span> Dates can miss by about a week. <span class="pp">|</span> Not confirmed, proposed Jan 1, 2027 <span class="pp">|</span> A result changes at 7 or 14 days <span class="pp">|</span> <span class="in">`curing_fire: late_days`</span> <span class="pp">|</span></span>
 <span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **More or less leftover fuel than usual:** above 1.25 or below 0.75 times the place's median. <span class="pp">|</span> A plain split that compares a place with itself. <span class="pp">|</span> Not confirmed, proposed Jan 1, 2027 <span class="pp">|</span> A result changes with other limits <span class="pp">|</span> <span class="in">`curing_fire: leftover_ratio`</span> <span class="pp">|</span></span>
 <span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Enough fuel to burn:** the leftover fuel that 75% of the burned acres had at least. <span class="pp">|</span> Describes where fires did burn. It is not a physical limit, and a few large fires decide it. <span class="pp">|</span> Not confirmed, proposed Jan 1, 2027 <span class="pp">|</span> A fuels partner can suggest a limit <span class="pp">|</span> <span class="in">`curing_fire: enough_share`</span> <span class="pp">|</span></span>
-<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>: {tbl-colwidths="<span class="co">[</span><span class="ot">30,27,13,18,12</span><span class="co">]</span>"}</span>
-<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="fu">## Climate</span></span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Choice <span class="pp">|</span> Why <span class="pp">|</span> Status <span class="pp">|</span> Revisit when <span class="pp">|</span> Set in <span class="pp">|</span></span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **"Normal" is 1991–2020** for all drought indices. <span class="pp">|</span> The current standard, so results compare with other products. <span class="pp">|</span> Confirmed Dec 27, 2026 <span class="pp">|</span> We read a long-term trend. Warming makes years after 2020 look drier against this baseline <span class="pp">|</span> <span class="in">`drought: baseline_years`</span> <span class="pp">|</span></span>
-<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Drought windows** of 30, 91, 182, 365 and 730 days. <span class="pp">|</span> 91 and 182 days match the seasons. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> A signal builds over some other length of time <span class="pp">|</span> <span class="in">`drought: windows`</span> <span class="pp">|</span></span>
-<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Wet and dry seasons:** an SPI of 0.5 or more is wet, and −0.5 or less is dry. <span class="pp">|</span> Splits the years into three usable groups. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> The count of big years after wet seasons is used as evidence <span class="pp">|</span> <span class="in">`fire_climate: wet`</span> <span class="pp">|</span></span>
-<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Daily index thresholds:** a soil layer that holds 50 mm, growth between set wetness and night temperature limits, growth that fades over 365 days, and 10 mm for a soaking spell. <span class="pp">|</span> Starting guesses, the same for every place. <span class="pp">|</span> Confirmed Dec 29, 2026, as starting guesses <span class="pp">|</span> Before any conclusion rests on one of these indices, or a partner can advise on desert plants. <span class="co">[</span><span class="ot">Page 05</span><span class="co">](../analyses/05_climate_before_big_fire_years.qmd)</span> tries other values <span class="pp">|</span> <span class="in">`daily_indices`</span>, <span class="in">`fire_climate: daily_variants`</span> <span class="pp">|</span></span>
-<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Stations used for normals:** wind, temperature and humidity in at least 75% of hours, in at least 10 of the years 2014–2025. Stations that also manage this in every calendar month are the core set; the others are used only in the months that do. RAWS and Synoptic stations follow the same rule, and RAWS hours that FEMS estimated count as missing. <span class="pp">|</span> The longest period most station networks share. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> We compute station normals <span class="pp">|</span> <span class="in">`R/station_screen.R`</span> <span class="pp">|</span></span>
-<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Station wind at 10 m:** RAWS wind, measured at 20 ft, is multiplied by 1.10 before comparing with ERA5-Land or gridMET. <span class="pp">|</span> Standard wind profile over open desert scrub (roughness 0.05 m); smoother or rougher ground gives 1.08 to 1.16. <span class="pp">|</span> Proposed Dec 31, 2026 <span class="pp">|</span> A result depends on the size of the wind difference <span class="pp">|</span> <span class="in">`wind_check: height_factor`</span> <span class="pp">|</span></span>
-<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>: {tbl-colwidths="<span class="co">[</span><span class="ot">30,27,13,18,12</span><span class="co">]</span>"}</span>
-<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a>Names such as <span class="in">`fire_climate: wet`</span> are settings in <span class="in">`config.yml`</span>.</span>
-<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a><span class="fu">## Changing a choice</span></span>
-<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Change the setting, then re-run the analyses that use it. For seasons, add a new version in <span class="in">`seasons.yml`</span> and keep the old one.</span>
-<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Update the row here with the new status and date.</span>
-<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Add a line to the <span class="co">[</span><span class="ot">decision log</span><span class="co">](decision_log.md)</span> saying what changed and why. The log keeps the history, and this page shows only what we use now.</span>
-<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>Limits that come with the data themselves, such as MTBS covering only fires of about 1,000 acres or more, are under <span class="co">[</span><span class="ot">Cautions</span><span class="co">](../catalog/cautions.qmd)</span>.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **More or less spring growth than usual:** the same limits, 1.25 and 0.75 times the place's median, taken from the unburned cells around it. <span class="pp">|</span> One rule for both kinds of fuel, so each can be compared with the other held equal. <span class="pp">|</span> Not confirmed, proposed Jan 1, 2027 <span class="pp">|</span> A result changes with other limits, or with more than three classes <span class="pp">|</span> <span class="in">`curing_fire: leftover_ratio`</span> <span class="pp">|</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Fuel-rich years:** the top third for spring growth, or for the share of the desert with enough leftover fuel. <span class="pp">|</span> Keeps both kinds of fuel in view. With 24 years, a third leaves enough to compare. <span class="pp">|</span> Not confirmed, proposed Jan 1, 2027 <span class="pp">|</span> A year just inside or outside the third decides a result <span class="pp">|</span> <span class="in">`R/build_curing_fire.R`</span> <span class="pp">|</span></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Drying wind:** vapor pressure deficit times wind speed, as daily averages. A drying-wind day is in the top 10% of April to September days. <span class="pp">|</span> A simple measure of days that dry fuel and push fire. Hourly peaks would be better. <span class="pp">|</span> Not confirmed, proposed Jan 1, 2027 <span class="pp">|</span> We work with hourly weather on fire days <span class="pp">|</span> <span class="in">`quiet_years: bad_day`</span> <span class="pp">|</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>: {tbl-colwidths="<span class="co">[</span><span class="ot">30,27,13,18,12</span><span class="co">]</span>"}</span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="fu">## Climate</span></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Choice <span class="pp">|</span> Why <span class="pp">|</span> Status <span class="pp">|</span> Revisit when <span class="pp">|</span> Set in <span class="pp">|</span></span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **"Normal" is 1991–2020** for all drought indices. <span class="pp">|</span> The current standard, so results compare with other products. <span class="pp">|</span> Confirmed Dec 27, 2026 <span class="pp">|</span> We read a long-term trend. Warming makes years after 2020 look drier against this baseline <span class="pp">|</span> <span class="in">`drought: baseline_years`</span> <span class="pp">|</span></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Drought windows** of 30, 91, 182, 365 and 730 days. <span class="pp">|</span> 91 and 182 days match the seasons. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> A signal builds over some other length of time <span class="pp">|</span> <span class="in">`drought: windows`</span> <span class="pp">|</span></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Wet and dry seasons:** an SPI of 0.5 or more is wet, and −0.5 or less is dry. <span class="pp">|</span> Splits the years into three usable groups. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> The count of big years after wet seasons is used as evidence <span class="pp">|</span> <span class="in">`fire_climate: wet`</span> <span class="pp">|</span></span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Daily index thresholds:** a soil layer that holds 50 mm, growth between set wetness and night temperature limits, growth that fades over 365 days, and 10 mm for a soaking spell. <span class="pp">|</span> Starting guesses, the same for every place. <span class="pp">|</span> Confirmed Dec 29, 2026, as starting guesses <span class="pp">|</span> Before any conclusion rests on one of these indices, or a partner can advise on desert plants. <span class="co">[</span><span class="ot">Page 05</span><span class="co">](../analyses/05_climate_before_big_fire_years.qmd)</span> tries other values <span class="pp">|</span> <span class="in">`daily_indices`</span>, <span class="in">`fire_climate: daily_variants`</span> <span class="pp">|</span></span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Stations used for normals:** wind, temperature and humidity in at least 75% of hours, in at least 10 of the years 2014–2025. Stations that also manage this in every calendar month are the core set; the others are used only in the months that do. RAWS and Synoptic stations follow the same rule, and RAWS hours that FEMS estimated count as missing. <span class="pp">|</span> The longest period most station networks share. <span class="pp">|</span> Confirmed Dec 29, 2026 <span class="pp">|</span> We compute station normals <span class="pp">|</span> <span class="in">`R/station_screen.R`</span> <span class="pp">|</span></span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Station wind at 10 m:** RAWS wind, measured at 20 ft, is multiplied by 1.10 before comparing with ERA5-Land or gridMET. <span class="pp">|</span> Standard wind profile over open desert scrub (roughness 0.05 m); smoother or rougher ground gives 1.08 to 1.16. <span class="pp">|</span> Proposed Dec 31, 2026 <span class="pp">|</span> A result depends on the size of the wind difference <span class="pp">|</span> <span class="in">`wind_check: height_factor`</span> <span class="pp">|</span></span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a>: {tbl-colwidths="<span class="co">[</span><span class="ot">30,27,13,18,12</span><span class="co">]</span>"}</span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>Names such as <span class="in">`fire_climate: wet`</span> are settings in <span class="in">`config.yml`</span>.</span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a><span class="fu">## Changing a choice</span></span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Change the setting, then re-run the analyses that use it. For seasons, add a new version in <span class="in">`seasons.yml`</span> and keep the old one.</span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Update the row here with the new status and date.</span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Add a line to the <span class="co">[</span><span class="ot">decision log</span><span class="co">](decision_log.md)</span> saying what changed and why. The log keeps the history, and this page shows only what we use now.</span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a>Limits that come with the data themselves, such as MTBS covering only fires of about 1,000 acres or more, are under <span class="co">[</span><span class="ot">Cautions</span><span class="co">](../catalog/cautions.qmd)</span>.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

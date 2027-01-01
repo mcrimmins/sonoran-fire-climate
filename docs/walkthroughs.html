@@ -394,6 +394,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">07. Fuel, drying dates and fire years<br><small class="text-muted">Updated Jan 1, 2027</small></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/08_quiet_years.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">08. Why fuel-rich years stayed quiet<br><small class="text-muted">Updated Jan 1, 2027</small></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -532,6 +538,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td><a href="../analyses/07_curing_and_fire.html">07. Fuel, drying dates and fire years</a></td>
+<td>Not written yet</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><a href="../analyses/08_quiet_years.html">08. Why fuel-rich years stayed quiet</a></td>
 <td>Not written yet</td>
 <td></td>
 </tr>
@@ -1109,16 +1120,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">05. Climate before big fire years</span><span class="co">](../analyses/05_climate_before_big_fire_years.qmd)</span> <span class="pp">|</span> Not written yet <span class="pp">|</span> <span class="pp">|</span></span>
 <span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">06. Spring curing dates</span><span class="co">](../analyses/06_spring_curing.qmd)</span> <span class="pp">|</span> Not written yet <span class="pp">|</span> <span class="pp">|</span></span>
 <span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">07. Fuel, drying dates and fire years</span><span class="co">](../analyses/07_curing_and_fire.qmd)</span> <span class="pp">|</span> Not written yet <span class="pp">|</span> <span class="pp">|</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>Ask Claude for any that aren't written yet.</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="fu">## Writing one</span></span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Copy <span class="in">`walkthroughs/_template.R`</span> and keep its steps. Name it after the analysis, such as <span class="in">`05_big_fire_years.R`</span>, and fill in its row above.</span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Use the project's own functions and settings, so the walkthrough can't drift from the analysis.</span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It must run on Windows, with few packages and in seconds after the data are there.</span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>No data in git. The script downloads a public slice, or its header gives the command that copies a small results file from the ThinkCentre.</span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Synoptic station data and results are for internal use only. A walkthrough may read them from a private copy, but must not print their values in the script.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">08. Why fuel-rich years stayed quiet</span><span class="co">](../analyses/08_quiet_years.qmd)</span> <span class="pp">|</span> Not written yet <span class="pp">|</span> <span class="pp">|</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>Ask Claude for any that aren't written yet.</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="fu">## Writing one</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Copy <span class="in">`walkthroughs/_template.R`</span> and keep its steps. Name it after the analysis, such as <span class="in">`05_big_fire_years.R`</span>, and fill in its row above.</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Use the project's own functions and settings, so the walkthrough can't drift from the analysis.</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It must run on Windows, with few packages and in seconds after the data are there.</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>No data in git. The script downloads a public slice, or its header gives the command that copies a small results file from the ThinkCentre.</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Synoptic station data and results are for internal use only. A walkthrough may read them from a private copy, but must not print their values in the script.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

@@ -394,6 +394,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">07. Fuel, drying dates and fire years<br><small class="text-muted">Updated Jan 1, 2027</small></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/08_quiet_years.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">08. Why fuel-rich years stayed quiet<br><small class="text-muted">Updated Jan 1, 2027</small></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -864,6 +870,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Compare drying dates and leftover fuel with the fire record by year and by place (analyses/07): fires, zones, and big and quiet years as in analyses/05; leftover fuel = RAP grass and forb production of the calendar year before; drying dates never taken from land that burned that spring; places compared with the fire expected for the same kind of place; settings in config.yml <code>curing_fire</code></td>
 <td>Mike asked for the comparison; rules proposed by Claude, pending Mike</td>
 <td>Tests whether years with fuel but little fire dried out late, over the whole desert and not only where fires burned; a fire itself browns the land, which would otherwise look like early drying</td>
+</tr>
+<tr class="even">
+<td>2027-01-01</td>
+<td>Test spring growth and leftover fuel together, each with the other held equal (analyses/07), and compare ignitions and weather in the fuel-rich years that stayed quiet with the other fuel-rich years (analyses/08): large fires = starts x share that grew, gridMET dryness, wind and ERC, PRISM rain; settings in config.yml <code>quiet_years</code></td>
+<td>Next step proposed by Claude, pending Mike</td>
+<td>Page 07 showed quiet years with plenty of fuel and couldn’t separate early drying from weak growth; splitting starts from growth of fires tells ignitions apart from weather, fuel or firefighting</td>
 </tr>
 </tbody>
 </table>
@@ -1470,7 +1482,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-31 <span class="pp">|</span> One main job per machine: the ThinkCentre downloads, keeps the main copy of the data and publishes; the ThinkStation does heavy processing, reading a second copy of the data on a network share; the laptop is for review and exploring. Code moves only through GitHub, data never does (docs/workflow.md) <span class="pp">|</span> Mike <span class="pp">|</span> Heavy work gets 40 cores, there is a second copy of the data, and the site always comes from one place <span class="pp">|</span></span>
 <span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-31 <span class="pp">|</span> Optional walkthroughs: a short R script per analysis that runs on a small slice of data in RStudio, listed in docs/walkthroughs.md <span class="pp">|</span> Mike asked for an optional way to explore each step; the form is proposed, pending Mike <span class="pp">|</span> He can follow the data and analyses as they build up, without holding work up <span class="pp">|</span></span>
 <span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-31 <span class="pp">|</span> Date spring curing for every 250 m pixel and fire year from MODIS NDVI: half dried and dried out at 50% and 15% of the peak-to-dry difference (NASA MCD12Q2 levels), measured against each pixel's usual foresummer low, with a status where no date can be trusted; settings in config.yml <span class="in">`curing`</span> (R/build_curing.R, analyses/06) <span class="pp">|</span> Mike asked for the dates (first job on the ThinkStation); rules proposed by Claude, pending Mike <span class="pp">|</span> An established method, with the bar for a trusted date set by each pixel's own noise, because the published product's fixed bar would leave most of the desert blank <span class="pp">|</span></span>
-<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Compare drying dates and leftover fuel with the fire record by year and by place (analyses/07): fires, zones, and big and quiet years as in analyses/05; leftover fuel = RAP grass and forb production of the calendar year before; drying dates never taken from land that burned that spring; places compared with the fire expected for the same kind of place; settings in config.yml <span class="in">`curing_fire`</span> <span class="pp">|</span> Mike asked for the comparison; rules proposed by Claude, pending Mike <span class="pp">|</span> Tests whether years with fuel but little fire dried out late, over the whole desert and not only where fires burned; a fire itself browns the land, which would otherwise look like early drying <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Compare drying dates and leftover fuel with the fire record by year and by place (analyses/07): fires, zones, and big and quiet years as in analyses/05; leftover fuel = RAP grass and forb production of the calendar year before; drying dates never taken from land that burned that spring; places compared with the fire expected for the same kind of place; settings in config.yml <span class="in">`curing_fire`</span> <span class="pp">|</span> Mike asked for the comparison; rules proposed by Claude, pending Mike <span class="pp">|</span> Tests whether years with fuel but little fire dried out late, over the whole desert and not only where fires burned; a fire itself browns the land, which would otherwise look like early drying <span class="pp">|</span></span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Test spring growth and leftover fuel together, each with the other held equal (analyses/07), and compare ignitions and weather in the fuel-rich years that stayed quiet with the other fuel-rich years (analyses/08): large fires = starts x share that grew, gridMET dryness, wind and ERC, PRISM rain; settings in config.yml <span class="in">`quiet_years`</span> <span class="pp">|</span> Next step proposed by Claude, pending Mike <span class="pp">|</span> Page 07 showed quiet years with plenty of fuel and couldn't separate early drying from weak growth; splitting starts from growth of fires tells ignitions apart from weather, fuel or firefighting <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
