@@ -21,9 +21,9 @@ A good place to start, in this order. Each downloads one small file by itself th
 | Data | Walkthrough | What it shows |
 |---|---|---|
 | [Fire records](../catalog/fpa_fod.qmd) | `walkthroughs/data_1_fire_records.R` | What one record is, how reporting changed from year to year, how well causes and locations are known, large fires at the desert's edge, and the Bush Fire day by day |
-| [PRISM](../catalog/prism.qmd) and [gridMET](../catalog/gridmet.qmd) | Coming next | |
-| Fuels: [RAP](../catalog/rap.qmd) and [RPMS](../catalog/rpms.qmd) | Coming next | |
-| [ERA5](../catalog/era5.qmd) | Coming next | |
+| [PRISM](../catalog/prism.qmd) and [gridMET](../catalog/gridmet.qmd) | `walkthroughs/data_2_prism_gridmet.R` | The two grids beside four weather stations: when each product's day starts, how agreement grows from days to years, winter and monsoon storms on the map, two kinds of VPD, and the rain before the 2005 fires |
+| Fuels: [RAP](../catalog/rap.qmd) and [RPMS](../catalog/rpms.qmd) | `walkthroughs/data_3_fuels.R` | Forty years of grass growth, what 30 m shows that 4 km hides, new growth and what is left from last year, where the two products disagree, and when in the year it grows |
+| [ERA5](../catalog/era5.qmd) | `walkthroughs/data_4_era5.R` | From stored hours to daily values by hand, the shape of a day, the Bush Fire hour by hour, how far to trust the wind, and how unusual those days were |
 
 ## The analyses
 
