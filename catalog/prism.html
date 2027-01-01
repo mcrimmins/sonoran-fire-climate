@@ -274,6 +274,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fire_weather.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hourly fire weather: how many hours, and how long they last</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/raws.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">RAWS hourly weather and NFDRS (FEMS)</span></a>
   </div>
@@ -423,7 +429,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../docs/walkthroughs.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Walkthroughs: explore an analysis in RStudio</span></a>
+ <span class="menu-text">Walkthroughs: explore the data and analyses in RStudio</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -541,34 +547,41 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;"><a href="https://data.prism.oregonstate.edu/PRISM_datasets.pdf">link</a></td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">day against stations</td>
+<td style="text-align: left;">In July and August 2021 at four stations, PRISM highs matched the station a day earlier (r 0.84 to 0.99, against 0.66 to 0.80 on the same date). Rain was split between the two days at three airports, and matched the same date at Organ Pipe Cactus, where the gauge is read in the morning.</td>
+<td style="text-align: left;">Shift temperature by a day. For monsoon rain add up two or more days, and check when a station reads its gauge.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">walkthroughs/data_2_prism_gridmet.R</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">trends</td>
 <td style="text-align: left;">Stations open, close, move and change instruments, and PRISM says multi-decade trends need care.</td>
 <td style="text-align: left;">Don’t rest a conclusion on a PRISM trend alone.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://data.prism.oregonstate.edu/PRISM_datasets.pdf">link</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">rain sources</td>
 <td style="text-align: left;">Radar is used for precipitation from 2002.</td>
 <td style="text-align: left;">Check whether rain-event statistics shift at 2002.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://data.prism.oregonstate.edu/PRISM_datasets.pdf">link</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">version change</td>
 <td style="text-align: left;">The daily product changed from AN81d to AN91d on 1 January 2021, built on 1991-2020 instead of 1981-2010 normals.</td>
 <td style="text-align: left;">Check for steps at 2021; note both versions when citing.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://data.prism.oregonstate.edu/PRISM_datasets.pdf">link</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">recent months</td>
 <td style="text-align: left;">Recent months are updated as more station data arrive.</td>
 <td style="text-align: left;">Download a year again after it is final. 2026 is not downloaded yet.</td>
 <td style="text-align: left;">Provider</td>
 <td style="text-align: left;"><a href="https://data.prism.oregonstate.edu/PRISM_datasets.pdf">link</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">monsoon rain</td>
 <td style="text-align: left;">Grids are interpolated from gauges, so isolated monsoon storms are probably smoothed or missed where gauges are sparse.</td>
 <td style="text-align: left;">Compare with station gauges before using single-day summer rain at one cell.</td>
@@ -992,7 +1005,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <hr>
-<p><em>Rendered 2027-01-01 12:01 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2027-01-01 14:07 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->
