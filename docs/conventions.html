@@ -382,6 +382,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 29, 2026</small></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/06_spring_curing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">06. When spring growth dries out<br><small class="text-muted">Updated Dec 31, 2026</small></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -394,6 +400,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../docs/analysis_framework.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Analysis framework</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/workflow.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Workflow: where things run</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/walkthroughs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Walkthroughs: explore an analysis in RStudio</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -457,6 +475,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Every dataset</strong> gets a key in <code>config.yml</code> (<code>datasets:</code>), a row in <code>docs/data_manifest.csv</code>, a theme in <code>docs/data_themes.csv</code>, its cautions in <code>docs/data_cautions.csv</code>, and a page in the <a href="../docs/data_catalog.html">data catalog</a>.</li>
 <li><strong>Every decision</strong> goes in <code>docs/decision_log.md</code>. A definition or threshold that results rest on also gets a row in <code>docs/working_choices.md</code>.</li>
 <li><strong>Analysis documents</strong> are numbered (<code>analyses/01_...qmd</code>) and start with the question, data versions used, and the decision they inform.</li>
+<li><strong>Where things run:</strong> see the <a href="../docs/workflow.html">workflow</a>. Heavy steps write compact results to <code>processed/</code>, and pages read only those.</li>
+<li><strong>Walkthroughs</strong> are optional R scripts for exploring an analysis on a small slice of data (<a href="../docs/walkthroughs.html">list</a>). A new analysis gets a row in that list. The script can come later, and nothing waits for it.</li>
 <li><strong>Last updated dates.</strong> Each analysis page has a <code>date-modified</code> in its header, shown at the top of the page and beside its title in the sidebar. Change it when the page is really revisited: new or changed results, methods, settings or conclusions. Leave it for typos, links and relabeling. Re-running or publishing the site doesn’t change it; that date is shown separately as “Results re-run”.</li>
 </ul>
 
@@ -1006,7 +1026,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Every dataset** gets a key in <span class="in">`config.yml`</span> (<span class="in">`datasets:`</span>), a row in <span class="in">`docs/data_manifest.csv`</span>, a theme in <span class="in">`docs/data_themes.csv`</span>, its cautions in <span class="in">`docs/data_cautions.csv`</span>, and a page in the <span class="co">[</span><span class="ot">data catalog</span><span class="co">](data_catalog.md)</span>.</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Every decision** goes in <span class="in">`docs/decision_log.md`</span>. A definition or threshold that results rest on also gets a row in <span class="in">`docs/working_choices.md`</span>.</span>
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Analysis documents** are numbered (<span class="in">`analyses/01_...qmd`</span>) and start with the question, data versions used, and the decision they inform.</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Last updated dates.** Each analysis page has a <span class="in">`date-modified`</span> in its header, shown at the top of the page and beside its title in the sidebar. Change it when the page is really revisited: new or changed results, methods, settings or conclusions. Leave it for typos, links and relabeling. Re-running or publishing the site doesn't change it; that date is shown separately as "Results re-run".</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Where things run:** see the <span class="co">[</span><span class="ot">workflow</span><span class="co">](workflow.md)</span>. Heavy steps write compact results to <span class="in">`processed/`</span>, and pages read only those.</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Walkthroughs** are optional R scripts for exploring an analysis on a small slice of data (<span class="co">[</span><span class="ot">list</span><span class="co">](walkthroughs.md)</span>). A new analysis gets a row in that list. The script can come later, and nothing waits for it.</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Last updated dates.** Each analysis page has a <span class="in">`date-modified`</span> in its header, shown at the top of the page and beside its title in the sidebar. Change it when the page is really revisited: new or changed results, methods, settings or conclusions. Leave it for typos, links and relabeling. Re-running or publishing the site doesn't change it; that date is shown separately as "Results re-run".</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

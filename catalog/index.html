@@ -382,6 +382,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 29, 2026</small></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/06_spring_curing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">06. When spring growth dries out<br><small class="text-muted">Updated Dec 31, 2026</small></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -394,6 +400,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../docs/analysis_framework.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Analysis framework</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/workflow.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Workflow: where things run</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/walkthroughs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Walkthroughs: explore an analysis in RStudio</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -455,7 +473,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Last updated 2026-12-31 12:11 MST</em></p>
+<p><em>Last updated 2026-12-31 17:55 MST</em></p>
 <p>What data the project has, where each dataset lives (by config key), and whether it passed basic checks. Datasets are grouped by theme. Most have their own page with sanity checks, summary tables and maps; the land layers share one. Pages are rendered on the project server, where the data are; what to watch out for in each dataset is in <a href="../catalog/cautions.html">Cautions for every dataset</a>; how to refresh pages or add a dataset is in <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</p>
 <section id="fire" class="level2">
 <h2 class="anchored" data-anchor-id="fire">Fire</h2>
@@ -734,6 +752,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">2026-12-19</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Spring curing dates</td>
+<td style="text-align: left;">When spring growth was half dried and dried out, each fire year, and where no date can be trusted</td>
+<td style="text-align: left;">fire years 2001 on</td>
+<td style="text-align: left;">250 m; summary per PRISM 4 km cell</td>
+<td style="text-align: left;">script ready</td>
+<td style="text-align: left;">85 files, 564.6 MB</td>
+<td style="text-align: left;">2027-01-01</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/rcmap_eag.html">USGS RCMAP weekly herbaceous and exotic annual grass cover (RCMAP-EAG)</a></td>
 <td style="text-align: left;">Green and cured grass and forb cover week by week (curing timing, and a check on MODIS), and cover of invasive annual grasses</td>
 <td style="text-align: left;">2016-2026, weeks 10-38 (about March 5 to September 23)</td>
@@ -742,7 +769,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">959 files, 40.1 GB</td>
 <td style="text-align: left;">2026-12-24</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><a href="../catalog/rcmap_eag.html">USGS exotic annual grass phenology</a></td>
 <td style="text-align: left;">Week the invasive annual grass season starts, peaks and ends each year (when that fuel cures)</td>
 <td style="text-align: left;">2017-2025</td>
@@ -751,7 +778,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">none found</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><a href="../catalog/geo_layers.html">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</a></td>
 <td style="text-align: left;">Fixed map for grouping results by vegetation and fuel model</td>
 <td style="text-align: left;">one map (2025)</td>
@@ -863,7 +890,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 <p><em>“On disk” is what the rendering machine found in each dataset’s folder; “Manifest status” comes from <code>docs/data_manifest.csv</code>. Several manifest rows can share one folder (RAWS weather and NFDRS; ERA5 and ERA5-Land). Themes are set in <code>docs/data_themes.csv</code>.</em></p>
 <hr>
-<p><em>Rendered 2026-12-31 12:11 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
+<p><em>Rendered 2026-12-31 17:55 MST from the data on the project server. To refresh after new downloads, see <a href="../docs/data_catalog.html">Data catalog: how it works</a>.</em></p>
 
 
 <!-- -->

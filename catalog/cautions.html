@@ -382,6 +382,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 29, 2026</small></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/06_spring_curing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">06. When spring growth dries out<br><small class="text-muted">Updated Dec 31, 2026</small></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -394,6 +400,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../docs/analysis_framework.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Analysis framework</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/workflow.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Workflow: where things run</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/walkthroughs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Walkthroughs: explore an analysis in RStudio</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -450,6 +468,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm" id="toc-daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm" class="nav-link" data-scroll-target="#daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm">Daily indices (growth days, growth memory, drying clock, rain rhythm)</a></li>
   <li><a href="#ghcn-daily-stations" id="toc-ghcn-daily-stations" class="nav-link" data-scroll-target="#ghcn-daily-stations">GHCN-Daily stations</a></li>
   <li><a href="#modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua" id="toc-modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua" class="nav-link" data-scroll-target="#modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</a></li>
+  <li><a href="#spring-curing-dates" id="toc-spring-curing-dates" class="nav-link" data-scroll-target="#spring-curing-dates">Spring curing dates</a></li>
   <li><a href="#usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag" id="toc-usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag" class="nav-link" data-scroll-target="#usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag">USGS RCMAP weekly herbaceous and exotic annual grass cover (RCMAP-EAG)</a></li>
   <li><a href="#usgs-exotic-annual-grass-phenology" id="toc-usgs-exotic-annual-grass-phenology" class="nav-link" data-scroll-target="#usgs-exotic-annual-grass-phenology">USGS exotic annual grass phenology</a></li>
   <li><a href="#annual-nlcd-land-cover" id="toc-annual-nlcd-land-cover" class="nav-link" data-scroll-target="#annual-nlcd-land-cover">Annual NLCD land cover</a></li>
@@ -584,6 +603,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">catalog/modis_ndvi.qmd</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Spring curing dates</td>
+<td style="text-align: left;">tree leaf-out</td>
+<td style="text-align: left;">Where mesquite and other trees leaf out in April and May, a pixel can stay green while the grass has dried.</td>
+<td style="text-align: left;">Open: compare with the USGS weekly grass maps along washes.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_curing.R</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">USGS RCMAP weekly herbaceous and exotic annual grass cover (RCMAP-EAG)</td>
 <td style="text-align: left;">desert accuracy</td>
 <td style="text-align: left;">We have seen no accuracy figure for the Sonoran Desert itself; error there may differ from the published average.</td>
@@ -591,7 +618,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_rcmap_eag.R</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">USGS exotic annual grass phenology</td>
 <td style="text-align: left;">partly mapped</td>
 <td style="text-align: left;">Only about 46% of the study area is mapped in 2025: 27% west of 114 W and 82% east of 111 W. Measured on the published preview map, so approximate.</td>
@@ -599,7 +626,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">R/clip_eag_phenology.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Wildland-urban interface and housing density</td>
 <td style="text-align: left;">desert scrub</td>
 <td style="text-align: left;">Wildland vegetation is defined as forest, grassland and wetland; shrubland isn’t named, so desert scrub may not count.</td>
@@ -781,6 +808,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">R/download_ghcn_stations.R</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">Spring curing dates</td>
+<td style="text-align: left;">all plants</td>
+<td style="text-align: left;">Dates follow the greenness of all plants in a 250 m pixel. In much of the desert that is mostly shrubs and cactus.</td>
+<td style="text-align: left;">Read them as the end of the spring green-up, not as grass fuel moisture.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_curing.R</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</td>
 <td style="text-align: left;">after the fire</td>
 <td style="text-align: left;">The map shows the land in 2025, so at an older fire it may show what grew back.</td>
@@ -788,7 +823,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_landfire.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</td>
 <td style="text-align: left;">desert grass</td>
 <td style="text-align: left;">Fuel models probably miss grass that comes and goes with the rains.</td>
@@ -796,7 +831,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_landfire.R</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Wildland-urban interface and housing density</td>
 <td style="text-align: left;">block size</td>
 <td style="text-align: left;">Desert census blocks can be very large, so one density can cover a wide area.</td>
@@ -804,7 +839,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_wui.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">USGS 3DEP elevation, slope and aspect</td>
 <td style="text-align: left;">survey dates</td>
 <td style="text-align: left;">Elevation tiles come from surveys of different years.</td>
@@ -812,7 +847,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">docs/data_manifest.csv</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">BLM Surface Management Agency</td>
 <td style="text-align: left;">one date</td>
 <td style="text-align: left;">The map shows who manages the land now, not at the time of older fires.</td>
@@ -2032,6 +2067,57 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Smooth before picking green-up or curing dates.</td>
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">R/download_modis_ndvi.R</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="spring-curing-dates" class="level3">
+<h3 class="anchored" data-anchor-id="spring-curing-dates">Spring curing dates</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 5%">
+<col style="width: 49%">
+<col style="width: 33%">
+<col style="width: 4%">
+<col style="width: 6%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">all plants</td>
+<td style="text-align: left;">Dates follow the greenness of all plants in a 250 m pixel. In much of the desert that is mostly shrubs and cactus.</td>
+<td style="text-align: left;">Read them as the end of the spring green-up, not as grass fuel moisture.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_curing.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">blank areas</td>
+<td style="text-align: left;">Pixels with too little spring growth have no date. They are most of the driest desert, and most of the desert in dry years.</td>
+<td style="text-align: left;">Handled: status 2 marks them. Count them as little new growth, not as missing data.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/build_curing.R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">tree leaf-out</td>
+<td style="text-align: left;">Where mesquite and other trees leaf out in April and May, a pixel can stay green while the grass has dried.</td>
+<td style="text-align: left;">Open: compare with the USGS weekly grass maps along washes.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_curing.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">one satellite</td>
+<td style="text-align: left;">Until July 2002 only Terra was up, so views are 16 days apart.</td>
+<td style="text-align: left;">Treat fire years 2001 and 2002 as less precise.</td>
+<td style="text-align: left;">Our checks</td>
+<td style="text-align: left;">R/build_curing.R</td>
 </tr>
 </tbody>
 </table>

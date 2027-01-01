@@ -382,6 +382,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">05. The climate before big and quiet fire years<br><small class="text-muted">Updated Dec 29, 2026</small></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/06_spring_curing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">06. When spring growth dries out<br><small class="text-muted">Updated Dec 31, 2026</small></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -394,6 +400,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../docs/analysis_framework.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Analysis framework</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/workflow.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Workflow: where things run</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs/walkthroughs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Walkthroughs: explore an analysis in RStudio</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -816,6 +834,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Add the four daily indices to the comparison of big and quiet fire years (analyses/05), with rain rhythm shown by the number of soaking rains and the longest gap between them; judge chance over all 48 comparisons per zone; repeat the 100-acre fires without 2005; recalculate each daily index with other thresholds, one setting at a time (config.yml <code>fire_climate: daily_variants</code>)</td>
 <td>Mike chose the four indices and the comparison; the two rain rhythm measures and the other thresholds are proposed, pending Mike</td>
 <td>More comparisons make lucky signals more likely, so the added ones are counted; the index thresholds are starting guesses, so a signal should survive changing them</td>
+</tr>
+<tr class="even">
+<td>2026-12-31</td>
+<td>One main job per machine: the ThinkCentre downloads, keeps the main copy of the data and publishes; the ThinkStation does heavy processing, reading a second copy of the data on a network share; the laptop is for review and exploring. Code moves only through GitHub, data never does (docs/workflow.md)</td>
+<td>Mike</td>
+<td>Heavy work gets 40 cores, there is a second copy of the data, and the site always comes from one place</td>
+</tr>
+<tr class="odd">
+<td>2026-12-31</td>
+<td>Optional walkthroughs: a short R script per analysis that runs on a small slice of data in RStudio, listed in docs/walkthroughs.md</td>
+<td>Mike asked for an optional way to explore each step; the form is proposed, pending Mike</td>
+<td>He can follow the data and analyses as they build up, without holding work up</td>
+</tr>
+<tr class="even">
+<td>2026-12-31</td>
+<td>Date spring curing for every 250 m pixel and fire year from MODIS NDVI: half dried and dried out at 50% and 15% of the peak-to-dry difference (NASA MCD12Q2 levels), measured against each pixel’s usual foresummer low, with a status where no date can be trusted; settings in config.yml <code>curing</code> (R/build_curing.R, analyses/06)</td>
+<td>Mike asked for the dates (first job on the ThinkStation); rules proposed by Claude, pending Mike</td>
+<td>An established method, with the bar for a trusted date set by each pixel’s own noise, because the published product’s fixed bar would leave most of the desert blank</td>
 </tr>
 </tbody>
 </table>
@@ -1418,7 +1454,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-29 <span class="pp">|</span> Working choices confirmed, open to revisiting: the 500 ft uphill rule, the same season dates every year, the drought windows, wet and dry seasons at an SPI of 0.5 and -0.5, the daily index thresholds (as starting guesses) and the station screen for normals <span class="pp">|</span> Mike <span class="pp">|</span> Reasonable to work with; reasons and when to revisit are in docs/working_choices.md <span class="pp">|</span></span>
 <span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-29 <span class="pp">|</span> Synoptic stations for normals: those passing the screen on whole years and in every month are the core set; those passing on whole years only are used just in the months with enough years. RAWS stations go through the same screen (R/check_raws.R), and one combined list covers both <span class="pp">|</span> Mike <span class="pp">|</span> Keeps partly complete stations where they help, and treats both sources alike <span class="pp">|</span></span>
 <span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-29 <span class="pp">|</span> RAWS hours that FEMS estimated count as missing in the station screen for normals (R/check_raws.R); values without a flag count as measured <span class="pp">|</span> Proposed by Claude, pending Mike <span class="pp">|</span> FEMS fills gaps with estimates based on ERA5-Land, which are not station measurements <span class="pp">|</span></span>
-<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-29 <span class="pp">|</span> Add the four daily indices to the comparison of big and quiet fire years (analyses/05), with rain rhythm shown by the number of soaking rains and the longest gap between them; judge chance over all 48 comparisons per zone; repeat the 100-acre fires without 2005; recalculate each daily index with other thresholds, one setting at a time (config.yml <span class="in">`fire_climate: daily_variants`</span>) <span class="pp">|</span> Mike chose the four indices and the comparison; the two rain rhythm measures and the other thresholds are proposed, pending Mike <span class="pp">|</span> More comparisons make lucky signals more likely, so the added ones are counted; the index thresholds are starting guesses, so a signal should survive changing them <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-29 <span class="pp">|</span> Add the four daily indices to the comparison of big and quiet fire years (analyses/05), with rain rhythm shown by the number of soaking rains and the longest gap between them; judge chance over all 48 comparisons per zone; repeat the 100-acre fires without 2005; recalculate each daily index with other thresholds, one setting at a time (config.yml <span class="in">`fire_climate: daily_variants`</span>) <span class="pp">|</span> Mike chose the four indices and the comparison; the two rain rhythm measures and the other thresholds are proposed, pending Mike <span class="pp">|</span> More comparisons make lucky signals more likely, so the added ones are counted; the index thresholds are starting guesses, so a signal should survive changing them <span class="pp">|</span></span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-31 <span class="pp">|</span> One main job per machine: the ThinkCentre downloads, keeps the main copy of the data and publishes; the ThinkStation does heavy processing, reading a second copy of the data on a network share; the laptop is for review and exploring. Code moves only through GitHub, data never does (docs/workflow.md) <span class="pp">|</span> Mike <span class="pp">|</span> Heavy work gets 40 cores, there is a second copy of the data, and the site always comes from one place <span class="pp">|</span></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-31 <span class="pp">|</span> Optional walkthroughs: a short R script per analysis that runs on a small slice of data in RStudio, listed in docs/walkthroughs.md <span class="pp">|</span> Mike asked for an optional way to explore each step; the form is proposed, pending Mike <span class="pp">|</span> He can follow the data and analyses as they build up, without holding work up <span class="pp">|</span></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2026-12-31 <span class="pp">|</span> Date spring curing for every 250 m pixel and fire year from MODIS NDVI: half dried and dried out at 50% and 15% of the peak-to-dry difference (NASA MCD12Q2 levels), measured against each pixel's usual foresummer low, with a status where no date can be trusted; settings in config.yml <span class="in">`curing`</span> (R/build_curing.R, analyses/06) <span class="pp">|</span> Mike asked for the dates (first job on the ThinkStation); rules proposed by Claude, pending Mike <span class="pp">|</span> An established method, with the bar for a trusted date set by each pixel's own noise, because the published product's fixed bar would leave most of the desert blank <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
