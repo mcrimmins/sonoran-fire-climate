@@ -1,0 +1,225 @@
+---
+title: "07. Fuel, drying dates and fire years"
+date-modified: 2027-01-01   # last real revisit; change it by hand (docs/conventions.md)
+date: today
+execute:
+  freeze: false   # re-run on every render, so new data show up
+---
+
+## Question
+
+Which years and places had plenty of fuel but little fire? Did their spring growth dry out late, or does fuel left over from the year before matter more?
+
+**Decision it informs:** what to watch in a green spring, and whether a late-drying spring is a reason to expect less fire. *Horizon: plan and mitigate.*
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_curing_fire.R"))
+cfg <- load_config(); s <- cfg$curing_fire; yrs <- s$years[[1]]:s$years[[2]]
+knitr::opts_chunk$set(fig.width = 9, dpi = 110)
+note <- function(...) cat("\n\n", ..., "\n\n", sep = "")
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), legend.position = "bottom"))
+pct <- function(x, d = 0) sprintf(paste0("%.", d, "f%%"), 100 * x)
+num <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+sgn <- function(x, d = 0) ifelse(is.na(x), "\u2013", ifelse(round(x, d) == 0, num(0, d), paste0(ifelse(x < 0, "\u2212", "+"), num(abs(x), d))))
+pv <- function(p) ifelse(is.na(p), "\u2013", ifelse(p < 0.01, "under 1%", pct(p)))
+listed <- function(x) if (length(x) < 2) paste(x) else paste(paste(head(x, -1), collapse = ", "), "and", tail(x, 1))
+col <- c(big = "#eb6834", middle = "grey60", quiet = "#2a78d6"); class_name <- c(big = "Big fire year", middle = "In the middle", quiet = "Quiet fire year")
+need <- c(landscape_inputs(cfg)[c("mtbs", "elevation", "study_area")], `curing dates` = Sys.glob(curing_file("curing_4km_*.csv", cfg = cfg))[1], `RAP 4 km production` = list.files(data_path("rap_4km"), "^rap_production_4km_", full.names = TRUE)[1])
+ready <- !anyNA(need) && all(file.exists(need))
+```
+
+```{r}
+#| label: not-ready
+#| results: asis
+#| echo: false
+if (!ready) {
+  note("::: {.callout-warning}\n## Not run yet on this machine\n\nMissing: ", paste(names(need)[is.na(need) | !file.exists(need)], collapse = ", "), ". See the header of `R/build_curing_fire.R`.\n:::")
+  knitr::knit_exit()
+}
+```
+
+```{r}
+#| label: data
+#| include: false
+build_curing_fire(cfg)
+land <- fread(curing_fire_file("land.csv")); fires <- fread(curing_fire_file("fires.csv")); D <- curing_fire_cells(cfg)
+have_fod <- !anyNA(fires$starts); ss <- unlist(cfg$fire_climate$fire_seasons); big_ac <- cfg$fire_climate$small_fire_ac; set.seed(1)
+# ---- Years
+zones <- c("all", "near", "open"); zname <- c(all = "Whole desert", near = "Near the uplands", open = "Open desert")
+K <- classify_years(as.data.frame(fires[acres > 0]), cfg$fire_climate)              # big and quiet years as on page 05
+add_up <- function(v, seasons) { x <- rbind(fires, copy(fires)[, zone := "all"])[season %in% seasons, .(v = sum(get(v))), by = .(zone, fire_year)]
+  function(z, y) { o <- x$v[match(paste(z, y), paste(x$zone, x$fire_year))]; ifelse(is.na(o), 0, o) } }
+Yall <- as.data.frame(curing_fire_years(D, land)); Yall <- Yall[Yall$zone %in% zones, ]
+Y <- Yall[Yall$fire_year %in% yrs, ]
+Y$acres <- add_up("acres", ss)(Y$zone, Y$fire_year); Y$acres_spring <- add_up("acres", "foresummer")(Y$zone, Y$fire_year)
+if (have_fod) { Y$starts <- add_up("starts_large", ss)(Y$zone, Y$fire_year); Y$starts_spring <- add_up("starts_large", "foresummer")(Y$zone, Y$fire_year) }
+Y$class <- K$class[match(paste(Y$zone, Y$fire_year), paste(K$zone, K$fire_year))]
+A <- Y[Y$zone == "all", ]; third <- ceiling(length(yrs) / 3); top <- function(x) rank(-x, ties.method = "min") <= third
+A$green <- top(A$growth); A$carry <- top(A$leftover)
+meas <- c(growth = "Spring growth", shift = "Days later than usual", green_may = "Land still green on May 1", leftover = "Leftover fuel")
+outs <- c(acres = "Acres, April\u2013September", acres_spring = "Acres, April\u2013June", if (have_fod) c(starts = paste0("Fires of ", big_ac, "+ acres, April\u2013September"), starts_spring = paste0("Fires of ", big_ac, "+ acres, April\u2013June")))
+CT <- bind_rows(lapply(zones, function(z) { y <- Y[Y$zone == z, ]; k <- y$fire_year != 2005
+  a <- rank_cor_table(as.matrix(y[names(meas)]), as.matrix(y[names(outs)]), y$fire_year, s$shuffles)
+  a$no05 <- rank_cor_table(as.matrix(y[k, names(meas)]), as.matrix(y[k, names(outs)]), y$fire_year[k], 10)$r; cbind(zone = z, a) }))
+# ---- Places: every cell, zone and year, in the kind of place it is (zone, and how much grass and forb it usually grows)
+typ <- unique(D[!is.na(typical), .(cell, typical)]); typ[, fuel_kind := cut(rank(typical) / .N, c(0, 1/3, 2/3, 1), c("low", "middle", "high"))]
+f <- fires[season %in% ss, .(acres = sum(acres), starts = sum(starts_large)), by = .(cell, zone, fire_year)]
+P <- merge(D[fire_year %in% yrs, .(cell, fire_year, near, leftover, typical)], land[, .(cell, zone, land = acres)], by = "cell", allow.cartesian = TRUE)
+P <- merge(merge(P, typ[, .(cell, fuel_kind)], by = "cell"), f, by = c("cell", "zone", "fire_year"), all.x = TRUE)
+P[is.na(acres), acres := 0]; if (have_fod) P[is.na(starts), starts := 0]
+P[, kind := paste(zone, fuel_kind)]
+dl <- c("Dried early", "Usual date", "Dried late", "Too little growth to date"); lr <- unlist(s$leftover_ratio); ll <- c("Less than usual", "Usual", "More than usual")
+P[, drying := factor(fifelse(is.na(near), dl[4], fifelse(near <= -s$late_days, dl[1], fifelse(near >= s$late_days, dl[3], dl[2]))), dl)]
+P[, left := cut(leftover / pmax(typical, 1), c(-Inf, lr, Inf), ll)]
+ratios <- function(what, v) cbind(by = what, out = v, fire_ratio(P[!is.na(get(what)), .(kind, class = get(what), fire_year, land, fire = get(v))], s$bootstrap))
+Q <- bind_rows(lapply(c("drying", "left"), function(w) bind_rows(lapply(c("acres", if (have_fod) "starts"), function(v) ratios(w, v)))))
+# ---- Enough fuel to burn
+b <- P[acres > 0 & !is.na(leftover)][order(leftover)]; enough <- b$leftover[which(cumsum(b$acres) >= (1 - s$enough_share) * sum(b$acres))[1]]
+W <- P[!is.na(leftover), .(share = sum(land * (leftover >= enough)) / sum(land)), keyby = fire_year]; A$wide <- W$share[match(A$fire_year, W$fire_year)]; A$widespread <- top(A$wide)
+ever <- merge(land[, .(desert = sum(acres)), by = cell], fires[, .(burned = sum(acres)), by = cell], by = "cell", all.x = TRUE)[is.na(burned), burned := 0]
+M <- merge(typ, ever, by = "cell"); burned_name <- "Enough fuel, has burned"; spared <- "Enough fuel, no large fire since 1984"
+M[, state := factor(ifelse(typical < enough, "Usually too little fuel", ifelse(burned >= s$place_burned * desert, burned_name, spared)), c(spared, burned_name, "Usually too little fuel"))]
+cap_growth <- sprintf("Spring growth against drying date, over the whole desert. Larger circles burned more acres (April to September). Upper right: plenty of growth that dried late. %s had too little growth to compare dates.", listed(A$fire_year[is.na(A$shift)]))
+cap_map <- sprintf("Places that usually have enough leftover fuel, and whether they burned in a large fire (MTBS) since 1984. 'Burned' means at least %s of the 4 km cell.", pct(s$place_burned))
+```
+
+## Summary
+
+```{r}
+#| label: summary
+#| results: asis
+#| echo: false
+G <- A[A$green, ]; gq <- G[G$class == "quiet", ]; gb <- G[G$class == "big", ]; late <- function(d) d$fire_year[!is.na(d$shift) & d$shift >= s$late_days]
+describe <- function(d) paste0(d$fire_year, " (", sgn(d$shift), ")", collapse = ", ")
+tested <- function(m) { k <- CT[CT$x == m & CT$zone == "all", ]; k[which.max(abs(k$r)), ] }
+say <- function(w, cl) { q <- Q[Q$by == w & Q$class == cl & Q$out == if (have_fod) "starts" else "acres", ]
+  paste0(num(q$ratio, 1), " times the ", if (have_fod) paste0("fires of ", big_ac, " acres or more") else "acres burned", " expected for the same kind of place (90% range ", num(q$lo, 1), " to ", num(q$hi, 1), ")") }
+verdict <- function(w, cl) { q <- Q[Q$by == w & Q$class == cl & Q$out == if (have_fod) "starts" else "acres", ]; if (is.na(q$lo) || q$years_with_fire < 5) "unclear" else if (q$lo > 1) "more" else if (q$hi < 1) "less" else "unclear" }
+cat(sprintf("- **Green springs and fire.** The %d springs with the most growth (top third of %d\u2013%d) hold %s of the acres burned, %d alone %s. %d were big fire years and %d quiet.\n", nrow(G), min(yrs), max(yrs), pct(sum(G$acres) / sum(A$acres)), G$fire_year[which.max(G$acres)], pct(max(G$acres) / sum(A$acres)), nrow(gb), nrow(gq)))
+if (nrow(gq)) cat(sprintf("- **Late drying %s the quiet green years.** Days later than usual in the quiet ones: %s. In the big ones: %s.\n",
+  if (length(late(gq)) == nrow(gq) && !length(late(gb))) "fits" else "alone doesn't explain", describe(gq), if (nrow(gb)) describe(gb) else "none"))
+cat(sprintf("- **Where growth dried late, there was %s.** Such places and years had %s.\n", c(more = "more fire, not less", less = "less fire", unclear = "no clear difference in fire")[[verdict("drying", dl[3])]], say("drying", dl[3])))
+cat(sprintf("- **Leftover fuel: %s.** Places with more than usual left from the year before had %s.\n", c(more = "more of it went with more fire", less = "more of it went with less fire", unclear = "no clear difference")[[verdict("left", ll[3])]], say("left", ll[3])))
+i <- CT[which.min(CT$p_all), ]
+cat(sprintf("- **Year by year, %s.** The strongest link is %s with %s (%s): rank correlation %s, matched %s of the time by chance over all comparisons there.\n", if (i$p_all < 0.1) "one signal stands out" else "nothing stands out from chance",
+  tolower(meas[[i$x]]), sub("^(Acres|Fires)", "\\L\\1", outs[[i$y]], perl = TRUE), tolower(zname[[i$zone]]), sgn(i$r, 2), pv(i$p_all)))
+wq <- A[(A$widespread | A$green) & A$class == "quiet", ]; why <- ifelse(wq$widespread & wq$green, "both", ifelse(wq$green, "growth", "leftover"))
+cat(sprintf("- **Fuel but little fire, by year:** %s. These quiet years were in the top third for spring growth, for how much land had enough leftover fuel, or for both.\n", if (nrow(wq)) listed(paste0(wq$fire_year, " (", why, ")")) else "none"))
+cat(sprintf("- **Fuel but little fire, by place:** %s of the desert usually has that much fuel, and %s of it hasn't burned in a large fire since 1984.\n", pct(sum(M$desert[M$typical >= enough]) / sum(M$desert)), pct(sum(M$desert[M$state == spared]) / sum(M$desert[M$typical >= enough]))))
+```
+
+::: {.callout-note}
+## Two kinds of fuel
+
+**Spring growth** is this year's greenness above the dry level, from satellite NDVI. It counts all plants. **Leftover fuel** is the grass and forb production [RAP](../catalog/rap.qmd) estimates for the calendar year before. It is what *grew*. We don't know how much was grazed or had decayed by spring.
+:::
+
+## Year by year
+
+```{r}
+#| label: growth-timing
+#| fig-height: 5.6
+#| fig-cap: !expr cap_growth
+ggplot(A[!is.na(A$shift), ], aes(growth, shift)) + geom_hline(yintercept = 0, colour = "grey80") + geom_point(aes(size = acres / 1000, colour = class), alpha = 0.75) +
+  geom_text(aes(label = fire_year), size = 3, vjust = -1.1) + scale_colour_manual(values = col, labels = class_name, name = NULL) + scale_size(range = c(1.8, 16), breaks = c(10, 50, 100, 200), name = "Thousand acres") +
+  scale_x_continuous(expand = expansion(0.1)) + scale_y_continuous(expand = expansion(0.12)) + labs(x = "Spring growth (NDVI above the dry level)", y = "Days later than usual") + guides(colour = guide_legend(override.aes = list(size = 4))) + theme(legend.box = "vertical")
+```
+
+```{r}
+#| label: year-table
+A |> arrange(desc(growth)) |> transmute(`Fire year` = fire_year, `Spring growth (NDVI)` = num(growth, 3), `Days later than usual` = sgn(shift), `Still green on May 1` = pct(green_may), `Leftover fuel (lb/acre)` = num(leftover), `Enough leftover fuel` = pct(wide),
+  `Acres burned` = num(acres), `Fires of 100+ acres` = if (have_fod) num(starts) else "\u2013", `Fire year class` = unname(class_name[as.character(class)])) |> knitr::kable(align = "r", caption = "Greenest springs first. 'Still green' and 'enough leftover fuel' are shares of the land. Acres and fires: inside the desert, April to September. Big and quiet years are ranked from 1984, as on page 05.")
+```
+
+### Does any of it go with more or less fire?
+
+```{r}
+#| label: correlations
+CT |> mutate(v = ifelse(is.na(r), "\u2013", paste0(sgn(r, 2), ifelse(p < 0.05, "*", ""))), Zone = zname[zone], Measure = meas[x], y = outs[y]) |> select(Zone, Measure, y, v) |> tidyr::pivot_wider(names_from = y, values_from = v) |>
+  knitr::kable(align = c("l", "l", rep("r", length(outs))), caption = sprintf("Rank correlations over the fire years %d\u2013%d, trends taken out. * = under 5%% by chance for that one test. With this many tests, one or two stars are expected by luck.", min(yrs), max(yrs)))
+```
+
+```{r}
+#| label: correlations-best
+CT |> filter(!is.na(r)) |> group_by(zone) |> slice_min(p_all, n = 3, with_ties = FALSE) |> ungroup() |> arrange(match(zone, zones), p_all) |>
+  transmute(Zone = zname[zone], Measure = meas[x], Fires = outs[y], `Rank correlation` = sgn(r, 2), `Without 2005` = sgn(no05, 2), Years = n, `By chance, one test` = pv(p), `By chance, all tests` = pv(p_all)) |>
+  knitr::kable(align = "lllrrrrr", caption = "The three strongest links in each zone. 'All tests' allows for every comparison made in that zone.")
+```
+
+## Place by place
+
+Years are few, but each one has thousands of places. Here every 4 km cell and year is sorted by how its growth dried, or by how much fuel was left over, and its fires are compared with the number expected for **the same kind of place** (same distance from the uplands, similar usual production). A ratio of 1 means no difference.
+
+```{r}
+#| label: ratios
+#| fig-height: 5.2
+#| fig-cap: "Fire compared with what is expected for the same kind of place. Bars are 90% ranges from resampling whole years. A range that includes 1 is no clear difference."
+q <- Q |> filter(!is.na(ratio)) |> mutate(class = factor(class, rev(c(dl, ll))), what = factor(ifelse(by == "drying", "Spring drying", "Leftover fuel"), c("Spring drying", "Leftover fuel")), out = ifelse(out == "acres", "Acres burned", paste("Fires of", big_ac, "acres or more")))
+ggplot(q, aes(ratio, class)) + geom_vline(xintercept = 1, colour = "grey50") + geom_linerange(aes(xmin = lo, xmax = hi), colour = "#2a78d6", linewidth = 1, na.rm = TRUE) + geom_point(size = 3, colour = "#2a78d6") +
+  facet_grid(what ~ out, scales = "free", space = "free_y") + labs(x = "Times the fire expected", y = NULL) + expand_limits(x = 0)
+```
+
+```{r}
+#| label: ratio-table
+Q |> transmute(`Sorted by` = ifelse(by == "drying", "Spring drying", "Leftover fuel"), Group = class, Fires = ifelse(out == "acres", "Acres burned", paste0("Fires of ", big_ac, "+ acres")), `Times expected` = num(ratio, 2), `90% range` = ifelse(is.na(lo), "too few fires", paste(num(lo, 2), "to", num(hi, 2))),
+  `Share of land and years` = pct(land_share), `Share of fire` = pct(fire_share), `Years with any` = years_with_fire) |> knitr::kable(row.names = FALSE, align = "lllrrrrr", caption = "Acres are decided by a few very large fires, so trust the number of fires more.")
+```
+
+### Both together
+
+```{r}
+#| label: both
+#| fig-height: 3.6
+#| fig-cap: "Drying and leftover fuel together: times the fire expected for the same kind of place. Gray: fewer than 5 years with any such fire."
+v <- if (have_fod) "starts" else "acres"; B <- P[!is.na(left)]
+B <- fire_ratio(B[, .(kind, class = paste(drying, left, sep = "|"), fire_year, land, fire = get(v))], 2)
+B$drying <- factor(sub("\\|.*", "", B$class), dl); B$left <- factor(sub(".*\\|", "", B$class), ll); B$ratio[B$years_with_fire < 5] <- NA
+ggplot(B, aes(drying, left, fill = log2(pmin(pmax(ratio, 1/3), 3)))) + geom_tile(colour = "white", linewidth = 1.5) + geom_text(aes(label = ifelse(is.na(ratio), "", num(ratio, 1)))) +
+  scale_fill_gradient2(low = "#2a78d6", mid = "grey95", high = "#eb6834", midpoint = 0, limits = log2(c(0.33, 3.01)), na.value = "grey80", guide = "none") + labs(x = NULL, y = "Leftover fuel") + theme(panel.grid = element_blank())
+```
+
+## Fuel but little fire
+
+```{r}
+#| label: enough
+#| results: asis
+#| echo: false
+note("How much leftover fuel is enough? ", pct(s$enough_share), " of the acres burned since ", min(yrs), " had at least **", num(enough), " lb/acre** left from the year before. We use that as the mark. It describes where fires did burn and isn't a physical limit.")
+```
+
+```{r}
+#| label: wide
+#| fig-height: 4.2
+#| fig-cap: "Share of the desert with enough leftover fuel each year, colored by how the fire season turned out. Tall blue bars are years with widespread fuel and little fire."
+ggplot(A, aes(fire_year, 100 * wide, fill = class)) + geom_col(width = 0.8) + scale_fill_manual(values = col, labels = class_name, name = NULL) + scale_x_continuous(breaks = year_breaks) + labs(x = "Fire year", y = "% of the desert") + theme(panel.grid.major.x = element_blank())
+```
+
+```{r}
+#| label: map
+#| fig-height: 6
+#| fig-cap: !expr cap_map
+grid <- geo_prism_grid(cfg); m <- cbind(M, setNames(as.data.frame(terra::xyFromCell(grid, M$cell)), c("x", "y")))
+ggplot(m) + geom_raster(aes(x, y, fill = state)) + scale_fill_manual(values = setNames(c("#2a78d6", "#eb6834", "grey88"), levels(m$state)), name = NULL, guide = guide_legend(nrow = 1)) + boundary_layers() +
+  coord_sf(xlim = c(-117.2, -109.2), ylim = c(31.2, 35.7), expand = FALSE) + labs(x = NULL, y = NULL) + theme(panel.grid = element_blank(), legend.box = "vertical")
+```
+
+## What this can't tell us
+
+- **`r length(yrs)` years is short,** and a few of them hold most of the acres. Read the signals as leads to test.
+- **Ignitions, wind and firefighting aren't here.** A place with fuel and no fire may just not have had a spark on a bad day.
+- **RAP is uncertain where there is little grass,** which is much of the open desert. Compare years at a place more than one place with another.
+- **Greenness is all plants.** A drying date may belong to shrubs more than grass.
+- **Fires near a cell's edge** are counted at a location good to about a mile, and small fires may be missing from the record.
+- **It shows what goes together,** not what causes what.
+
+## How it is calculated
+
+- **Drying dates** come from [page 06](06_spring_curing.qmd). Days later than usual are against the cell's own median, over cells with a date in at least 5 years.
+- **Burned land is left out of the dates.** A fire can turn a cell brown early. A cell's date isn't used when more than `r pct(s$burned_max)` of it burned before the monsoon that year, and each cell takes the middle date of the unburned cells within `r s$window_cells` cells of it.
+- **Early and late** mean `r s$late_days` days or more from the usual date. **More or less leftover fuel** means above `r lr[2]` or below `r lr[1]` times the cell's median.
+- **Fires** are those that started April to September: acres inside the desert from [MTBS](../catalog/mtbs.qmd) (about 1,000 acres and up)`r if (have_fod) paste0(", and starts that reached ", big_ac, " acres from [FPA FOD](../catalog/fpa_fod.qmd)") else ""`. Zones and big and quiet years are those of [page 05](05_climate_before_big_fire_years.qmd).
+- **Expected fire** is the average rate for that kind of place over all years: three distances from the uplands by three levels of usual production.
+- Settings are in `config.yml` (`curing_fire`) and the code is in `R/build_curing_fire.R`. The new cutoffs are [working choices](../docs/working_choices.md) that the team hasn't confirmed yet.

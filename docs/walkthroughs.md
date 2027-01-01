@@ -24,6 +24,7 @@ To keep your own changes, save the script under a new name that starts with `my_
 | [04. Daily climate indices](../analyses/04_daily_climate_indices.qmd) | `walkthroughs/04_daily_indices.R`: how rain at one station turns into growth days, growth memory and the drying clock, in fire years 2002 and 2005 | NOAA station records. The script downloads them (about 8 MB) |
 | [05. Climate before big fire years](../analyses/05_climate_before_big_fire_years.qmd) | Not written yet | |
 | [06. Spring curing dates](../analyses/06_spring_curing.qmd) | Not written yet | |
+| [07. Fuel, drying dates and fire years](../analyses/07_curing_and_fire.qmd) | Not written yet | |
 
 Ask Claude for any that aren't written yet.
 

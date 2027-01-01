@@ -46,6 +46,18 @@ The definitions and assumptions our results rest on, kept in one place so we can
 
 : {tbl-colwidths="[30,27,13,18,12]"}
 
+## Fuel and fire
+
+| Choice | Why | Status | Revisit when | Set in |
+|---|---|---|---|---|
+| **Leftover fuel** is RAP's grass and forb production for the calendar year before the fire season. | It all grew before the season. The fire year's own figure includes growth after it. | Not confirmed, proposed Jan 1, 2027 | We can estimate how much is grazed or decays | `R/build_curing_fire.R` |
+| **Dates are not taken from burned land:** a cell is left out when more than 1% of it burned before the monsoon that year, and places use the middle date of the unburned cells around them. | A fire turns land brown and would look like early drying. | Not confirmed, proposed Jan 1, 2027 | A result rests on places next to large fires | `curing_fire: burned_max`, `window_cells` |
+| **Dried early or late:** at least 10 days from a place's usual date. | Dates can miss by about a week. | Not confirmed, proposed Jan 1, 2027 | A result changes at 7 or 14 days | `curing_fire: late_days` |
+| **More or less leftover fuel than usual:** above 1.25 or below 0.75 times the place's median. | A plain split that compares a place with itself. | Not confirmed, proposed Jan 1, 2027 | A result changes with other limits | `curing_fire: leftover_ratio` |
+| **Enough fuel to burn:** the leftover fuel that 75% of the burned acres had at least. | Describes where fires did burn. It is not a physical limit, and a few large fires decide it. | Not confirmed, proposed Jan 1, 2027 | A fuels partner can suggest a limit | `curing_fire: enough_share` |
+
+: {tbl-colwidths="[30,27,13,18,12]"}
+
 ## Climate
 
 | Choice | Why | Status | Revisit when | Set in |
