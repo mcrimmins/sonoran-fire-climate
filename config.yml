@@ -59,6 +59,7 @@ default:
     drought:    { dir: "drought", in: processed }   # daily SPI, SPEI, EDDI on the PRISM grid
     daily_indices: { dir: "daily_indices", in: processed }   # growth days, growth memory, drying clock, rain rhythm (PRISM grid)
     curing:     { dir: "curing", in: processed }     # spring curing dates, 250 m and 4 km (~1 GB)
+    walkthroughs: { dir: "walkthroughs", in: processed }   # small public slices read by walkthroughs/data_*.R
     ghcn_stations: { dir: "ghcn_stations" }   # daily records of the long-running stations below (~20 MB)
 
   # Study area polygons (study_area_sf() in R/setup.R).
