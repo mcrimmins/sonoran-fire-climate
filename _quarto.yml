@@ -42,6 +42,7 @@ website:
               - catalog/daily_indices.qmd
               - catalog/urma.qmd
               - catalog/era5.qmd
+              - catalog/fire_weather.qmd
               - catalog/raws.qmd
               - catalog/synoptic.qmd
               - catalog/lightning.qmd
