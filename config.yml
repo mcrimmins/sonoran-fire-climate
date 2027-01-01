@@ -61,6 +61,7 @@ default:
     fire_weather: { dir: "fire_weather", in: processed }   # fire weather hours per day, and how long spells last (ERA5-Land grid)
     fire_weather_hours: { dir: "fire_weather_hours", in: processed }   # working copy of the hourly values behind it (~12 GB); can be deleted, not sent anywhere
     curing:     { dir: "curing", in: processed }     # spring curing dates, 250 m and 4 km (~1 GB)
+    fuel_summary: { dir: "fuel_summary", in: processed }   # growth, leftover fuel, and RAP against RPMS, 30 m and 4 km
     walkthroughs: { dir: "walkthroughs", in: processed }   # small public slices read by walkthroughs/data_*.R
     ghcn_stations: { dir: "ghcn_stations" }   # daily records of the long-running stations below (~20 MB)
 
@@ -522,6 +523,20 @@ default:
     reference_years: [2016, 2025]   # normals for RPMS anomalies (a cell needs min_valid_years)
     min_valid_years: 8
     min_reference: 50               # lbs/acre; percent of average only above this
+
+  # Fuel growth against normal, leftover fuel, and where RAP and RPMS agree (R/build_fuel_summary.R). Working choices, not
+  # confirmed (docs/working_choices.md). Also used: rpms: reference_years, min_valid_years, min_reference and tree_cover_max for
+  # the comparison, and curing_fire: leftover_ratio for more or less than usual.
+  fuel_summary:
+    normal_years: [1991, 2020]       # RAP only; the same normal years as the climate data
+    min_share_years: 0.8             # a pixel needs this share of them
+    limits: [100, 200, 300, 500]     # lb/acre: share of each 4 km cell with at least this much growth
+    agree_r: 0.56                    # rank correlation over the ten RPMS years; by chance alone under 5% of pixels reach it
+    block_sizes: [1, 8, 33]          # agreement is also measured for blocks of this many pixels on a side (30 m, 240 m, 1 km)
+    min_block_share: 0.25            # a block counts when this share of its pixels can be compared
+    tile_pixels: 792                 # a multiple of the block sizes; about 15 miles
+    worker_gb: 4                     # a tile of this size takes about 3.5 GB
+    workers: 16                      # tiles at once; fewer when the machine has fewer cores or less than worker_gb free for each
 
   # MODIS 250 m NDVI, Terra MOD13Q1 + Aqua MYD13Q1 Collection 6.1 (R/download_modis_ndvi.R): 16-day
   # composites 8 days apart, 2000 on, for green-up and curing timing. From Microsoft Planetary Computer

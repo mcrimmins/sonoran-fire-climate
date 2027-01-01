@@ -50,6 +50,7 @@ website:
             contents:
               - catalog/rap.qmd
               - catalog/rpms.qmd
+              - catalog/fuel_summary.qmd
               - catalog/modis_ndvi.qmd
               - catalog/rcmap_eag.qmd
           - section: "Study area, land and infrastructure"

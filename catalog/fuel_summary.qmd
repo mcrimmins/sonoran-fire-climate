@@ -1,0 +1,172 @@
+---
+title: "Fuel growth, leftover fuel, and how far two products agree"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(here::here("R/catalog.R"))
+source(here::here("R/build_fuel_summary.R"))
+ds <- catalog_dataset("fuel_summary", pattern = "\\.(tif|csv)$")
+ds$files <- ds$files[!grepl("^(parts|test)/", ds$files$rel), ]; ds$available <- nrow(ds$files) > 0
+pct <- function(x, d = 0) sprintf(paste0("%.", d, "f%%"), x)
+blue <- "#2a78d6"; orange <- "#eb6834"
+knitr::opts_chunk$set(fig.width = 8, dpi = 110)
+```
+
+```{r}
+#| label: header
+#| results: asis
+#| echo: false
+catalog_header(ds)
+catalog_exit_if_missing(ds)
+if (!file.exists(fuel_file("summary.rds"))) { cat("The run isn't finished on this machine yet.\n"); knitr::knit_exit() }
+I <- readRDS(fuel_file("summary.rds")); s <- I$settings; lim <- s$usual_range
+D <- read_fuel_4km(); D[, w := pixels * inside]; D <- D[cell %in% D[inside > 0, unique(cell)]]
+lw <- D[!is.na(growth), .(cell, year = year + 1L, lw = w)]; D[lw, lw := i.lw, on = c("cell", "year")]
+wm <- function(x, w) { k <- !is.na(x) & !is.na(w); if (any(k)) sum(x[k] * w[k]) / sum(w[k]) else NA_real_ }
+Y <- D[, c(list(growth = wm(growth, w), annual = wm(annual, w), perennial = wm(perennial, w), more = 100 * wm(more, rated * inside), less = 100 * wm(less, rated * inside), leftover = wm(leftover, lw)),
+           stats::setNames(lapply(s$limits, function(l) 100 * wm(get(paste0("leftover_ge", l)), lw)), paste0("l", s$limits))), keyby = year]
+usual <- median(Y[year %in% s$normal_years]$growth); Y[, `:=`(pct = 100 * growth / usual, left_pct = 100 * leftover / usual)]
+n <- Y[year %in% s$normal_years]$growth; Y[, rank := rank(-growth, na.last = "keep", ties.method = "min")]
+C1 <- fread(fuel_file("cells_4km.csv")); C1[, share_in := inside / pixels]; st <- vapply(1:5, function(j) sum(C1[[paste0("s", j)]] * C1$share_in), 0); st <- 100 * st / sum(st)
+K <- fread(fuel_file("compare_4km.csv"))[C1[, .(cell, share_in)], on = "cell", nomatch = NULL][, w := pixels * share_in]
+P <- K[, .(rap = wm(rap, w), rpms = wm(rpms, w), same = 100 * wm(same_side, w), gap = wm(gap, w)), keyby = year]; P[, `:=`(rap_pct = 100 * rap / mean(rap), rpms_pct = 100 * rpms / mean(rpms))]
+A4 <- fuel_agreement_4km()[C1[inside > 0, .(cell, share_in)], on = "cell", nomatch = NULL]; r_all <- cor(P$rap, P$rpms, method = "spearman")
+Z <- fread(fuel_file("r_by_size.csv")); span <- paste(range(s$normal_years), collapse = "\u2013"); both <- paste(range(s$reference_years), collapse = "\u2013"); last <- max(Y[!is.na(growth)]$year)
+on_map <- function(cell, v) { g <- geo_prism_grid(cfg); terra::values(g) <- NA_real_; g[cell] <- v; g }
+```
+
+This dataset answers three questions about fine fuel for every 30 m pixel of the study area. How did each year's growth compare with normal? How much was left over from the year before? And where do our two fuel products tell different stories? It describes fuel only, and doesn't compare it with fires.
+
+| Term | Meaning here |
+|---|---|
+| **Growth** | New grass and forb growth in a calendar year, from [RAP](rap.qmd), in pounds per acre |
+| **Usual** | A pixel's median growth, `r span`. More or less than usual means above `r lim[2]` or below `r lim[1]` times that |
+| **Leftover fuel** | The growth of the calendar year before a fire year. It is what grew, so grazing, decay and fire can only lower it |
+| **Agreement** | Whether RAP and [RPMS](rpms.qmd) rank the same years high and low at a place, `r both` |
+
+The limits are starting values we haven't agreed on yet ([working choices](../docs/working_choices.md)).
+
+## Summary
+
+```{r}
+#| label: summary
+#| results: asis
+#| echo: false
+top <- Y[order(-growth)][1:3]; low <- Y[order(growth)][1:3]; f <- Y[year == last + 1]
+cat(sprintf("- **Usual growth is about %.0f lb/acre** averaged over the study area's natural land. The most was in %s, and the least in %s.\n", usual, paste(top$year, collapse = ", "), paste(low$year, collapse = ", ")))
+cat(sprintf("- **Growth in %d was %s of usual,** so fire year %d starts with about that much leftover fuel. %s of the land had more than usual in %d, and %s had less.\n", last, pct(f$left_pct), last + 1, pct(Y[year == last]$more), last, pct(Y[year == last]$less)))
+cat(sprintf("- **RAP and RPMS agree on good and bad years at %s of 30 m pixels.** At %s there is no clear agreement, and %s grows too little to compare.\n", pct(st[1]), pct(st[2]), pct(st[3])))
+cat(sprintf("- **Averaged over the whole study area,** the two rank the %d years with a correlation of %.2f (1 = the same order).\n", nrow(P), r_all))
+```
+
+## Each year against normal
+
+```{r}
+#| label: fig-years
+#| fig-height: 3.6
+#| fig-cap: !expr sprintf("Growth in each calendar year, averaged over the natural land of the study area. The line is the median of %s.", span)
+Y[!is.na(growth)] |> tidyr::pivot_longer(c(annual, perennial)) |> ggplot(aes(year, value, fill = factor(name, c("annual", "perennial"), c("Annual", "Perennial")))) + geom_col(width = 0.75) + geom_hline(yintercept = usual, linetype = "dashed", colour = "grey30") +
+  scale_fill_manual(values = c(Annual = "#eda100", Perennial = blue), name = NULL) + scale_x_continuous(breaks = year_breaks) + labs(x = NULL, y = "Growth (lb/acre)") + theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+An average can hide a patchy year. The next figure shows how much of the land grew more or less than usual, counted pixel by pixel. Pixels that usually grow less than `r s$min_reference` lb/acre aren't rated.
+
+```{r}
+#| label: fig-share
+#| fig-height: 3.2
+#| fig-cap: !expr sprintf("Share of rated land with more than %.2f times or less than %.2f times its usual growth.", lim[2], lim[1])
+Y[!is.na(growth)] |> mutate(less = -less) |> tidyr::pivot_longer(c(more, less)) |> ggplot(aes(year, value, fill = factor(name, c("more", "less"), c("More than usual", "Less than usual")))) + geom_col(width = 0.75) + geom_hline(yintercept = 0, colour = "grey30") +
+  scale_fill_manual(values = c(`More than usual` = blue, `Less than usual` = orange), name = NULL) + scale_x_continuous(breaks = year_breaks) + scale_y_continuous(labels = function(v) paste0(abs(v), "%"), limits = c(-100, 100)) + labs(x = NULL, y = "Share of land") + theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+```{r}
+#| label: fig-usual
+#| fig-height: 3.6
+#| fig-cap: !expr sprintf("Usual growth, and how much it changes from year to year (the standard deviation as a percent of the average, %s), where usual growth is at least %d lb/acre.", span, as.integer(s$min_reference))
+#| layout-ncol: 2
+U <- D[year %in% s$normal_years & inside > 0, .(usual = usual[1], cv = 100 * sd(growth) / mean(growth)), by = cell]
+print(map_raster(on_map(U$cell, U$usual), "Usual growth", "lb/acre")); print(map_raster(on_map(U$cell, ifelse(U$usual >= s$min_reference, U$cv, NA)), "Year-to-year change", "%", "magma"))
+```
+
+## Leftover fuel
+
+```{r}
+#| label: leftover
+x <- Y[!is.na(leftover)][order(-year)]; x <- rbind(x[1:10], x[-(1:10)][order(-leftover)][1:5])
+data.frame(`Fire year` = as.character(x$year), `Leftover fuel (lb/acre)` = round(x$leftover), `Percent of usual` = pct(x$left_pct), sapply(stats::setNames(s$limits, paste("Land with at least", s$limits, "lb/acre")), function(l) pct(x[[paste0("l", l)]])), check.names = FALSE) |>
+  kable_df(caption = "Growth of the calendar year before, study-area average: the last ten fire years, then the five earlier ones with the most.")
+```
+
+```{r}
+#| label: fig-leftover
+#| fig-height: 4.4
+#| fig-cap: !expr sprintf("Leftover fuel going into fire year %d, as a percent of usual growth (colors stop at 250%%). Blank where usual growth is under %d lb/acre.", last + 1L, as.integer(s$min_reference))
+m <- D[year == last + 1 & cell %in% U$cell & !is.na(leftover_pct)]
+if (nrow(m)) map_raster(on_map(m$cell, pmin(m$leftover_pct, 250)), paste("Fire year", last + 1), "% of usual", "cividis")
+```
+
+## Where RAP and RPMS disagree
+
+The two products measure different things. RAP adds up a year's grass and forb growth. RPMS gives the peak production of all vegetation, and its files don't state the units. So we compare how each year ranks at a place, not the amounts.
+
+```{r}
+#| label: fig-products
+#| fig-height: 3.2
+#| fig-cap: !expr sprintf("Each year as a percent of the same product's %s average, over the land where both can be compared.", both)
+tidyr::pivot_longer(P, c(rap_pct, rpms_pct)) |> ggplot(aes(year, value, colour = factor(name, c("rap_pct", "rpms_pct"), c("RAP", "RPMS")))) + geom_hline(yintercept = 100, colour = "grey60") + geom_line(linewidth = 0.9) + geom_point(size = 2) +
+  scale_colour_manual(values = c(RAP = blue, RPMS = orange), name = NULL) + scale_x_continuous(breaks = s$reference_years) + labs(x = NULL, y = "% of its average") + theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+```{r}
+#| label: years-agree
+data.frame(Year = as.character(P$year), `RAP, % of average` = pct(P$rap_pct), `RPMS, % of average` = pct(P$rpms_pct), `Land on the same side of average in both` = pct(P$same), `Typical gap (points)` = round(P$gap), check.names = FALSE) |>
+  kable_df(caption = "By year, counted over 30 m pixels. A coin toss would put 50% of the land on the same side. The gap is the difference between the two percentages at a pixel.")
+```
+
+```{r}
+#| label: status
+data.frame(Status = fuel_status, `Share of study area` = pct(st, 1), check.names = FALSE) |> kable_df(caption = sprintf("Every 30 m pixel has one status. Agree = a rank correlation of at least %.2f, which unrelated records would reach at about 5%% of pixels.", s$agree_r))
+```
+
+```{r}
+#| label: fig-agree
+#| fig-height: 4.6
+#| fig-cap: "Rank correlation of the two products' years in each 4 km cell, from cell averages. Near 1, they rank the years alike. Near 0 or below, a fuel number there depends on which product is used."
+m <- A4[!is.na(r)]; x <- as.data.frame(terra::project(on_map(m$cell, m$r), "EPSG:4326"), xy = TRUE, na.rm = TRUE); names(x)[3] <- "value"
+ggplot(x) + geom_raster(aes(x, y, fill = value)) + scale_fill_gradient2(low = "#b5431a", mid = "#f0efec", high = "#1c5cab", midpoint = 0, limits = c(-1, 1), name = "Rank\ncorrelation") + base_layers()
+```
+
+Does it help to average over larger areas? Single pixels carry noise, and the two grids don't line up exactly.
+
+```{r}
+#| label: by-size
+z <- Z[, { k <- rep(from + 0.025, n); .(Places = sum(n), mid = if (sum(n)) from[which(cumsum(n) >= sum(n) / 2)[1]] + 0.025 else NA_real_, ok = 100 * sum(agree) / sum(n)) }, by = size_m]
+a <- A4[!is.na(r)]; z <- rbind(z, data.table(size_m = 4000, Places = nrow(a), mid = median(a$r), ok = 100 * mean(a$r >= s$agree_r)))
+data.frame(`Size of a place` = ifelse(z$size_m < 900, paste(z$size_m, "m"), ifelse(z$size_m < 2000, "1 km", "4 km")), Places = z$Places, `Middle rank correlation` = sprintf("%.2f", z$mid), `Agree` = pct(z$ok), check.names = FALSE) |> kable_df()
+```
+
+## Using it
+
+- **By 4 km cell and year** in R: `read_fuel_4km()` in `R/build_fuel_summary.R` gives growth, percent of usual and rank, with the leftover fuel for the same fire year beside them. `fuel_agreement_4km()` gives the agreement of each cell.
+- **At 30 m:** `usual_30m.tif` and `agreement_30m.tif` cover the study area and 5 km around it. `fuel_map(year, area)` draws any year's growth and leftover fuel for a smaller place, on a machine with the RAP files.
+- **For other languages:** `growth_4km.csv`, `compare_4km.csv` and `cells_4km.csv`. Their columns are described at the top of the script.
+- **Before resting a result on fuel,** check that it holds where the two products agree.
+
+## How it is calculated
+
+- **Screens:** farmland, towns and water are left out. For the comparison, so are pixels with `r rpms_cfg(cfg)$tree_cover_max`% or more tree cover.
+- **Grid:** the 30 m RPMS grid. Each pixel takes the nearest RAP value, without averaging.
+- **RPMS** is always the annual layer, which is the largest of the four quarters. Quarters are never added up.
+- **Years needed:** `r pct(100 * s$min_share_years)` of the normal years for usual growth, and `r s$min_valid_years` of the ten shared years for the comparison.
+- **Burned land** isn't taken out, so leftover fuel is too high where last year's growth burned.
+
+Settings are in `config.yml` (`fuel_summary`). After a change, run `Rscript R/run_fuel_summary.R` again on the ThinkStation.
+
+```{r}
+#| label: footer
+#| results: asis
+#| echo: false
+catalog_footer()
+```
