@@ -1,18 +1,25 @@
-# Hourly fire weather from ERA5-Land: for each day and 0.1 degree cell since 1979, how many hours were hot, dry and windy
-# at once, and how long such spells lasted. Input for later comparisons with fires, not a fire danger index: it says
-# nothing about fuel. Run with R/run_fire_weather.R (heavy: ThinkStation). Settings: config.yml fire_weather.
+# Hourly fire weather from ERA5-Land: for each day and 0.1 degree cell since 1979, how many "fire weather hours" there were
+# (heat, low humidity and wind together), and how long spells of them lasted. Input for later comparisons with fires, not a
+# fire danger index: it says nothing about fuel. Run with R/run_fire_weather.R (heavy: ThinkStation). Settings: config.yml
+# fire_weather.
+#
+# NOT the Hot-Dry-Windy Index (HDW; Srock et al. 2018, doi:10.3390/atmos9070279). HDW is one number per time: the highest wind
+# speed times the highest VPD found in the lowest 500 m of air. Ours are counts of hours past each cell's own cutoffs, from
+# surface values. Don't name anything here hdw.
 #
 # Definitions (working choices, docs/working_choices.md):
 #   hot, dry, windy   an hour at or beyond the cell's own cutoff: its warmest, driest and windiest quarter of all hours,
 #                     day and night, in April to September 1991-2020. Strong wind = its windiest tenth.
 #                     Cutoffs belong to the cell because ERA5-Land wind is about 0.8 m/s too low (R/check_wind.R) but
 #                     follows changes well. One set for the whole year, so a windy January day is not called "hot".
+#   fire weather hour (fwx)      an hour past all three cutoffs
+#   dry wind hour (dry_wind)     an hour past the dry and windy cutoffs, at any temperature
 #   spell             hours in a row that meet a condition. It counts for the day on which it starts, at its full length,
 #                     past midnight if need be.
-#   drying wind       vapor pressure deficit (VPD) x wind speed, kPa m/s. The Hot-Dry-Windy Index multiplies the same two
-#                     (Srock et al. 2018, doi:10.3390/atmos9070279), but takes the highest of each in the lowest 500 m; this
-#                     uses surface values of the same hour. Its rank for the time of year follows McDonald et al. 2018
-#                     (doi:10.3390/atmos9070285): days up to 7 before or after on the calendar, in the normal years.
+#   VPD x wind (vpd_wind)        vapor pressure deficit x wind speed of the same hour, kPa m/s. The closest thing here to HDW,
+#                     which multiplies the same two, but this uses 2 m air and 10 m wind, and HDW is in hPa m/s. Its rank for
+#                     the time of year follows HDW's climatology (McDonald et al. 2018, doi:10.3390/atmos9070285): days up to
+#                     7 before or after on the calendar, in the normal years.
 # Days are Arizona days (UTC-7), midnight to midnight.
 #
 # Files, in datasets: fire_weather (processed):
@@ -38,18 +45,18 @@ fire_weather_grids <- list(
   hot_hours      = list(units = "hours", scale = 1, label = "Hours that were hot"),
   dry_hours      = list(units = "hours", scale = 1, label = "Hours that were dry"),
   windy_hours    = list(units = "hours", scale = 1, label = "Hours that were windy"),
-  hdw_hours      = list(units = "hours", scale = 1, label = "Hours hot, dry and windy at once"),
-  hdw_spell      = list(units = "hours", scale = 1, label = "Longest hot, dry and windy spell starting that day"),
-  hdw_start      = list(units = "hour of day", scale = 1, label = "Hour (Arizona time) at which that spell starts; missing when there is none"),
-  dw_hours       = list(units = "hours", scale = 1, label = "Hours dry and windy at once, at any temperature"),
-  dw_spell       = list(units = "hours", scale = 1, label = "Longest dry and windy spell starting that day"),
-  hdw_strong_hours = list(units = "hours", scale = 1, label = "Hours hot and dry with strong wind"),
-  hdw_strong_spell = list(units = "hours", scale = 1, label = "Longest spell of them starting that day"),
-  dw_strong_hours  = list(units = "hours", scale = 1, label = "Hours dry with strong wind, at any temperature"),
-  dw_strong_spell  = list(units = "hours", scale = 1, label = "Longest spell of them starting that day"),
-  drying_wind    = list(units = "kPa m/s", scale = 0.01, label = "Highest hourly VPD x wind speed"),
-  drying_wind_rank = list(units = "%", scale = 0.1, label = "Rank of drying_wind among days at this time of year in the normal years (100 = highest)"))
-fw_conditions <- c("hdw", "dw", "hdw_strong", "dw_strong")
+  fwx_hours      = list(units = "hours", scale = 1, label = "Fire weather hours: past the hot, dry and windy cutoffs together"),
+  fwx_spell      = list(units = "hours", scale = 1, label = "Longest spell of fire weather hours starting that day"),
+  fwx_start      = list(units = "hour of day", scale = 1, label = "Hour (Arizona time) at which that spell starts; missing when there is none"),
+  dry_wind_hours       = list(units = "hours", scale = 1, label = "Dry wind hours: past the dry and windy cutoffs, at any temperature"),
+  dry_wind_spell       = list(units = "hours", scale = 1, label = "Longest spell of dry wind hours starting that day"),
+  fwx_strong_hours = list(units = "hours", scale = 1, label = "Fire weather hours with strong wind"),
+  fwx_strong_spell = list(units = "hours", scale = 1, label = "Longest spell of them starting that day"),
+  dry_wind_strong_hours  = list(units = "hours", scale = 1, label = "Dry wind hours with strong wind"),
+  dry_wind_strong_spell  = list(units = "hours", scale = 1, label = "Longest spell of them starting that day"),
+  vpd_wind    = list(units = "kPa m/s", scale = 0.01, label = "Highest hourly VPD x wind speed, surface values (not the Hot-Dry-Windy Index)"),
+  vpd_wind_rank = list(units = "%", scale = 0.1, label = "Rank of vpd_wind among days at this time of year in the normal years (100 = highest)"))
+fw_conditions <- c("fwx", "dry_wind", "fwx_strong", "dry_wind_strong")
 
 fire_weather_file <- function(name, year, dir = data_path("fire_weather")) file.path(dir, name, sprintf("%s_%d.nc", name, year))
 fw_settings <- function(cfg = load_config()) { s <- cfg$fire_weather; s$utc_offset <- cfg$era5_summary$utc_offset; s }
@@ -152,7 +159,7 @@ hour_conditions <- function(temp, rh, wind, cut) {
   at <- function(x, n) fw_bin(x, fw_bins[[n]])
   hot <- at(temp, "temp") >= at(cut[, "hot"], "temp"); dry <- at(rh, "rh") <= at(cut[, "dry"], "rh")
   w <- at(wind, "wind"); windy <- w >= at(cut[, "windy"], "wind"); strong <- w >= at(cut[, "strong"], "wind")
-  list(hot = hot, dry = dry, windy = windy, dw = dry & windy, hdw = hot & dry & windy, dw_strong = dry & strong, hdw_strong = hot & dry & strong)
+  list(hot = hot, dry = dry, windy = windy, dry_wind = dry & windy, fwx = hot & dry & windy, dry_wind_strong = dry & strong, fwx_strong = hot & dry & strong)
 }
 
 # Spells of one condition. f: cells x hours, where hour 1 is the hour before the first day and the days are followed by
@@ -178,7 +185,7 @@ fw_year <- function(year, cut, grid, s, dir, out) {
   x <- lapply(setNames(names(fw_scale), names(fw_scale)), function(v) read_hours(v, y$from - 1, 1 + n + pad, dir))
   own <- 1 + seq_len(n); C <- hour_conditions(x$temp, x$rh, x$wind, cut)
   drying <- sat_vp(x$temp[, own]) * (1 - x$rh[, own] / 100) * x$wind[, own]; rm(x)
-  day <- list(drying_wind = by_day(drying, "max")); rm(drying)
+  day <- list(vpd_wind = by_day(drying, "max")); rm(drying)
   for (v in names(C)) day[[paste0(v, "_hours")]] <- by_day(C[[v]][, own] + 0, "sum")
   zones <- grid$zones; season <- as.character(season_of(y$days)); hs <- rep(season, each = 24); hr <- rep(0:23, nd); spells <- list()
   clock <- do.call(rbind, lapply(names(zones), function(z) {
@@ -188,29 +195,29 @@ fw_year <- function(year, cut, grid, s, dir, out) {
   }))
   for (v in fw_conditions) {
     k <- day_spells(C[[v]], nd); C[[v]] <- NULL
-    day[[paste0(v, "_spell")]] <- k$longest; if (v == "hdw") day$hdw_start <- k$start
+    day[[paste0(v, "_spell")]] <- k$longest; if (v == "fwx") day$fwx_start <- k$start
     for (z in names(zones)) for (sn in unique(season)) {
       a <- k$each[zones[[z]], hs == sn]; a <- a[!is.na(a) & a > 0]; if (!length(a)) next
       t <- table(a); spells[[length(spells) + 1]] <- data.frame(year = year, season = sn, region = z, condition = v, hours = as.integer(names(t)),
                                                                spells = signif(as.vector(t) / length(zones[[z]]), 5))
     }
   }
-  for (v in setdiff(names(fire_weather_grids), c("drying_wind_rank"))) { k <- fire_weather_grids[[v]]
+  for (v in setdiff(names(fire_weather_grids), c("vpd_wind_rank"))) { k <- fire_weather_grids[[v]]
 
     write_drought_nc(day[[v]], grid$raster, y$days, fire_weather_file(v, year, out), v, k$label, k$units, k$scale) }
-  has <- colSums(!is.na(day$hdw_hours)) > 0
+  has <- colSums(!is.na(day$fwx_hours)) > 0
   daily <- do.call(rbind, lapply(names(zones), function(z) {
-    means <- lapply(day[setdiff(names(fire_weather_grids), c("hdw_start", "drying_wind_rank"))], function(m) signif(col_means(m, zones[[z]]), 5))
+    means <- lapply(day[setdiff(names(fire_weather_grids), c("fwx_start", "vpd_wind_rank"))], function(m) signif(col_means(m, zones[[z]]), 5))
     share <- lapply(setNames(fw_conditions, paste0("share_", fw_conditions)), function(v) signif(col_means((day[[paste0(v, "_hours")]] >= s$long_hours) + 0, zones[[z]]), 5))
     data.frame(date = y$days, region = z, means, share)[has, ]
   }))
   # per season and cell: hours, days with at least long_hours, and days with data
   sums <- lapply(split(seq_len(nd), factor(season, unique(season))), function(j) {
     f <- function(m) rowSums(m[, j, drop = FALSE], na.rm = TRUE)
-    cbind(days = rowSums(!is.na(day$hdw_hours[, j, drop = FALSE])), sapply(fw_conditions, function(v) f(day[[paste0(v, "_hours")]])),
+    cbind(days = rowSums(!is.na(day$fwx_hours[, j, drop = FALSE])), sapply(fw_conditions, function(v) f(day[[paste0(v, "_hours")]])),
           sapply(setNames(fw_conditions, paste0(fw_conditions, "_days")), function(v) f(day[[paste0(v, "_hours")]] >= s$long_hours)))
   })
-  capped <- max(day$dw_spell[zones[[1]], ], 0, na.rm = TRUE) >= pad                # only in the study area: over the Gulf a spell can last weeks
+  capped <- max(day$dry_wind_spell[zones[[1]], ], 0, na.rm = TRUE) >= pad                # only in the study area: over the Gulf a spell can last weeks
   list(year = year, daily = daily, clock = clock, spells = do.call(rbind, spells), sums = sums, days = sum(has), capped = capped)
 }
 
@@ -272,25 +279,25 @@ build_fire_weather <- function(overwrite = FALSE, months = NULL, cfg = load_conf
   one <- function(y) {
     f <- file.path(out, "parts", sprintf("year_%d.rds", y)); near <- format(all, "%Y") == y | all %in% as.Date(paste0(c(y - 1, y + 1), c("-12-01", "-01-01")))
     key <- list(fw_part_version, cut, unlist(s[c("long_hours", "spell_days")]), stamps[near], grid$zones); p <- fw_read(f)
-    nc <- fire_weather_file(setdiff(names(fire_weather_grids), "drying_wind_rank"), y, out)
+    nc <- fire_weather_file(setdiff(names(fire_weather_grids), "vpd_wind_rank"), y, out)
     if (!overwrite && !is.null(p) && identical(p$key, key) && all(file.exists(nc))) return(c(p$value, made = FALSE))
     v <- fw_year(y, cut, grid, s, dir, out); fw_save(list(key = key, value = v), f); c(v, made = TRUE)
   }
   res <- fw_parallel(years, one, s, "days"); made <- vapply(res, `[[`, NA, "made")
   if (any(vapply(res, `[[`, NA, "capped"))) era5_say("   a spell was longer than ", s$spell_days, " days and is cut there: raise spell_days")
 
-  rk <- fire_weather_file("drying_wind_rank", years, out); rk_key <- list(normal, s$pool_days); rf <- file.path(out, "parts", "rank.rds")
+  rk <- fire_weather_file("vpd_wind_rank", years, out); rk_key <- list(normal, s$pool_days); rf <- file.path(out, "parts", "rank.rds")
   if (any(made) || !all(file.exists(rk)) || !identical(fw_read(rf), rk_key)) {
     era5_say("4. Rank for the time of year")
     d <- lapply(years, function(y) local_year(y, 0)$days); days <- do.call(c, d)
-    x <- do.call(cbind, lapply(years, function(y) read_daily_matrix(fire_weather_file("drying_wind", y, out))))
-    yr <- as.integer(format(days, "%Y")); q <- rank_for_season(x, doy365(days), yr %in% normal, s$pool_days); k <- fire_weather_grids$drying_wind_rank
-    for (i in seq_along(years)) write_drought_nc(q[, yr == years[i]], grid$raster, d[[i]], rk[i], "drying_wind_rank", k$label, k$units, k$scale)
-    z <- do.call(rbind, lapply(names(grid$zones), function(z) data.frame(date = days, region = z, drying_wind_rank = signif(col_means(q, grid$zones[[z]]), 5))))
+    x <- do.call(cbind, lapply(years, function(y) read_daily_matrix(fire_weather_file("vpd_wind", y, out))))
+    yr <- as.integer(format(days, "%Y")); q <- rank_for_season(x, doy365(days), yr %in% normal, s$pool_days); k <- fire_weather_grids$vpd_wind_rank
+    for (i in seq_along(years)) write_drought_nc(q[, yr == years[i]], grid$raster, d[[i]], rk[i], "vpd_wind_rank", k$label, k$units, k$scale)
+    z <- do.call(rbind, lapply(names(grid$zones), function(z) data.frame(date = days, region = z, vpd_wind_rank = signif(col_means(q, grid$zones[[z]]), 5))))
     fw_save(z, file.path(out, "parts", "rank_zones.rds")); fw_save(rk_key, rf)
   }
   bind <- function(n) do.call(rbind, lapply(res, `[[`, n)); z <- fw_read(file.path(out, "parts", "rank_zones.rds")); daily <- bind("daily")
-  daily$drying_wind_rank <- z$drying_wind_rank[match(paste(daily$region, daily$date), paste(z$region, z$date))]
+  daily$vpd_wind_rank <- z$vpd_wind_rank[match(paste(daily$region, daily$date), paste(z$region, z$date))]
   csv <- function(x, n) utils::write.csv(x, file.path(out, "zones", n), row.names = FALSE, na = "")
   csv(daily[order(match(daily$region, names(grid$zones)), daily$date), ], "daily.csv"); csv(bind("clock"), "clock.csv"); csv(bind("spells"), "spells.csv")
 

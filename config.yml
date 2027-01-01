@@ -58,7 +58,7 @@ default:
     geo_4km:    { dir: "geo_4km", in: processed }   # all of the above per PRISM cell, and at each FPA FOD fire
     drought:    { dir: "drought", in: processed }   # daily SPI, SPEI, EDDI on the PRISM grid
     daily_indices: { dir: "daily_indices", in: processed }   # growth days, growth memory, drying clock, rain rhythm (PRISM grid)
-    fire_weather: { dir: "fire_weather", in: processed }   # hours per day that are hot, dry and windy, and how long spells last (ERA5-Land grid)
+    fire_weather: { dir: "fire_weather", in: processed }   # fire weather hours per day, and how long spells last (ERA5-Land grid)
     fire_weather_hours: { dir: "fire_weather_hours", in: processed }   # working copy of the hourly values behind it (~12 GB); can be deleted, not sent anywhere
     curing:     { dir: "curing", in: processed }     # spring curing dates, 250 m and 4 km (~1 GB)
     walkthroughs: { dir: "walkthroughs", in: processed }   # small public slices read by walkthroughs/data_*.R

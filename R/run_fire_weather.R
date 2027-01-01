@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
-# Hours per day that are hot, dry and windy at once, and how long they last, from hourly ERA5-Land (R/build_fire_weather.R;
-# settings: config.yml fire_weather). Heavy: run it on the ThinkStation, which reads ERA5 from the share.
+# Fire weather hours per day (heat, low humidity and wind together) and how long they last, from hourly ERA5-Land
+# (R/build_fire_weather.R; settings: config.yml fire_weather). Heavy: run it on the ThinkStation, which reads ERA5 from the share.
 #   Rscript R/run_fire_weather.R test     # one year: checks the method and the files, times the full run, keeps nothing
 #   Rscript R/run_fire_weather.R          # everything new or changed; it can be stopped, and a rerun continues where it was
 #   Rscript R/run_fire_weather.R fresh    # days and cutoffs again, from the working copy of the hourly values
@@ -52,11 +52,11 @@ test_fire_weather <- function() {
   cat(sprintf("\n%d, study area (%d cells). Cutoffs of the middle cell: hot %.1f C, dry %.0f%% humidity, windy %.1f m/s, strong wind %.1f m/s\n", year, info$cells[[1]],
               stats::median(cut[, 1]), stats::median(cut[, 2]), stats::median(cut[, 3]), stats::median(cut[, 4])))
   d <- utils::read.csv(file.path(out, "zones", "daily.csv")); d <- d[d$region == "Study area" & substr(d$date, 1, 4) == year, ]
-  cols <- c("hot_hours", "dry_hours", "windy_hours", "hdw_hours", "dw_hours", "hdw_strong_hours", "dw_strong_hours"); m <- rowsum(d[cols], substr(d$date, 6, 7)); print(round(rbind(m, year = colSums(m)), 1))
+  cols <- c("hot_hours", "dry_hours", "windy_hours", "fwx_hours", "dry_wind_hours", "fwx_strong_hours", "dry_wind_strong_hours"); m <- rowsum(d[cols], substr(d$date, 6, 7)); print(round(rbind(m, year = colSums(m)), 1))
   # every condition is a subset of the simpler ones, in every cell and on every day
   g <- lapply(setNames(names(fire_weather_grids), names(fire_weather_grids)), function(n) read_daily_matrix(fire_weather_file(n, year, out))); le <- function(x, y) all(g[[x]] <= g[[y]], na.rm = TRUE)
-  ok3 <- le("hdw_hours", "dw_hours") && le("dw_hours", "dry_hours") && le("dw_hours", "windy_hours") && le("hdw_hours", "hot_hours") && le("hdw_strong_hours", "hdw_hours") && le("hdw_strong_hours", "dw_strong_hours") &&
-    all(is.na(g$hdw_start) == (g$hdw_spell == 0), na.rm = TRUE) && max(g$hdw_hours, na.rm = TRUE) <= 24
+  ok3 <- le("fwx_hours", "dry_wind_hours") && le("dry_wind_hours", "dry_hours") && le("dry_wind_hours", "windy_hours") && le("fwx_hours", "hot_hours") && le("fwx_strong_hours", "fwx_hours") && le("fwx_strong_hours", "dry_wind_strong_hours") &&
+    all(is.na(g$fwx_start) == (g$fwx_spell == 0), na.rm = TRUE) && max(g$fwx_hours, na.rm = TRUE) <= 24
   cat("Hours and spells fit together:", if (ok3) "yes" else "NO", "\n")
   # the working copy against the finished ERA5 summaries, which were made by other code
   f <- data_path("era5_summary", "zones", "land_daily.csv"); ok4 <- TRUE
