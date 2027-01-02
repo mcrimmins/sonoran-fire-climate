@@ -318,6 +318,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fuel_summary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Fuel growth, leftover fuel, and how far two products agree</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/modis_ndvi.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MODIS NDVI (250 m, 8-day)</span></a>
   </div>
@@ -486,6 +492,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#drought-indices-spi-spei-eddi" id="toc-drought-indices-spi-spei-eddi" class="nav-link" data-scroll-target="#drought-indices-spi-spei-eddi">Drought indices (SPI, SPEI, EDDI)</a></li>
   <li><a href="#daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm" id="toc-daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm" class="nav-link" data-scroll-target="#daily-indices-growth-days-growth-memory-drying-clock-rain-rhythm">Daily indices (growth days, growth memory, drying clock, rain rhythm)</a></li>
   <li><a href="#ghcn-daily-stations" id="toc-ghcn-daily-stations" class="nav-link" data-scroll-target="#ghcn-daily-stations">GHCN-Daily stations</a></li>
+  <li><a href="#fuel-growth-leftover-fuel-and-rap-against-rpms" id="toc-fuel-growth-leftover-fuel-and-rap-against-rpms" class="nav-link" data-scroll-target="#fuel-growth-leftover-fuel-and-rap-against-rpms">Fuel growth, leftover fuel, and RAP against RPMS</a></li>
   <li><a href="#modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua" id="toc-modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua" class="nav-link" data-scroll-target="#modis-ndvi-250-m-mod13q1-terra-myd13q1-aqua">MODIS NDVI 250 m (MOD13Q1 Terra + MYD13Q1 Aqua)</a></li>
   <li><a href="#spring-curing-dates" id="toc-spring-curing-dates" class="nav-link" data-scroll-target="#spring-curing-dates">Spring curing dates</a></li>
   <li><a href="#usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag" id="toc-usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag" class="nav-link" data-scroll-target="#usgs-rcmap-weekly-herbaceous-and-exotic-annual-grass-cover-rcmap-eag">USGS RCMAP weekly herbaceous and exotic annual grass cover (RCMAP-EAG)</a></li>
@@ -672,11 +679,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 18%">
-<col style="width: 4%">
-<col style="width: 37%">
-<col style="width: 29%">
-<col style="width: 2%">
+<col style="width: 17%">
+<col style="width: 5%">
+<col style="width: 39%">
+<col style="width: 28%">
+<col style="width: 1%">
 <col style="width: 7%">
 </colgroup>
 <thead>
@@ -851,6 +858,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">R/download_ghcn_stations.R</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">Fuel growth, leftover fuel, and RAP against RPMS</td>
+<td style="text-align: left;">leftover fuel</td>
+<td style="text-align: left;">Leftover fuel is the growth of the calendar year before. Grazing, decay and fires are not taken off, so burned land still shows the fuel it had.</td>
+<td style="text-align: left;">Read it as the most that could be left. Leave out land that burned the year before when that matters.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_fuel_summary.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fuel growth, leftover fuel, and RAP against RPMS</td>
+<td style="text-align: left;">what agreement means</td>
+<td style="text-align: left;">RAP and RPMS both come from Landsat images, so they can be wrong together. RAP adds up grass and forb growth over the year; RPMS is the peak of all vegetation.</td>
+<td style="text-align: left;">Use disagreement as a warning. Don’t read agreement as proof, and don’t compare the two amounts.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_fuel_summary.R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fuel growth, leftover fuel, and RAP against RPMS</td>
+<td style="text-align: left;">ten years</td>
+<td style="text-align: left;">The two products overlap only in 2016-2025, so one unusual year can move a place’s agreement a lot.</td>
+<td style="text-align: left;">Look at patterns over many cells, not single ones.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_fuel_summary.R</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Spring curing dates</td>
 <td style="text-align: left;">all plants</td>
 <td style="text-align: left;">Dates follow the greenness of all plants in a 250 m pixel. In much of the desert that is mostly shrubs and cactus.</td>
@@ -858,7 +889,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/build_curing.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</td>
 <td style="text-align: left;">after the fire</td>
 <td style="text-align: left;">The map shows the land in 2025, so at an older fire it may show what grew back.</td>
@@ -866,7 +897,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_landfire.R</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">LANDFIRE vegetation type (EVT) and fuel model (FBFM40)</td>
 <td style="text-align: left;">desert grass</td>
 <td style="text-align: left;">Fuel models probably miss grass that comes and goes with the rains.</td>
@@ -874,7 +905,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_landfire.R</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Wildland-urban interface and housing density</td>
 <td style="text-align: left;">block size</td>
 <td style="text-align: left;">Desert census blocks can be very large, so one density can cover a wide area.</td>
@@ -882,7 +913,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">R/download_wui.R</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">USGS 3DEP elevation, slope and aspect</td>
 <td style="text-align: left;">survey dates</td>
 <td style="text-align: left;">Elevation tiles come from surveys of different years.</td>
@@ -890,7 +921,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Assumed</td>
 <td style="text-align: left;">docs/data_manifest.csv</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">BLM Surface Management Agency</td>
 <td style="text-align: left;">one date</td>
 <td style="text-align: left;">The map shows who manages the land now, not at the time of older fires.</td>
@@ -2096,6 +2127,50 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: left;">Handled: the 4 km daily indices use gridMET evaporation.</td>
 <td style="text-align: left;">Our checks</td>
 <td style="text-align: left;">analyses/04_daily_climate_indices.qmd</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="fuel-growth-leftover-fuel-and-rap-against-rpms" class="level3">
+<h3 class="anchored" data-anchor-id="fuel-growth-leftover-fuel-and-rap-against-rpms"><a href="../catalog/fuel_summary.html">Fuel growth, leftover fuel, and RAP against RPMS</a></h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 50%">
+<col style="width: 32%">
+<col style="width: 2%">
+<col style="width: 7%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topic</th>
+<th style="text-align: left;">Caution</th>
+<th style="text-align: left;">What to do</th>
+<th style="text-align: left;">Basis</th>
+<th style="text-align: left;">Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">leftover fuel</td>
+<td style="text-align: left;">Leftover fuel is the growth of the calendar year before. Grazing, decay and fires are not taken off, so burned land still shows the fuel it had.</td>
+<td style="text-align: left;">Read it as the most that could be left. Leave out land that burned the year before when that matters.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_fuel_summary.R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">what agreement means</td>
+<td style="text-align: left;">RAP and RPMS both come from Landsat images, so they can be wrong together. RAP adds up grass and forb growth over the year; RPMS is the peak of all vegetation.</td>
+<td style="text-align: left;">Use disagreement as a warning. Don’t read agreement as proof, and don’t compare the two amounts.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_fuel_summary.R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ten years</td>
+<td style="text-align: left;">The two products overlap only in 2016-2025, so one unusual year can move a place’s agreement a lot.</td>
+<td style="text-align: left;">Look at patterns over many cells, not single ones.</td>
+<td style="text-align: left;">Assumed</td>
+<td style="text-align: left;">R/build_fuel_summary.R</td>
 </tr>
 </tbody>
 </table>

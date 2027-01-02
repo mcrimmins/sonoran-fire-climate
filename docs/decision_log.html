@@ -318,6 +318,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../catalog/fuel_summary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Fuel growth, leftover fuel, and how far two products agree</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../catalog/modis_ndvi.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MODIS NDVI (250 m, 8-day)</span></a>
   </div>
@@ -894,6 +900,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Name the hourly measures fire weather hours, dry wind hours and VPD x wind, never by the words hot, dry and windy together or HDW</td>
 <td>Mike: not to be confused with the published index; names chosen by Claude, pending Mike</td>
 <td>The Hot-Dry-Windy Index (Srock et al.&nbsp;2018) is a different measure, from the lowest 500 m of air</td>
+</tr>
+<tr class="odd">
+<td>2027-01-01</td>
+<td>Summarise RAP and RPMS at 30 m: each year’s growth against the 1991-2020 median, leftover fuel as the growth of the calendar year before (as in analyses/07), and agreement of the two products as the rank correlation of their years, 2016-2025, with amounts not compared directly; RPMS screens as decided for its 4 km copy (R/build_fuel_summary.R, catalog/fuel_summary.qmd, config.yml <code>fuel_summary</code>)</td>
+<td>Mike asked for the code; rules proposed by Claude, pending Mike</td>
+<td>Fills the gap between the 30 m files and the 4 km copies, and shows where a fuel number should not be leaned on; the products measure different plants and RPMS units are unconfirmed</td>
 </tr>
 </tbody>
 </table>
@@ -1503,7 +1515,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Compare drying dates and leftover fuel with the fire record by year and by place (analyses/07): fires, zones, and big and quiet years as in analyses/05; leftover fuel = RAP grass and forb production of the calendar year before; drying dates never taken from land that burned that spring; places compared with the fire expected for the same kind of place; settings in config.yml <span class="in">`curing_fire`</span> <span class="pp">|</span> Mike asked for the comparison; rules proposed by Claude, pending Mike <span class="pp">|</span> Tests whether years with fuel but little fire dried out late, over the whole desert and not only where fires burned; a fire itself browns the land, which would otherwise look like early drying <span class="pp">|</span></span>
 <span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Test spring growth and leftover fuel together, each with the other held equal (analyses/07), and compare ignitions and weather in the fuel-rich years that stayed quiet with the other fuel-rich years (analyses/08): large fires = starts x share that grew, gridMET dryness, wind and ERC, PRISM rain; settings in config.yml <span class="in">`quiet_years`</span> <span class="pp">|</span> Next step proposed by Claude, pending Mike <span class="pp">|</span> Page 07 showed quiet years with plenty of fuel and couldn't separate early drying from weak growth; splitting starts from growth of fires tells ignitions apart from weather, fuel or firefighting <span class="pp">|</span></span>
 <span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Summarise hourly ERA5-Land into daily fire weather: fire weather hours (heat, low humidity and wind together), dry wind hours (at any temperature), each also with strong wind, the longest spell, and VPD x wind with its rank for the time of year; cutoffs are each cell's own quarter or tenth of April-September hours, 1991-2020 (R/build_fire_weather.R, catalog/fire_weather.qmd, config.yml <span class="in">`fire_weather`</span>) <span class="pp">|</span> Mike asked for the hours and spells; definitions proposed by Claude, pending Mike <span class="pp">|</span> Hourly weather is too large to use directly; cutoffs per cell suit ERA5-Land, whose wind is too low but well timed <span class="pp">|</span></span>
-<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Name the hourly measures fire weather hours, dry wind hours and VPD x wind, never by the words hot, dry and windy together or HDW <span class="pp">|</span> Mike: not to be confused with the published index; names chosen by Claude, pending Mike <span class="pp">|</span> The Hot-Dry-Windy Index (Srock et al. 2018) is a different measure, from the lowest 500 m of air <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Name the hourly measures fire weather hours, dry wind hours and VPD x wind, never by the words hot, dry and windy together or HDW <span class="pp">|</span> Mike: not to be confused with the published index; names chosen by Claude, pending Mike <span class="pp">|</span> The Hot-Dry-Windy Index (Srock et al. 2018) is a different measure, from the lowest 500 m of air <span class="pp">|</span></span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2027-01-01 <span class="pp">|</span> Summarise RAP and RPMS at 30 m: each year's growth against the 1991-2020 median, leftover fuel as the growth of the calendar year before (as in analyses/07), and agreement of the two products as the rank correlation of their years, 2016-2025, with amounts not compared directly; RPMS screens as decided for its 4 km copy (R/build_fuel_summary.R, catalog/fuel_summary.qmd, config.yml <span class="in">`fuel_summary`</span>) <span class="pp">|</span> Mike asked for the code; rules proposed by Claude, pending Mike <span class="pp">|</span> Fills the gap between the 30 m files and the 4 km copies, and shows where a fuel number should not be leaned on; the products measure different plants and RPMS units are unconfirmed <span class="pp">|</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
