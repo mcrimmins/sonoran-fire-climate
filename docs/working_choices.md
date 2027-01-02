@@ -61,6 +61,17 @@ The definitions and assumptions our results rest on, kept in one place so we can
 
 : {tbl-colwidths="[30,27,13,18,12]"}
 
+## Fuel amounts and product agreement
+
+| Choice | Why | Status | Revisit when | Set in |
+|---|---|---|---|---|
+| **Usual growth** is a pixel's median RAP grass and forb growth, 1991–2020. | The same normal years as the climate data. A median, because a few very wet years would pull an average up. | Not confirmed, proposed Jan 1, 2027 | We compare with analysis 07, which uses 2001–2024 | `fuel_summary: normal_years` in `config.yml` |
+| **RAP and RPMS agree** at a place when the rank correlation of their years is at least 0.56, 2016–2025. | Two unrelated records would reach that at about 5% of places. | Not confirmed, proposed Jan 1, 2027 | More years are available, or a result rests on where they agree | `fuel_summary: agree_r` |
+| **The two are compared as a percent of their own average,** never as amounts. | They measure different plants, and RPMS doesn't state its units. | Not confirmed, proposed Jan 1, 2027 | The provider confirms the units | `R/build_fuel_summary.R` |
+| **Fuel limits** of 100, 200, 300 and 500 lb/acre, for the share of a cell with at least that much. | A spread of values, so a result can be checked at several. None is a known limit for carrying fire. | Not confirmed, proposed Jan 1, 2027 | A fuels partner can suggest a limit | `fuel_summary: limits` |
+
+: {tbl-colwidths="[30,27,13,18,12]"}
+
 ## Hourly fire weather
 
 | Choice | Why | Status | Revisit when | Set in |
